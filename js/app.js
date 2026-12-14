@@ -239,8 +239,18 @@ function chipCats(el, sel, onToggle, single) {
   el.onclick = e => { const b = e.target.closest(".chip"); if (!b) return; if (single) el.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === b)); else b.classList.toggle("on"); onToggle(b.dataset.id); };
 }
 const toggleIn = (arr, id) => { const i = arr.indexOf(id); i < 0 ? arr.push(id) : arr.splice(i, 1); };
-function open(id) { $("#" + id).classList.add("open"); }
-function close(id) { $("#" + id).classList.remove("open"); }
+// fenêtres : elles s'ouvrent en glissant et se referment en glissant vers le bas au lieu de disparaître d'un coup
+function open(id) { const el = $("#" + id); clearTimeout(el._c); el.classList.remove("closing", "swiped"); el.classList.add("open"); }
+function close(id) {
+  const el = $("#" + id); if (!el) return; const was = el.classList.contains("open"); el.classList.remove("open");
+  if (was && el.classList.contains("scrim") && !reducedMotion()) { el.classList.add("closing"); clearTimeout(el._c); el._c = setTimeout(() => el.classList.remove("closing", "swiped"), 280); }
+}
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const isDesk = () => matchMedia("(min-width:1024px) and (min-height:560px)").matches;
+// navigation empilée : un profil ouvert depuis le fil (ou ailleurs) se pose par-dessus, et on revient exactement où on était
+const NAV = { stack: [], anim: "", gen: 0 }, NAV_EASE = "cubic-bezier(.32,.72,0,1)";
+// fin d'une transition : à la fin de l'animation, ou au plus tard un peu après (si le téléphone a ralenti), mais jamais sur une navigation plus récente
+function navDone(a, ms, fn) { const g = ++NAV.gen; let done = false; const run = () => { if (done) return; done = true; if (g === NAV.gen) fn(); }; a.onfinish = run; setTimeout(run, ms + 200); }
 
 /* ================= notifications ================= */
 function notify(to, type, extra = {}) {
@@ -469,7 +479,8 @@ function swipeClose(panel, onClose, scroller = panel) {
   const end = () => {
     if (y0 == null) return; y0 = null; if (!live) return; live = false; panel.style.transition = "";
     if (dy > Math.min(160, panel.offsetHeight * .25) || (dy > 50 && dy / (Date.now() - t0) > .6)) {
-      panel.style.transform = "translateY(110%)"; setTimeout(() => { onClose(); panel.style.transform = ""; }, 230);
+      panel.style.transform = "translateY(110%)"; const sc = panel.parentElement?.classList.contains("scrim") ? panel.parentElement : null;
+      setTimeout(() => { sc?.classList.add("swiped"); onClose(); setTimeout(() => { panel.style.transform = ""; }, sc ? 300 : 0); }, 230);
     } else panel.style.transform = "";
   };
   panel.addEventListener("touchend", end); panel.addEventListener("touchcancel", end);
@@ -599,6 +610,8 @@ $("#shSend").onclick = () => {
 /* ================= navigation ================= */
 const FEEDS = ["feed", "following", "results", "single"];
 function setView(v, opts = {}) {
+  const fromView = S.view;
+  if (!opts.push && !opts.pop && !opts.keepStack && v !== "single") NAV.stack.length = 0;
   if (v === "me") { S.profileUid = S.session; S.profileTab = "clips"; v = "profile"; }
   if (!["results", "single"].includes(v) && FEEDS.concat("explore").includes(v)) S.prev = v;
   S.view = v;
@@ -612,21 +625,68 @@ function setView(v, opts = {}) {
   $("#topbar").classList.toggle("hidden", !(isFeed || v === "explore")); $("#filterbar").classList.toggle("hidden", !(v === "results" || v === "single"));
   $("#app").classList.toggle("wide", v === "profile" || isInbox);
   if (!isFeed) { if (active) leaveClip(active); active = null; $$(".feed video").forEach(x => x.pause()); }
-  const shown = isFeed ? $("#feed") : v === "explore" ? $("#explore") : v === "profile" ? $("#profile") : v === "search" ? $("#search") : $("#p-" + v) || $("#inbox");
-  shown.classList.remove("anim", "view-in"); void shown.offsetWidth; shown.classList.add("anim", "view-in"); clearTimeout(shown._a); shown._a = setTimeout(() => shown.classList.remove("anim"), 800);
-  if (isFeed) renderFeed(); if (v === "explore") renderExplore(); if (v === "profile") renderProfile();
+  const shown = viewEl(v), slide = !isDesk() && !reducedMotion() && fromView && fromView !== v;
+  if (opts.push && slide) navPush(shown, fromView);
+  else if (opts.pop && slide) {} // goBack() anime lui-même
+  else if (NAV.anim === "back" && slide) shown.animate([{ transform: "translateX(-30%)", opacity: .4 }, { transform: "none", opacity: 1 }], { duration: 380, easing: NAV_EASE });
+  else { shown.classList.remove("anim", "view-in"); void shown.offsetWidth; shown.classList.add("anim", "view-in"); clearTimeout(shown._a); shown._a = setTimeout(() => shown.classList.remove("anim"), 800); }
+  NAV.anim = "";
+  if (isFeed && !opts.keep) renderFeed(); if (v === "explore") renderExplore(); if (v === "profile") renderProfile();
   if (isInbox) renderInbox(v, opts);
   if (v === "results") { const f = S.filter, parts = [...f.games.map(id => gameById(id).name), ...f.cats.map(id => catById(id).name)]; $("#filterText").innerHTML = `Filtré : <b>${esc(parts.join(" · "))}</b>`; $("#filterEdit").classList.remove("hidden"); }
   window.Social?.render(v); window.Quests?.render(v); window.Desktop?.layout(v);
   if (v === "single") { const c = clipById(S.single); $("#filterText").innerHTML = c ? `Clip de <b>@${esc(userById(c.uid).handle)}</b>` : "Clip"; $("#filterEdit").classList.add("hidden"); }
 }
 function openClip(id) { S.single = id; setView("single"); }
-function openProfile(uid) { S.profileUid = uid; S.profileTab = "clips"; setView("profile"); }
+function viewEl(v) { return FEEDS.includes(v) ? $("#feed") : v === "explore" ? $("#explore") : v === "profile" ? $("#profile") : v === "search" ? $("#search") : $("#p-" + v) || $("#inbox"); }
+function openProfile(uid) {
+  if (S.view === "profile" && S.profileUid === uid) return;
+  NAV.stack.push({ v: S.view, uid: S.profileUid, tab: S.profileTab, single: S.single, back: S.back, top: viewEl(S.view)?.scrollTop || 0 });
+  if (NAV.stack.length > 20) NAV.stack.shift();
+  S.profileUid = uid; S.profileTab = "clips"; setView("profile", { push: true });
+}
+// la vue qu'on quitte reste visible dessous le temps que la nouvelle glisse par-dessus
+function navShowUnder(under, fromView) {
+  const tb = FEEDS.includes(fromView) || fromView === "explore" ? $("#topbar") : null;
+  [under, tb].forEach(e => { if (e) { e.classList.remove("hidden"); e.classList.add("nav-under"); } });
+  return [under, tb].filter(Boolean);
+}
+function navTidy(els) {
+  els.forEach(e => { e.getAnimations().forEach(a => a.cancel()); e.style.transform = ""; e.classList.remove("nav-under", "nav-top"); if (e.id !== "topbar" && e !== viewEl(S.view)) e.classList.add("hidden"); });
+  $("#topbar").classList.toggle("hidden", !(FEEDS.includes(S.view) || S.view === "explore"));
+}
+function navPush(shown, fromView) {
+  const under = viewEl(fromView);
+  if (under === shown) return shown.animate([{ transform: "translateX(34%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 380, easing: NAV_EASE });
+  const els = navShowUnder(under, fromView); shown.classList.add("nav-top");
+  const o = { duration: 440, easing: NAV_EASE };
+  els.forEach(e => e.animate([{ transform: "none" }, { transform: "translateX(-26%)" }], { ...o, fill: "forwards" }));
+  const a = shown.animate([{ transform: "translateX(100%)" }, { transform: "none" }], o);
+  navDone(a, o.duration, () => navTidy([...els, shown]));
+}
+// retour : la page du dessus repart vers la droite (en continuant le geste du doigt s'il y en a un)
+function goBack(dx = 0) {
+  const st = NAV.stack.pop(); if (!st) return false;
+  const from = S.view, cur = viewEl(from);
+  if (st.v === "profile") { S.profileUid = st.uid; S.profileTab = st.tab; }
+  S.back = st.back; if (st.single) S.single = st.single;
+  setView(st.v, { pop: true, keep: FEEDS.includes(st.v) && !!$("#feed .clip") });
+  const to = viewEl(st.v); to.scrollTop = st.top;
+  if (isDesk() || reducedMotion()) { navTidy([cur, to]); return true; }
+  if (to === cur) { cur.style.transform = ""; to.animate([{ transform: "translateX(-30%)", opacity: .4 }, { transform: "none", opacity: 1 }], { duration: 380, easing: NAV_EASE }); return true; }
+  const w = cur.offsetWidth || innerWidth, p = Math.min(1, Math.max(0, dx / w)), o = { duration: Math.round(400 - 180 * p), easing: dx ? "cubic-bezier(.2,.7,.3,1)" : NAV_EASE };
+  const els = navShowUnder(to, st.v); cur.classList.remove("hidden"); cur.classList.add("nav-top");
+  [...els, cur].forEach(e => e.style.transform = "");
+  els.forEach(e => e.animate([{ transform: `translateX(${-26 * (1 - p)}%)` }, { transform: "none" }], o));
+  const a = cur.animate([{ transform: `translateX(${dx}px)` }, { transform: "translateX(100%)" }], { ...o, fill: "forwards" });
+  navDone(a, o.duration, () => navTidy([...els, cur]));
+  return true;
+}
 $("#filterEdit").onclick = () => setView("explore");
 $("#newPill").onclick = () => renderFeed();
 $("#filterClear").onclick = () => {
   if (S.view === "results") { S.filter = null; S.ex = { games: [], cats: [] }; return setView("feed"); }
-  const to = S.back || S.prev; S.back = null; setView(to);
+  const to = S.back || S.prev; S.back = null; setView(to, { keepStack: to === "profile" });
 };
 
 document.addEventListener("click", e => {
@@ -640,7 +700,7 @@ document.addEventListener("click", e => {
     if (a === "editprof") { close("account"); return openEditProfile(); } if (a === "newchat") return openNewChat();
   }
   if ((t = e.target.closest("[data-close]"))) return close(t.dataset.close);
-  if (e.target.classList.contains("scrim")) e.target.classList.remove("open");
+  if (e.target.classList.contains("scrim")) close(e.target.id);
 });
 document.addEventListener("keydown", e => { if (e.key !== "Escape") return; close("comments"); for (const id of ["sounds", "loot", "boostpick", "groupinfo", "newchat", "share", "addgame", "editprof", "account", "upload"]) if ($("#" + id).classList.contains("open")) return close(id); });
 
@@ -765,7 +825,7 @@ function renderProfile() {
   if (S.profileTab === "hyped") list = S.clips.filter(c => (c.hypes || []).some(h => h.u === u.id));
   const tile = c => `<button data-open="${c.id}">${thumbMedia(c)}${(c.hypes || []).length ? `<span class="ghype">Hypé ×${c.hypes.length}</span>` : ""}<span class="gstat">${icon("play")}${fmt(c.views || 0)}</span></button>`;
   const emptyTxt = { clips: mine ? `Tu n'as encore rien publié. <button class="link" data-action="upload">Publier un clip</button>` : "Aucun clip pour l'instant.", saved: "Les clips que tu gardes apparaîtront ici.", hyped: mine ? "Les clips que tu hypes apparaîtront ici." : "Aucun clip hypé pour l'instant." }[S.profileTab];
-  $("#profile").innerHTML = `
+  $("#profile").innerHTML = `${NAV.stack.length ? `<button class="iconbtn ghost pback" data-pback aria-label="Retour">${icon("back")}</button>` : ""}
     <div class="prof-head${window.cosBanner?.(u) || ""}"><span class="pav">${avatar(u, 96)}${cloud && u !== GONE && !u.demo ? `<span class="pav-lvl" title="Niveau">${window.lvlOf?.(u) || 1}</span>` : ""}</span><div style="min-width:0"><h2${window.cosName?.(u) || ""}>${esc(u.name)}${vb(u)}</h2><div class="handle">@${esc(u.handle)} ${window.lvlChip?.(u) || ""}</div>${window.cosTitle?.(u) || ""}
       <div class="prof-actions">${mine ? `<button class="btn sec" data-action="editprof">Modifier le profil</button><button class="btn sec" data-action="account" aria-label="Compte">${"Compte"}</button><button class="btn sec" data-view="quests">Objectifs</button>${cloud ? `<button class="btn sec" data-card="${u.id}">Carte</button>` : ""}`
         : u === GONE ? "" : `<button class="btn ${isFollowing(S.session, u.id) ? "sec" : "primary"}" data-follow="${u.id}">${isFollowing(S.session, u.id) ? "Abonné" : "Suivre"}</button>${u.demo ? "" : `<button class="btn sec" id="pMsg">Message</button><button class="btn sec" data-card="${u.id}" aria-label="Carte de joueur">Carte</button>`}`}</div></div></div>
@@ -779,6 +839,7 @@ function renderProfile() {
 }
 $("#profile").addEventListener("click", e => {
   let t;
+  if (e.target.closest("[data-pback]")) return goBack();
   if ((t = e.target.closest("[data-ptab]"))) { S.profileTab = t.dataset.ptab; return renderProfile(); }
   if ((t = e.target.closest("[data-open]"))) { S.back = "profile"; return openClip(t.dataset.open); }
   if ((t = e.target.closest("[data-copy]"))) { navigator.clipboard?.writeText(t.dataset.copy).catch(() => {}); return toast("Pseudo copié"); }
@@ -1297,6 +1358,55 @@ addEventListener("appinstalled", () => { if (GATED) $("#gateNote").textContent =
 
 
 /* ---------- interactive controller menu: touch the pad (or swipe it up) and it lifts, buttons pop and a shortcut drawer slides out ---------- */
+/* ---- glisser vers la droite pour revenir en arrière (profil ouvert depuis le fil, QG, salons, conversations…) ---- */
+(function swipeBack() {
+  let g = null;
+  const blocked = t => t.closest("input,textarea,select,video,.bar,.scrim,.comments,.pad,[data-noswipe]") ||
+    [...function* () { for (let e = t; e && e !== document.body; e = e.parentElement) yield e; }()].some(e => e.scrollWidth > e.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(e).overflowX));
+  const backBtn = cur => [...cur.querySelectorAll('[aria-label="Retour"]')].find(b => b.offsetParent && !b.matches("[data-pback]"));
+  document.addEventListener("touchstart", e => {
+    g = null; if (isDesk() || e.touches.length > 1 || $(".scrim.open,.comments.open")) return;
+    const cur = viewEl(S.view); if (!cur || !cur.contains(e.target) || blocked(e.target)) return;
+    const st = S.view === "profile" && NAV.stack.length ? NAV.stack[NAV.stack.length - 1] : null, btn = st ? null : backBtn(cur);
+    if (!st && !btn) return;
+    g = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), cur, st, btn, live: false, dx: 0, els: [] };
+  }, { passive: true });
+  document.addEventListener("touchmove", e => {
+    if (!g) return; const dx = e.touches[0].clientX - g.x, dy = e.touches[0].clientY - g.y;
+    if (!g.live) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      if (dx <= 0 || Math.abs(dy) * 1.2 > dx) { g = null; return; }
+      g.live = true; g.t = Date.now(); g.x += 10;
+      const to = g.st ? viewEl(g.st.v) : null;
+      if (to && to !== g.cur) { g.els = navShowUnder(to, g.st.v); if (FEEDS.includes(g.st.v)) to.scrollTop = g.st.top; }
+      g.cur.classList.add("nav-top");
+    }
+    if (e.cancelable) e.preventDefault();
+    g.dx = Math.max(0, e.touches[0].clientX - g.x); const p = g.dx / g.cur.offsetWidth;
+    g.cur.style.transform = `translateX(${g.dx}px)`; g.els.forEach(el => el.style.transform = `translateX(${-26 * (1 - p)}%)`);
+  }, { passive: false });
+  const end = () => {
+    if (!g) return; const k = g; g = null; if (!k.live) return;
+    const w = k.cur.offsetWidth, v = k.dx / Math.max(1, Date.now() - k.t), go = k.dx > w * .33 || (k.dx > 50 && v > .45);
+    if (go && k.st) { k.els.forEach(el => el.classList.remove("nav-under")); return goBack(k.dx); }
+    if (go) { // page avec un bouton Retour : on finit de la faire sortir, puis la page d'avant arrive par la gauche
+      const a = k.cur.animate([{ transform: `translateX(${k.dx}px)` }, { transform: "translateX(100%)" }], { duration: 200, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" });
+      navDone(a, 200, () => {
+        NAV.anim = "back"; const before = S.view; k.btn.click();
+        k.cur.classList.remove("nav-top"); a.cancel(); k.cur.style.transform = "";
+        if (NAV.anim === "back" || S.view === before) { NAV.anim = ""; viewEl(S.view).animate([{ transform: "translateX(-30%)", opacity: .4 }, { transform: "none", opacity: 1 }], { duration: 380, easing: NAV_EASE }); }
+      });
+      return;
+    }
+    const p = k.dx / w, o = { duration: 280, easing: NAV_EASE };
+    k.cur.style.transform = ""; k.els.forEach(el => el.style.transform = "");
+    k.els.forEach(el => el.animate([{ transform: `translateX(${-26 * (1 - p)}%)` }, { transform: "translateX(-26%)" }], o));
+    const a = k.cur.animate([{ transform: `translateX(${k.dx}px)` }, { transform: "none" }], o);
+    navDone(a, o.duration, () => navTidy([...k.els, k.cur]));
+  };
+  document.addEventListener("touchend", end); document.addEventListener("touchcancel", end);
+})();
+
 (function padMenu() {
   const pad = document.getElementById("pad"); if (!pad) return;
   // the drawer stays open until you close it yourself (tap outside, swipe down, pick a shortcut): no timer, so a clip playing behind never closes it

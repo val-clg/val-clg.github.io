@@ -1263,3 +1263,19 @@ h2 .vbadge{width:20px;height:20px;vertical-align:-3px}
 /* barre du haut sur fond noir : plus d'ombres floues, icône et textes nets */
 .topbar button{text-shadow:none}
 .top-quests svg,.top-search svg{filter:none}
+
+/* ===== Navigation fluide : pages qui glissent, retour en glissant, fenêtres qui se referment en douceur ===== */
+.nav-top{position:absolute!important;inset:0;z-index:7;background:var(--bg);box-shadow:-16px 0 36px rgba(0,0,0,.55);will-change:transform}
+.nav-under{pointer-events:none;will-change:transform}
+#profile{position:relative}
+.pback{position:absolute;left:10px;top:calc(8px + var(--top));z-index:4;width:40px;height:40px}
+.view-in{animation:viewIn .34s cubic-bezier(.22,1,.36,1) both}
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.feed.view-in{animation:fadeIn .26s ease both}
+.sheet{animation:sheetUp .44s cubic-bezier(.32,.72,0,1) backwards}
+.comments{transition:transform .42s cubic-bezier(.32,.72,0,1),visibility .42s}
+.scrim.closing{display:flex;pointer-events:none;animation:fadeOut .26s ease both}
+.scrim.closing > .sheet{animation:sheetDown .26s cubic-bezier(.4,0,.9,.6) both}
+.scrim.closing.swiped > *{animation:none;visibility:hidden}
+@keyframes fadeOut{from{opacity:1}to{opacity:0}}
+@keyframes sheetDown{from{transform:none}to{transform:translateY(100%)}}
