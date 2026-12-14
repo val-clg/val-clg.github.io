@@ -697,8 +697,8 @@ h2 .vbadge{width:20px;height:20px;vertical-align:-3px}
 /* effet de deck : la carte qui part s'envole un peu, la suivante remonte de la pile */
 @supports (animation-timeline:view()){
   .feed .player{animation:deckIn linear backwards,deckOut linear forwards;animation-timeline:view(),view();animation-range:entry 10% entry 100%,exit 0% exit 100%}
-  @keyframes deckIn{from{transform:scale(.93);opacity:.6}}
-  @keyframes deckOut{to{transform:scale(.92) rotate(-3deg);opacity:.35}}
+  @keyframes deckIn{from{transform:scale(.93)}}
+  @keyframes deckOut{to{transform:scale(.92) rotate(-3deg)}}
 }
 @media (prefers-reduced-motion:reduce){.feed .player{animation:none!important}}
 
