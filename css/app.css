@@ -1279,3 +1279,5 @@ h2 .vbadge{width:20px;height:20px;vertical-align:-3px}
 .scrim.closing.swiped > *{animation:none;visibility:hidden}
 @keyframes fadeOut{from{opacity:1}to{opacity:0}}
 @keyframes sheetDown{from{transform:none}to{transform:translateY(100%)}}
+/* boutons fantômes (Retour, QG, salons…) : icône blanche bien lisible, au lieu d'une icône noire sur fond gris */
+.iconbtn.ghost{color:var(--text)}
