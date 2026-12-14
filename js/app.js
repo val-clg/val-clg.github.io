@@ -342,7 +342,7 @@ function clipHTML(c) {
   return `<section class="clip t-${t[0]}" data-id="${c.id}">
     <div class="player${c.demo ? " portrait" : ""}">
       <canvas class="fill" width="48" height="27" aria-hidden="true"></canvas>
-      ${c.demo ? `<video data-src="${c.src}" poster="${c.poster}" ${S.muted ? "muted" : ""} loop playsinline preload="none"></video>` : `<video src="${c.src}" ${c.poster ? `poster="${c.poster}"` : ""} ${S.muted ? "muted" : ""} loop playsinline preload="metadata"></video>`}
+      ${c.demo ? `<video data-src="${c.src}" poster="${c.poster}" ${S.muted ? "muted" : ""} loop playsinline preload="none"></video>` : `<video data-src="${c.src}" ${c.poster ? `poster="${c.poster}"` : ""} ${S.muted ? "muted" : ""} loop playsinline preload="none"></video>`}
       <div class="shade"></div>
       <div class="ctop"><span class="tier" title="La Hype fait monter le clip de rang">${TIERS.map((x, i) => `<i class="${i <= TIERS.indexOf(t) ? "on" : ""}"></i>`).join("")}<b>${t[1]}</b></span>${(() => { const b = window.activeBoost?.(c); return b ? `<span class="boostchip bt-${b.tier}" title="Clip boosté">${icon("rocket")}Boosté</span>` : ""; })()}<button class="gchip" data-game="${g.id}"><span class="mini">${art(g)}</span><span class="gn">${esc(g.name)}</span></button></div>
       <button class="sound" data-sound aria-label="Son">${icon(S.muted ? "muted" : "sound")}</button>
@@ -386,7 +386,7 @@ function leaveClip(el) {
 }
 const io = new IntersectionObserver(es => es.forEach(e => {
   const v = e.target.querySelector("video"); if (!v) return;
-  if (e.isIntersecting && e.intersectionRatio > .6) { arm(v); arm(e.target.nextElementSibling?.querySelector("video"), true); countView(e.target); if (active && active !== e.target) leaveClip(active); active = e.target; seenAt = performance.now(); v.muted = S.muted; Player.attach(v, clipById(e.target.dataset.id)); e.target.classList.add("on");
+  if (e.isIntersecting && e.intersectionRatio > .6) { warm(e.target); countView(e.target); if (active && active !== e.target) leaveClip(active); active = e.target; seenAt = performance.now(); v.muted = S.muted; Player.attach(v, clipById(e.target.dataset.id)); e.target.classList.add("on");
     const ok = () => e.target.querySelector(".player").classList.remove("is-paused");
     v.play().then(ok).catch(() => { if (!v.muted) { v.muted = true; S.muted = true; $$("[data-sound]").forEach(x => x.innerHTML = icon("muted")); v.play().then(ok).catch(() => {}); } }); }
   else { v.pause(); e.target.classList.remove("on"); Player.detach(v); if (active === e.target) { leaveClip(active); active = null; } }
@@ -398,8 +398,21 @@ function countView(el) {
   const id = el.dataset.id; clearTimeout(countView.t);
   countView.t = setTimeout(() => { const c = clipById(id); if (c && active === el) markSeen(id); if (!c || active !== el || VIEWED.has(id) || c.uid === S.session || c.demo) return; VIEWED.add(id); c.views = (c.views || 0) + 1; cloud?.view(id); }, 2000);
 }
-// clips hosted with the site load only near the screen: the one shown, plus the next one in advance
+// les vidéos ne chargent que près de l'écran : le clip affiché, les deux suivants (prêts à l'avance) et le précédent.
+// Les autres rendent leur mémoire, sinon le téléphone ralentit après quelques dizaines de clips.
+const ARMED = new Set();
+function warm(el) {
+  const n1 = el.nextElementSibling, n2 = n1?.nextElementSibling, near = [el.previousElementSibling, el, n1, n2].filter(x => x?.classList.contains("clip"));
+  near.forEach(x => { const v = x.querySelector("video"); if (!v) return; arm(v, x !== el); ARMED.add(v); if (x === n1) prime(v, x); });
+  for (const v of ARMED) if (!v.isConnected || !near.some(x => x.contains(v))) { disarm(v); ARMED.delete(v); }
+}
 function arm(v, ahead) { if (!v?.dataset.src || v.getAttribute("src")) return; v.preload = "auto"; v.src = v.dataset.src; if (ahead) v.load(); }
+function disarm(v) { if (!v.dataset.src || !v.getAttribute("src")) return; v.pause(); v._primed = false; v.removeAttribute("src"); v.load(); }
+// Safari sur iPhone ignore preload : le clip suivant joue une fraction de seconde en muet, caché, pour charger son début
+function prime(v, el) {
+  if (v._primed) return; v._primed = true;
+  v.muted = true; v.play().then(() => { if (active !== el) { v.pause(); v.currentTime = 0; } else v.muted = S.muted; }).catch(() => {});
+}
 /* sound: browsers start videos muted; the first touch turns sound on (unless the user switched it off before) */
 function setMuted(m) {
   S.muted = m; $$(".feed video").forEach(x => x.muted = m); $$("[data-sound]").forEach(x => x.innerHTML = icon(m ? "muted" : "sound"));
@@ -419,7 +432,7 @@ function renderFeed() {
     if (wantFresh) { feed.classList.remove("refresh"); void feed.offsetWidth; feed.classList.add("refresh"); }
     wantFresh = false; lastTop = list[0]?.id ?? null;
   }
-  if (active) leaveClip(active); io.disconnect(); active = null;
+  if (active) leaveClip(active); io.disconnect(); active = null; ARMED.clear();
   feed.classList.toggle("filtered", S.view === "results" || S.view === "single");
   feed.innerHTML = list.length ? list.map(clipHTML).join("") : emptyHTML();
   feed.scrollTop = 0;
@@ -428,6 +441,9 @@ function renderFeed() {
     const v = el.querySelector("video"), pl = el.querySelector(".player");
     v.addEventListener("loadedmetadata", () => { if (v.videoHeight > v.videoWidth) pl.classList.add("portrait"); else pl.classList.add("land"); });
     v.addEventListener("loadeddata", () => paintFill(el)); v.addEventListener("seeked", () => paintFill(el));
+    // la comète de chargement n'apparaît que si la vidéo bloque vraiment (pas pour un simple à-coup)
+    v.addEventListener("waiting", () => { clearTimeout(v._w); v._w = setTimeout(() => { if (active === el && v.readyState < 3) pl.classList.add("loading"); }, 350); });
+    ["playing", "canplay"].forEach(ev => v.addEventListener(ev, () => { clearTimeout(v._w); pl.classList.remove("loading"); }));
   });
   const ec = $("#emptyCovers"); if (ec) { tilt(ec); ec.onclick = e => { if (e.target.closest("[data-add]")) return openAddGame(id => openUpload(id)); const c = e.target.closest(".cover"); if (c) openUpload(c.dataset.id); }; }
 }
@@ -1409,6 +1425,71 @@ addEventListener("appinstalled", () => { if (GATED) $("#gateNote").textContent =
     k.els.forEach(el => el.animate([{ transform: `translateX(${-26 * (1 - p)}%)` }, { transform: "translateX(-26%)" }], o));
     const a = k.cur.animate([{ transform: `translateX(${k.dx}px)` }, { transform: "none" }], o);
     navDone(a, o.duration, () => navTidy([...k.els, k.cur]));
+  };
+  document.addEventListener("touchend", end); document.addEventListener("touchcancel", end);
+})();
+
+/* ---- glisser à gauche ou à droite, comme sur TikTok :
+   Abonnements ⇄ Explorer ⇄ Pour toi, QG ⇄ Messages ⇄ Notifs, onglets du profil et des objectifs ;
+   depuis Pour toi, glisser vers la gauche ouvre le profil du créateur (on revient en glissant vers la droite) ---- */
+(function swipeTabs() {
+  let g = null;
+  const TOP = ["following", "explore", "feed"], INBOX = ["hubs", "messages", "activity"], KEEP = {};
+  const hscroll = t => { for (let e = t; e && e !== document.body; e = e.parentElement) if (e.scrollWidth > e.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return true; return false; };
+  const blocked = t => t.closest("input,textarea,select,.bar,[data-seek],.scrim,.comments,.pad,.topbar,.seg,[data-noswipe]") || hscroll(t);
+  const hasBack = cur => [...cur.querySelectorAll('[aria-label="Retour"]')].some(b => b.offsetParent && !b.matches("[data-pback]"));
+  const tabs = () => {
+    if (TOP.includes(S.view)) return TOP.map(v => $(`#topbar > [data-view="${v}"]`));
+    if (INBOX.includes(S.view)) return INBOX.map(v => $(`#seg > [data-view="${v}"]`)).filter(Boolean);
+    if (S.view === "profile") return $$("#profile .ptabs [data-ptab]");
+    if (S.view === "quests") return $$(".q-tabs [data-qtab]");
+    return [];
+  };
+  // changer d'onglet du haut garde la place dans chaque fil (on retrouve le clip qu'on regardait)
+  const go = b => {
+    if (!b.dataset.view) return b.click();
+    if (FEEDS.includes(S.view)) KEEP[S.view] = $("#feed").scrollTop;
+    setView(b.dataset.view);
+    if (FEEDS.includes(S.view) && KEEP[S.view]) $("#feed").scrollTop = KEEP[S.view];
+  };
+  document.addEventListener("touchstart", e => {
+    g = null; if (isDesk() || e.touches.length > 1 || $(".scrim.open,.comments.open")) return;
+    const cur = viewEl(S.view); if (!cur || !cur.contains(e.target) || blocked(e.target)) return;
+    const sub = INBOX.includes(S.view) && hasBack(cur);
+    const list = sub ? [] : tabs(), i = list.findIndex(b => b?.classList.contains("on"));
+    const clip = ["feed", "results", "single"].includes(S.view) ? e.target.closest(".clip") : null;
+    const back = (S.view === "profile" && NAV.stack.length) || hasBack(cur); // vers la droite, c'est le retour arrière qui prend le geste
+    const prev = !back && i > 0 ? list[i - 1] : null, next = i >= 0 && i < list.length - 1 ? list[i + 1] : null;
+    const uid = clip && !next ? clipById(clip.dataset.id)?.uid : null;
+    if (!prev && !next && !uid) return;
+    g = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), cur, prev, next, uid, back, live: false, dx: 0 };
+  }, { passive: true });
+  document.addEventListener("touchmove", e => {
+    if (!g) return; const dx = e.touches[0].clientX - g.x, dy = e.touches[0].clientY - g.y;
+    if (!g.live) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      if (Math.abs(dy) * 1.3 > Math.abs(dx) || (dx > 0 && g.back)) { g = null; return; }
+      g.live = true; g.t = Date.now(); g.x += Math.sign(dx) * 10;
+    }
+    if (e.cancelable) e.preventDefault();
+    g.dx = e.touches[0].clientX - g.x;
+    const ok = g.dx < 0 ? (g.next || g.uid) : g.prev, f = ok ? .45 : .12;
+    g.cur.style.transform = `translateX(${g.dx * f}px)`; g.cur.style.opacity = ok ? 1 - Math.min(.35, Math.abs(g.dx) / g.cur.offsetWidth * .5) : 1;
+  }, { passive: false });
+  const end = () => {
+    if (!g) return; const k = g; g = null; if (!k.live) return;
+    const w = k.cur.offsetWidth, sp = Math.abs(k.dx) / Math.max(1, Date.now() - k.t), far = Math.abs(k.dx) > w * .22 || (Math.abs(k.dx) > 40 && sp > .4);
+    const target = k.dx < 0 ? (k.next || (k.uid ? "profile" : null)) : k.prev;
+    const from = { transform: k.cur.style.transform || "none", opacity: k.cur.style.opacity || 1 };
+    k.cur.style.transform = ""; k.cur.style.opacity = "";
+    if (!far || !target) return k.cur.animate([from, { transform: "none", opacity: 1 }], { duration: 260, easing: NAV_EASE });
+    if (target === "profile") return openProfile(k.uid);
+    go(target);
+    try { navigator.vibrate?.(6); } catch (e) {}
+    if (reducedMotion()) return;
+    const shown = viewEl(S.view), s = k.dx < 0 ? 1 : -1;
+    shown.classList.remove("anim", "view-in");
+    shown.animate([{ transform: `translateX(${s * 32}%)`, opacity: .25 }, { transform: "none", opacity: 1 }], { duration: 340, easing: NAV_EASE });
   };
   document.addEventListener("touchend", end); document.addEventListener("touchcancel", end);
 })();
