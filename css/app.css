@@ -1295,3 +1295,27 @@ h2 .vbadge{width:20px;height:20px;vertical-align:-3px}
 .gate .logo img.lockup{width:auto;height:26px;border-radius:0}
 .auth-k{display:block;width:58px;height:auto;margin:0 0 14px -4px}
 @media (min-width:1024px) and (min-height:560px){.auth .hero .logo img.lockup{height:28px}}
+
+/* ===================== Style Éclipse : noir profond, la lumière dessine l'interface (traînées, halos de rang, étincelles) ===================== */
+:root{--trail:linear-gradient(90deg,transparent,#ff8a3d 18%,#fff 50%,#5b8cff 82%,transparent);--trail-glow:0 0 8px rgba(255,170,120,.85),0 0 20px rgba(91,140,255,.6)}
+/* onglet actif : une traînée de lumière orange, blanche, bleue */
+.topbar button::after,.topbar button.on::after{left:-5px;right:-5px;bottom:-5px;height:2px;background:var(--trail);box-shadow:var(--trail-glow)}
+.ptabs button.on{border-color:transparent;position:relative}
+.ptabs button.on::after{content:"";position:absolute;left:18%;right:18%;bottom:-1px;height:2px;border-radius:2px;background:var(--trail);box-shadow:var(--trail-glow)}
+/* carte du clip : fin cadre de la couleur du rang, qui brille (commun : simple liseré) */
+.feed .player{border-width:1.5px}
+.clip.t-commun .player{border-color:rgba(255,255,255,.16)}
+.clip:not(.t-commun) .player{box-shadow:0 0 26px -4px var(--tier),0 0 64px -18px var(--tier),inset 0 0 22px -10px var(--tier)}
+.clip.t-legendaire .player{box-shadow:0 0 30px -2px var(--tier),0 0 80px -14px var(--tier),inset 0 0 26px -8px var(--tier)}
+.tier i.on{box-shadow:0 0 6px var(--tier)}
+/* actions : le j'aime rougeoie, la Hype (étincelle à 4 branches) s'allume */
+.acts .liked svg{filter:drop-shadow(0 0 6px rgba(255,77,94,.75))}
+.acts .hyped svg{fill:#fff3d1;stroke:var(--hype);filter:drop-shadow(0 0 5px #ffd27a) drop-shadow(0 0 12px rgba(255,154,60,.85))}
+/* profil : l'avatar pris dans un anneau d'éclipse, avec son étincelle */
+.prof-head .pav{isolation:isolate;margin:0 8px 0 12px}
+.prof-head .pav::before{content:"";position:absolute;left:50%;top:50%;width:136%;height:40%;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 8px #ffb07a,0 0 22px rgba(255,138,61,.55),inset 0 0 8px rgba(91,140,255,.85),0 0 34px rgba(91,140,255,.3);transform:translate(-50%,-50%) rotate(-14deg);z-index:-1;pointer-events:none}
+.prof-head .pav::after{content:"";position:absolute;right:-13%;top:20%;width:14px;height:14px;background:#fff;clip-path:path("M7 0c.4 3 4 6.6 7 7-3 .4-6.6 4-7 7-.4-3-4-6.6-7-7 3-.4 6.6-4 7-7z");filter:drop-shadow(0 0 4px #fff);pointer-events:none}
+.prof-head .pav .av{box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}
+#profile .stats{gap:0;justify-content:space-between;margin-top:20px;font:500 9.5px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#8a8a93;text-shadow:none}
+#profile .stats span{display:flex;flex-direction:column;align-items:center;gap:5px;flex:1}
+#profile .stats b{font:800 20px/1 var(--font);letter-spacing:-.02em;margin:0;color:var(--text);text-transform:none}
