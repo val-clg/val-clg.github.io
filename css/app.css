@@ -1260,3 +1260,6 @@ h2 .vbadge{width:20px;height:20px;vertical-align:-3px}
 .tabbar.pad .pad-shell{z-index:2}
 .tabbar.pad .pb,.tabbar.pad .plus{position:relative;z-index:3}
 .tabbar.pad .pad-leds{z-index:3}
+/* barre du haut sur fond noir : plus d'ombres floues, icône et textes nets */
+.topbar button{text-shadow:none}
+.top-quests svg,.top-search svg{filter:none}
