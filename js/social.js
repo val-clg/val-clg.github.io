@@ -97,7 +97,7 @@ async function renderChan() {
   el.innerHTML = `<div class="phead"><button class="iconbtn ghost" data-view="hub" aria-label="Retour">${icon("back")}</button>
       <div class="t"><b># ${esc(c.name)}</b><small>${esc(SOC.hub?.name || "")}</small></div></div>
     <div class="hchat" id="hchat"><div class="loader"></div></div>
-    ${member ? `<form class="composer" id="hcomp"><input id="hcIn" placeholder="Écrire dans #${esc(c.name)}" autocomplete="off" maxlength="2000"><button class="iconbtn" type="submit" aria-label="Envoyer">${icon("msg")}</button></form>`
+    ${member ? `<form class="composer" id="hcomp"><input id="hcIn" placeholder="Écrire dans #${esc(c.name)}" autocomplete="off" maxlength="2000">${window.emoteBtn?.() || ""}<button class="iconbtn" type="submit" aria-label="Envoyer">${icon("msg")}</button></form>`
       : `<div class="composer"><button class="btn primary wide" data-soc="joinhub">Rejoindre le QG pour écrire</button></div>`}`;
   try { SOC.msgs = (await q(sb().from("hub_messages").select("*").eq("channel_id", c.id).order("created_at", { ascending: false }).limit(100))).reverse(); }
   catch (e) { return needServer(el, "QG"); }
@@ -121,13 +121,14 @@ function drawChat() {
   SOC.msgs.forEach(m => {
     const at = new Date(m.created_at).getTime(), u = userById(m.uid), cont = last && last.uid === m.uid && at - last.at < 5 * 6e4;
     if (!last || new Date(last.at).toDateString() !== new Date(at).toDateString()) html += `<div class="tstamp">${new Date(at).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}</div>`;
-    html += cont ? `<div class="hmsg cont"><p>${linkify(m.t)}</p></div>`
-      : `<div class="hmsg">${avatar(u, 36).replace('<span class="av', `<span data-user="${u.id}" class="av`)}<div><b data-user="${u.id}">${esc(u.name)}</b><time>${hhmm(at)}</time><p>${linkify(m.t)}</p></div></div>`;
+    html += cont ? `<div class="hmsg cont"><p>${emo(linkify(m.t), m.uid)}</p></div>`
+      : `<div class="hmsg">${avatar(u, 36).replace('<span class="av', `<span data-user="${u.id}" class="av`)}<div><b data-user="${u.id}">${esc(u.name)}</b><time>${hhmm(at)}</time><p>${emo(linkify(m.t), m.uid)}</p></div></div>`;
     last = { uid: m.uid, at };
   });
   box.innerHTML = html || `<div class="sys">C'est le début de ce salon. Dis bonjour !</div>`;
   box.scrollTop = box.scrollHeight;
 }
+const emo = (h, uid) => window.emotify ? emotify(h, userById(uid)) : h;
 const linkify = t => esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
 
 /* ---- QG : créer, rejoindre, gérer ---- */
@@ -193,27 +194,41 @@ $("#ncnGo").onclick = async () => {
 const VOICE_MAX = 8;
 const ICE = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }];
 const Voice = {
-  chan: null, hub: null, ch: null, stream: null, peers: new Map(), people: {}, muted: false, deaf: false, speaking: new Set(), peeks: [], ctx: null,
+  chan: null, hub: null, ch: null, stream: null, peers: new Map(), people: {}, arrived: {}, synced: false, muted: false, deaf: false, speaking: new Set(), peeks: [], ctx: null,
   async join(chan, hub) {
     if (this.chan?.id === chan.id) return;
     if (this.chan) await this.leave();
+    if (!window.isSecureContext) return toast("Le vocal a besoin d'une adresse sécurisée (https) : essaie-le sur le site en ligne ou sur l'ordinateur");
     if (!navigator.mediaDevices?.getUserMedia) return toast("Ton navigateur ne permet pas le vocal");
+    if (this.joining) return; this.joining = true; setTimeout(() => this.joining = false, 4000);
     try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }); }
     catch (e) { return toast("Autorise le micro pour rejoindre le vocal"); }
     this.chan = chan; this.hub = hub; this.muted = false; this.deaf = false;
     this.ctx = new (window.AudioContext || window.webkitAudioContext)();
     this.meter(S.session, this.stream);
+    // la liste des salons « surveille » qui est en vocal sur le même canal : on l'arrête,
+    // sinon Supabase réutilise ce canal de surveillance et on n'entre jamais dans le salon
+    const topic = "realtime:voice:" + chan.id;
+    for (const c of sb().getChannels().filter(c => c.topic === topic)) { this.peeks = this.peeks.filter(x => x !== c); await sb().removeChannel(c).catch(() => {}); }
     const ch = sb().channel("voice:" + chan.id, { config: { presence: { key: S.session }, broadcast: { self: false } } });
     this.ch = ch;
-    ch.on("presence", { event: "sync" }, () => { this.people = ch.presenceState(); this.syncPeers(); this.draw(); });
+    this.synced = false; this.arrived = {};
+    ch.on("presence", { event: "sync" }, () => {
+      const before = new Set(Object.keys(this.people)); this.people = ch.presenceState();
+      // effet d'arrivée (cosmétique) : seulement pour ceux qui arrivent après nous, et pour nous-mêmes
+      Object.keys(this.people).forEach(id => { if (!before.has(id) && (this.synced || id === S.session)) { this.arrived[id] = Date.now(); const fx = userById(id)?.cos?.join; if (fx) window.playSfx?.(fx); } });
+      if (this.people[S.session]) this.synced = true;
+      this.syncPeers(); this.draw();
+    });
     ch.on("broadcast", { event: "signal" }, ({ payload }) => this.onSignal(payload));
     ch.subscribe(async status => {
+      if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") { if (this.ch === ch) { toast("Connexion au vocal impossible, réessaie"); this.leave(); } return; }
       if (status !== "SUBSCRIBED") return;
       const n = Object.keys(ch.presenceState()).length;
       if (n >= VOICE_MAX) { toast(`Salon vocal plein (${VOICE_MAX} max)`); return this.leave(); }
       await ch.track({ muted: false, at: Date.now() });
     });
-    this.draw(); toast(`Connecté à ${chan.name}`);
+    this.joining = false; this.draw(); toast(`Connecté à ${chan.name}`);
   },
   syncPeers() {
     const ids = Object.keys(this.people).filter(id => id !== S.session);
@@ -274,7 +289,7 @@ const Voice = {
   peek(voiceChans) {
     this.peeks.forEach(c => sb().removeChannel(c)); this.peeks = [];
     voiceChans.forEach(vc => {
-      if (this.chan?.id === vc.id) return this.drawPeek(vc.id, this.people);
+      if (this.chan?.id === vc.id || this.joining) return this.drawPeek(vc.id, this.chan?.id === vc.id ? this.people : {});
       const ch = sb().channel("voice:" + vc.id, { config: { presence: { key: "peek-" + S.session } } });
       ch.on("presence", { event: "sync" }, () => this.drawPeek(vc.id, ch.presenceState())).subscribe();
       this.peeks.push(ch);
@@ -291,6 +306,7 @@ const Voice = {
       <button class="iconbtn ghost ${this.muted ? "off" : ""}" data-voice="mute" aria-label="Micro">${icon(this.muted ? "mic-off" : "mic")}</button>
       <button class="iconbtn danger" data-voice="leave" aria-label="Quitter">${icon("phone-off")}</button>`;
     if (S.view === "voice") renderVoice();
+    if (S.view === "lobby") drawLobbyVoice();
     if (S.view === "hub") $$(".chan.voice").forEach(b => b.classList.toggle("live", b.dataset.chan === this.chan?.id));
   },
 };
@@ -301,7 +317,7 @@ function renderVoice() {
   el.innerHTML = `<div class="phead"><button class="iconbtn ghost" data-view="hub" aria-label="Retour">${icon("back")}</button>
       <div class="t"><b>${icon("sound")} ${esc(c.name)}</b><small>${esc(SOC.hub?.name || "")} · ${inside ? ids.length + "/" + VOICE_MAX : "salon vocal"}</small></div></div>
     <div class="vgrid">${inside ? ids.map(id => { const u = userById(id), muted = Voice.people[id]?.[0]?.muted || (id === S.session && Voice.muted);
-        return `<div class="vtile" data-vu="${id}">${avatar(u, 76)}<b>${esc(u.name)}</b>${muted ? `<span class="vmute">${icon("mic-off")}</span>` : ""}</div>`; }).join("")
+        return `<div class="vtile${window.joinFx?.(id) || ""}" data-vu="${id}">${avatar(u, 76)}<b>${esc(u.name)}</b>${muted ? `<span class="vmute">${icon("mic-off")}</span>` : ""}</div>`; }).join("")
       : `<div class="vjoin"><span class="vbig">${icon("sound")}</span><p>Rejoins le salon pour parler avec les autres en direct. Ton micro sera utilisé.</p></div>`}</div>
     <div class="vctrl">${inside ? `
       <button class="vbtn ${Voice.muted ? "off" : ""}" data-voice="mute">${icon(Voice.muted ? "mic-off" : "mic")}<span>${Voice.muted ? "Micro coupé" : "Micro"}</span></button>
@@ -314,12 +330,33 @@ document.addEventListener("click", async e => {
   const b = e.target.closest("[data-voice]"); if (!b) return;
   const a = b.dataset.voice;
   if (a === "join") { if (!myRole(SOC.chan.hub_id)) return toast("Rejoins le QG pour aller en vocal"); await Voice.join(SOC.chan, SOC.hub); Intro.maybe("voice"); }
+  if (a === "ljoin") { const l = SOC.lobby; if (!l || !inLobby(l.id)) return toast("Rejoins le lobby pour aller en vocal"); await Voice.join(lobbyVoiceChan(l), { name: "Lobby · " + gameById(l.game).name, lobby: l.id }); }
   if (a === "mute") Voice.toggleMute();
   if (a === "deaf") Voice.toggleDeaf();
   if (a === "leave") { await Voice.leave(); toast("Vocal quitté"); }
   if (S.view === "voice") renderVoice();
+  if (S.view === "lobby") drawLobbyVoice();
 });
-$("#voiceBar").addEventListener("click", e => { if (e.target.closest("[data-voice]")) return; if (Voice.chan) { SOC.hub = Voice.hub; SOC.chan = Voice.chan; setView("voice"); } });
+$("#voiceBar").addEventListener("click", e => {
+  if (e.target.closest("[data-voice]") || !Voice.chan) return;
+  if (Voice.chan.lobby_id) { SOC.lobby = SOC.lobbies.find(l => l.id === Voice.chan.lobby_id) || SOC.lobby; return setView("lobby"); }
+  SOC.hub = Voice.hub; SOC.chan = Voice.chan; setView("voice");
+});
+/* ---- vocal des lobbies : même vocal que les QG, un salon par lobby ---- */
+const lobbyVoiceChan = l => ({ id: "lobby-" + l.id, name: l.title, kind: "voice", lobby_id: l.id });
+function drawLobbyVoice() {
+  const box = $("#lvoice"), l = SOC.lobby; if (!box || !l) return;
+  const inside = Voice.chan?.id === "lobby-" + l.id, ids = inside ? Object.keys(Voice.people) : [];
+  if (inside && !ids.includes(S.session)) ids.unshift(S.session);
+  box.innerHTML = inside ? `<div class="vgrid lv">${ids.map(id => { const u = userById(id), muted = Voice.people[id]?.[0]?.muted || (id === S.session && Voice.muted);
+      return `<div class="vtile${window.joinFx?.(id) || ""}" data-vu="${id}">${avatar(u, 52)}<b>${esc(u.name)}</b>${muted ? `<span class="vmute">${icon("mic-off")}</span>` : ""}</div>`; }).join("")}</div>
+    <div class="vctrl lv">
+      <button class="vbtn ${Voice.muted ? "off" : ""}" data-voice="mute">${icon(Voice.muted ? "mic-off" : "mic")}<span>${Voice.muted ? "Micro coupé" : "Micro"}</span></button>
+      <button class="vbtn ${Voice.deaf ? "off" : ""}" data-voice="deaf">${icon(Voice.deaf ? "muted" : "sound")}<span>${Voice.deaf ? "Son coupé" : "Son"}</span></button>
+      <button class="vbtn danger" data-voice="leave">${icon("phone-off")}<span>Quitter</span></button></div>`
+    : `<button class="btn sec wide lvjoin" data-voice="ljoin">${icon("mic")}Rejoindre le vocal du lobby</button>`;
+  ids.forEach(id => Voice.speaking.has(id) && box.querySelector(`[data-vu="${id}"]`)?.classList.add("talk"));
+}
 
 /* ================= Lobbies ================= */
 const PLAT = { ps: ["PlayStation", "#0070d1", "psn"], xbox: ["Xbox", "#107c10", "xbox"], pc: ["PC", "#3a3a3a", "steam"], switch: ["Switch", "#e60012", "switch"], mobile: ["Mobile", "#7c3aed", "discord"], cross: ["Crossplay", "#0f766e", null] };
@@ -386,14 +423,16 @@ async function renderLobby() {
       <div class="lmeta"><span class="lwhen">${when(fresh.starts_at)}</span><span>${ppl.length}/${fresh.max_players} joueurs</span></div></div></div>
     <h4 class="label">Joueurs</h4>
     <div class="ulist">${ppl.map(m => { const u = userById(m.uid), id = mine ? idOf(u) : null;
-      return `<div class="urow">${avatar(u, 40).replace('class="av"', `class="av" data-user="${u.id}"`)}<span class="t">${esc(u.name)}${m.uid === fresh.host ? ' <i class="ok">Hôte</i>' : ""}<small>${id ? `${esc(id[0])} : ${esc(id[1])}` : mine ? "Pas d'identifiant renseigné" : "@" + esc(u.handle)}</small></span>${id ? `<button class="btn sec sm" data-copy="${esc(id[1])}">Copier</button>` : ""}</div>`; }).join("")}</div>
+      return `<div class="urow">${avatar(u, 40).replace('<span class="av', `<span data-user="${u.id}" class="av`)}<span class="t">${esc(u.name)}${m.uid === fresh.host ? ' <i class="ok">Hôte</i>' : ""}<small>${id ? `${esc(id[0])} : ${esc(id[1])}` : mine ? "Pas d'identifiant renseigné" : "@" + esc(u.handle)}</small></span>${id ? `<button class="btn sec sm" data-copy="${esc(id[1])}">Copier</button>` : ""}</div>`; }).join("")}</div>
     ${mine && !idOf(me()) ? `<p class="hint-box">Ajoute ton identifiant ${esc(PLAT[fresh.platform]?.[0] || "de jeu")} dans ton profil pour que les autres puissent t'inviter. <button class="link" data-action="editprof">Modifier mon profil</button></p>` : ""}
-    ${mine ? `<h4 class="label">Discussion du lobby</h4><div class="hchat small" id="lchat"></div>
-      <form class="composer inline" id="lcomp"><input id="lcIn" placeholder="Écris aux joueurs du lobby" autocomplete="off" maxlength="1000"><button class="iconbtn" type="submit" aria-label="Envoyer">${icon("msg")}</button></form>`
+    ${mine ? `<h4 class="label">Vocal</h4><div id="lvoice"></div>
+      <h4 class="label">Discussion du lobby</h4><div class="hchat small" id="lchat"></div>
+      <form class="composer inline" id="lcomp"><input id="lcIn" placeholder="Écris aux joueurs du lobby" autocomplete="off" maxlength="1000">${window.emoteBtn?.() || ""}<button class="iconbtn" type="submit" aria-label="Envoyer">${icon("msg")}</button></form>`
       : `<p class="none">Rejoins le lobby pour voir les identifiants des joueurs et discuter avec eux.</p>`}
     <div class="row" style="justify-content:stretch">${mine ? (host ? `<button class="btn danger wide" data-lclose>Fermer le lobby</button>` : `<button class="btn sec wide" data-lleave>Quitter le lobby</button>`)
       : `<button class="btn primary wide" data-ljoin="${fresh.id}" ${ppl.length >= fresh.max_players ? "disabled" : ""}>Rejoindre (${ppl.length}/${fresh.max_players})</button>`}</div>`;
   if (!mine) return;
+  drawLobbyVoice();
   try { SOC.lmsgs = await q(sb().from("lobby_messages").select("*").eq("lobby_id", fresh.id).order("created_at").limit(200)); } catch (e) { SOC.lmsgs = []; }
   drawLobbyChat();
   socUnsub();
@@ -407,7 +446,7 @@ async function renderLobby() {
 }
 function drawLobbyChat() {
   const box = $("#lchat"); if (!box) return;
-  box.innerHTML = SOC.lmsgs.length ? SOC.lmsgs.map(m => { const u = userById(m.uid); return `<div class="hmsg">${avatar(u, 28)}<div><b>${esc(u.name)}</b><time>${hhmm(new Date(m.created_at))}</time><p>${linkify(m.t)}</p></div></div>`; }).join("")
+  box.innerHTML = SOC.lmsgs.length ? SOC.lmsgs.map(m => { const u = userById(m.uid); return `<div class="hmsg">${avatar(u, 28)}<div><b>${esc(u.name)}</b><time>${hhmm(new Date(m.created_at))}</time><p>${emo(linkify(m.t), m.uid)}</p></div></div>`; }).join("")
     : `<div class="sys">Organisez-vous ici : qui invite qui, à quelle heure…</div>`;
   box.scrollTop = box.scrollHeight;
 }
@@ -500,7 +539,7 @@ document.addEventListener("click", e => {
   if ((t = e.target.closest("[data-chan]"))) return openChan(t.dataset.chan);
   if ((t = e.target.closest("[data-ljoin]"))) { e.stopPropagation(); return joinLobby(t.dataset.ljoin); }
   if ((t = e.target.closest("[data-lf]"))) { SOC.lfilter = t.dataset.lf; return renderLobbies(); }
-  if (e.target.closest("[data-lleave]")) return (async () => { if (!confirm("Quitter ce lobby ?")) return; try { await q(sb().from("lobby_members").delete().match({ lobby_id: SOC.lobby.id, uid: S.session })); setView("lobbies"); } catch (err) { toast(errMsg(err)); } })();
+  if (e.target.closest("[data-lleave]")) return (async () => { if (!confirm("Quitter ce lobby ?")) return; if (Voice.chan?.lobby_id === SOC.lobby?.id) await Voice.leave(); try { await q(sb().from("lobby_members").delete().match({ lobby_id: SOC.lobby.id, uid: S.session })); setView("lobbies"); } catch (err) { toast(errMsg(err)); } })();
   if (e.target.closest("[data-lclose]")) return (async () => { if (!confirm("Fermer ce lobby ? Il disparaîtra de la liste.")) return; try { await q(sb().from("lobbies").update({ status: "closed" }).eq("id", SOC.lobby.id)); toast("Lobby fermé"); setView("lobbies"); } catch (err) { toast(errMsg(err)); } })();
   if ((t = e.target.closest(".lcard[data-lobby]"))) { SOC.lobby = SOC.lobbies.find(l => l.id === t.dataset.lobby); return setView("lobby"); }
   if ((t = e.target.closest("#p-lobby [data-copy]"))) { navigator.clipboard?.writeText(t.dataset.copy).catch(() => {}); return toast("Identifiant copié"); }

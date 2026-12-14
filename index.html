@@ -168,10 +168,16 @@
       <button data-view="quests" style="--i:4"><svg><use href="#i-target"/></svg><span>Objectifs</span><span class="badge" data-badge="quests"></span></button>
     </div>
     <svg class="pad-shell" viewBox="0 0 400 130" preserveAspectRatio="none" aria-hidden="true">
-      <defs><linearGradient id="padFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17171b"/><stop offset=".5" stop-color="#0f0f12"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient></defs>
-      <rect x="38" y="1" width="76" height="16" rx="8" fill="#1d1d22"/>
-      <rect x="286" y="1" width="76" height="16" rx="8" fill="#1d1d22"/>
+      <defs><linearGradient id="padFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17171b"/><stop offset=".5" stop-color="#0f0f12"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient>
+        <pattern id="padCamo" width="140" height="70" patternUnits="userSpaceOnUse"><path d="M10 22c10-13 32-9 36 4s-13 21-26 17S0 33 10 22ZM78 8c15-6 32 2 28 15s-24 11-30 2 0-15 2-17ZM64 48c11-6 28-2 26 9s-19 8-26 2ZM118 40c8-4 20 0 18 8s-14 6-19 1Z" fill="#000" opacity=".3"/><path d="M40 52c7-5 18-2 16 5s-12 6-16 1ZM110 2c6-2 14 1 12 6s-10 4-12 0Z" fill="#c8c09a" opacity=".12"/></pattern>
+        <pattern id="padCarbon" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0h4v4H0zM4 4h4v4H4z" fill="#fff" opacity=".06"/></pattern>
+        <linearGradient id="padRainbow" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#ff6b6b"/><stop offset=".25" stop-color="#ffb020"/><stop offset=".5" stop-color="#5bd68a"/><stop offset=".75" stop-color="#5ab0ff"/><stop offset="1" stop-color="#ff6fcf"/></linearGradient></defs>
+      <rect class="psh" x="38" y="1" width="76" height="16" rx="8" fill="#1d1d22"/>
+      <rect class="psh" x="286" y="1" width="76" height="16" rx="8" fill="#1d1d22"/>
       <path id="padBody" d="M0 130 V40 C0 18 12 8 34 8 H120 C138 8 146 22 166 22 H234 C254 22 262 8 280 8 H366 C388 8 400 18 400 40 V130 Z" fill="url(#padFill)"/>
+      <path class="pp pp-camo" d="M0 130 V40 C0 18 12 8 34 8 H120 C138 8 146 22 166 22 H234 C254 22 262 8 280 8 H366 C388 8 400 18 400 40 V130 Z" fill="url(#padCamo)"/>
+      <path class="pp pp-carbon" d="M0 130 V40 C0 18 12 8 34 8 H120 C138 8 146 22 166 22 H234 C254 22 262 8 280 8 H366 C388 8 400 18 400 40 V130 Z" fill="url(#padCarbon)"/>
+      <path class="pp pp-prisme" d="M0 130 V40 C0 18 12 8 34 8 H120 C138 8 146 22 166 22 H234 C254 22 262 8 280 8 H366 C388 8 400 18 400 40 V130 Z" fill="url(#padRainbow)"/>
       <path d="M0 40 C0 18 12 8 34 8 H120 C138 8 146 22 166 22 H234 C254 22 262 8 280 8 H366 C388 8 400 18 400 40" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="1" vector-effect="non-scaling-stroke"/>
     </svg>
     <span class="pad-leds" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></span>
@@ -253,7 +259,18 @@
     <button type="button" class="link" id="clipGuideBtn" style="margin-top:8px">Tes clips sont sur ta console ou ton PC ?</button>
     <label class="drop" id="drop"><strong>Glisse ta vidéo ici</strong>ou clique pour choisir un fichier<input type="file" accept="video/*" id="file" hidden></label>
     <div class="preview" id="preview"><video id="pv" muted loop playsinline autoplay></video></div>
-    <div class="up-tools" id="upTools" style="display:none"><button type="button" class="btn sec sm" id="upEdit"><svg width="16" height="16"><use href="#i-scissors"/></svg>Monter la vidéo</button><span id="upEditInfo">Couper, raccourcir, ajouter une musique</span></div>
+    <div class="up-tools" id="upTools" style="display:none">
+      <label class="btn sec sm" id="upSoundAdd"><svg width="16" height="16"><use href="#i-music"/></svg>Ajouter un son<input type="file" id="upSoundFile" accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.ogg" hidden></label>
+      <button type="button" class="btn sec sm" id="upEdit"><svg width="16" height="16"><use href="#i-scissors"/></svg>Couper</button><span id="upEditInfo"></span></div>
+    <div class="up-sound hidden" id="upSound">
+      <button type="button" class="us-play" id="usPlay" aria-label="Écouter"><svg><use href="#i-play"/></svg></button>
+      <div class="us-main">
+        <div class="us-top"><svg class="us-ic"><use href="#i-music"/></svg><b id="usName"></b><label class="link" id="usSwap">Changer<input type="file" id="usFile" accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.ogg" hidden></label></div>
+        <div class="us-row"><span>Départ</span><input type="range" id="usStart" min="0" max="0" value="0" step="0.5" aria-label="Moment de la musique où commence le clip"><small id="usStartT">0:00</small></div>
+        <div class="us-row"><span>Clip</span><input type="range" id="usVolClip" min="0" max="100" value="50" aria-label="Volume du clip"><span>Son</span><input type="range" id="usVolMusic" min="0" max="100" value="80" aria-label="Volume du son"></div>
+      </div>
+      <button type="button" class="iconbtn ghost" id="usDel" aria-label="Retirer le son"><svg><use href="#i-x"/></svg></button>
+    </div>
     <div class="coverpick" id="coverPick" style="display:none">
       <h4>Couverture</h4>
       <div class="cp-row">
@@ -418,7 +435,7 @@
       <h4>Musique</h4>
       <div class="ed-music">
         <div class="ed-mrow"><span class="ed-mic"><svg><use href="#i-music"/></svg></span><b id="edMusicName">Aucune musique</b><button type="button" class="iconbtn ghost hidden" id="edMusicDel" aria-label="Retirer la musique"><svg><use href="#i-x"/></svg></button>
-          <label class="btn sec sm">Choisir<input type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" id="edMusicFile" hidden></label></div>
+          <label class="btn sec sm">Choisir<input type="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.ogg" id="edMusicFile" hidden></label></div>
         <div class="ed-mopts hidden" id="edMusicOpts">
           <label>Début de la musique <small id="edMusicStartT">0:00</small><input type="range" id="edMusicStart" min="0" max="0" value="0"></label>
         </div>
@@ -516,6 +533,7 @@
 <script src="js/app.js"></script>
 <script src="js/social.js"></script>
 <script src="js/quests.js"></script>
+<script src="js/rewards.js"></script>
 <script src="js/editor.js"></script>
 <script src="js/desktop.js"></script>
 <script type="importmap">

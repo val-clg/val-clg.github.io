@@ -102,7 +102,7 @@ async function loadQuests(silent) {
   } catch (e) { console.warn(e); if (/quests|my_quests|42P01|PGRST/.test(e?.message || "")) Q.missing = true; if (S.view === "quests") renderQuests(); }
 }
 const poke = () => { clearTimeout(poke.t); poke.t = setTimeout(() => loadQuests(), 1800); };
-function qBadges() { const n = claimable().length; $$('[data-badge="quests"]').forEach(b => b.textContent = n || ""); }
+function qBadges() { const n = claimable().length; $$('[data-badge="quests"]').forEach(b => b.textContent = n || ""); window.afterQuests?.(); }
 
 /* ================= écran Objectifs ================= */
 const resetIn = p => {
@@ -116,7 +116,8 @@ function rewardTile(id, size = 46) {
   return `<button class="rtile" style="--rc:${RAR[it.r][1]};--ts:${size}px" data-preview="${id}" aria-label="Voir ${esc(it.name)}">${tileInner(id)}</button>`;
 }
 function tileInner(id) {
-  const it = ITEMS[id], u = me() || { id: "x", name: "?", handle: "toi" };
+  const it = ITEMS[id], u = me() || { id: "x", name: "?", handle: "toi" }, x = window.extraTile?.(id);
+  if (x) return x;
   if (it.type === "boost") return `<span class="rt-boost">${icon("rocket")}<small>${BOOST_H[it.r]} h</small></span>`;
   if (it.type === "frame") return avatar({ ...u, cos: { frame: id } }, 30);
   if (it.type === "banner") return `<i class="rt-banner bn-${id}"></i>`;
@@ -176,9 +177,9 @@ function renderQuests() {
     body = COS_TYPES.map(([type, title]) => {
       const items = Object.entries(ITEMS).filter(([, it]) => it.type === type);
       return `<div class="q-sec"><h4>${title}</h4><div class="cos-grid">${items.map(([id, it]) => {
-        const own = (Q.inv[id] || 0) > 0, on = u.cos?.[type] === id, q = Q.list.find(x => x.item === id);
-        return `<button class="cos${own ? "" : " locked"}${on ? " on" : ""}" style="--rc:${RAR[it.r][1]}" ${own ? `data-equip="${type}:${id}"` : `data-preview="${id}"`}>
-          <span class="cos-prev">${cosPreview(id, u)}</span><b>${esc(it.name)}</b><small>${own ? on ? "Équipé" : RAR[it.r][0] : q ? esc(q.cat === "Niveau" ? `Niveau ${q.goal}` : q.label) : "Bientôt"}</small></button>`;
+        const own = (Q.inv[id] || 0) > 0, on = u.cos?.[type] === id, q = Q.list.find(x => x.item === id), eq = window.canEquip ? canEquip(type) : true;
+        return `<button class="cos${own ? "" : " locked"}${on ? " on" : ""}" style="--rc:${RAR[it.r][1]}" ${own && eq ? `data-equip="${type}:${id}"` : `data-preview="${id}"`}>
+          <span class="cos-prev">${cosPreview(id, u)}</span><b>${esc(it.name)}</b><small>${own ? on ? "Équipé" : eq ? RAR[it.r][0] : "Débloqué" : q ? esc(q.cat === "Niveau" ? `Niveau ${q.goal}` : q.label) : "Bientôt"}</small></button>`;
       }).join("")}</div></div>`;
     }).join("") + `<p class="note">Les cosmétiques se débloquent avec les objectifs de carrière et les paliers de niveau. Touche un objet débloqué pour l'équiper ou le retirer, ou un objet verrouillé pour le voir sur ton profil.</p>`;
   }
@@ -193,7 +194,7 @@ function renderQuests() {
   const tr = $("#ltrack"), at = tr?.querySelector(".lstep.ready,.lstep.locked"); if (tr && at) tr.scrollLeft = Math.max(0, at.offsetLeft - tr.offsetLeft - 8);
 }
 function cosPreview(id, u) {
-  const it = ITEMS[id];
+  const it = ITEMS[id], x = window.extraCos?.(id, u); if (x) return x;
   if (it.type === "frame") return avatar({ ...u, cos: { frame: id } }, 40);
   if (it.type === "title") return `<span class="ptitle" style="--rc:${RAR[it.r][1]}">${esc(it.name)}</span>`;
   if (it.type === "banner") return `<i class="ic-banner big bn-${id}"></i>`;
@@ -227,31 +228,32 @@ function showLoot(r) {
       <span class="loot-rar">${it ? RAR[it.r][0] : "Récompense"}</span>
       ${it && it.type !== "boost" ? profPreview(r.item) : `<span class="loot-ic">${it ? icon("rocket") : icon("target")}</span>`}
       <h2>${it ? esc(it.name) : `+${r.xp} XP`}</h2>
-      <p class="sub">${it ? (it.desc || "Nouveau cosmétique débloqué : équipe-le dans l'onglet Style.") : "Continue comme ça !"}</p>
+      <p class="sub">${it ? (it.desc || (typeof TYPE_DESC !== "undefined" && TYPE_DESC[it.type] ? TYPE_DESC[it.type] + " " : "") + (window.canEquip?.(it.type) === false ? "C'est débloqué !" : "Équipe-le dans l'onglet Style.")) : "Continue comme ça !"}</p>
       ${it && r.xp ? `<span class="q-xp">+${r.xp} XP</span>` : ""}
       ${after > before ? `<span class="loot-lvl">Niveau ${after} atteint !</span>` : ""}
     </div><button class="btn primary block" data-close="loot">Super</button>`;
-  open("loot"); try { navigator.vibrate?.([12, 50, 20]); } catch (e) {}
+  open("loot"); if (r.item) window.afterPreview?.(r.item); try { navigator.vibrate?.([12, 50, 20]); } catch (e) {}
 }
 
 /* ---- aperçu : à quoi ressemble la récompense sur ton profil ---- */
 function profPreview(id) {
   const u = me(), it = ITEMS[id], cos = { ...(u.cos || {}), [it.type]: id };
+  if (!["frame", "title", "banner", "color"].includes(it.type)) return window.extraPreview?.(id) || "";
   const v = { ...u, cos };
   return `<div class="pv-card${cosBanner(v)}">${avatar(v, 56)}<div class="pv-who"><b${cosName(v)}>${esc(u.name)}</b><small${cosName(v)}>@${esc(u.handle)} ${lvlChip(u)}</small>${cosTitle(v)}</div></div>`;
 }
 function openPreview(id) {
   const it = ITEMS[id]; if (!it) return;
   const q = Q.list.find(x => x.item === id), own = (Q.inv[id] || 0) > 0, rc = RAR[it.r][1];
-  const how = own ? (it.type === "boost" ? `Tu en as ${Q.inv[id]}.` : "Tu l'as déjà : équipe-le dans l'onglet Style.")
+  const how = own ? (it.type === "boost" ? `Tu en as ${Q.inv[id]}.` : window.canEquip?.(it.type) === false ? "Tu l'as déjà." : "Tu l'as déjà : équipe-le dans l'onglet Style.")
     : q ? (q.cat === "Niveau" ? `Se débloque au niveau ${q.goal}.` : `Objectif : ${esc(q.label)}.`) : "";
   $("#lootBody").innerHTML = `<div class="loot-card" style="--rc:${rc}">
       <span class="loot-rar">${TYPE_NAME[it.type]} · ${RAR[it.r][0]}</span>
       ${it.type === "boost" ? `<span class="loot-ic">${icon("rocket")}</span>` : profPreview(id)}
       <h2>${esc(it.name)}</h2>
-      <p class="sub">${it.desc ? esc(it.desc) + "<br>" : ""}${how}</p>
+      <p class="sub">${it.desc ? esc(it.desc) + "<br>" : typeof TYPE_DESC !== "undefined" && TYPE_DESC[it.type] ? TYPE_DESC[it.type] + "<br>" : ""}${how}</p>
     </div><button class="btn primary block" data-close="loot">Fermer</button>`;
-  open("loot");
+  open("loot"); window.afterPreview?.(id);
 }
 
 /* ---- utiliser un boost : choisir un de ses clips ---- */
@@ -285,7 +287,7 @@ async function equip(type, id) {
   const u = me(), cos = { ...(u.cos || {}) };
   if (cos[type] === id) delete cos[type]; else cos[type] = id;
   const prev = u.cos; u.cos = cos; renderQuests();
-  try { const r = await cloud.equip(u.id, cos); u.cos = r.cosmetics || cos; renderQuests(); renderMe(); toast(cos[type] ? `${ITEMS[id].name} équipé` : "Retiré"); }
+  try { const r = await cloud.equip(u.id, cos); u.cos = r.cosmetics || cos; renderQuests(); renderMe(); window.afterEquip?.(type, id); toast(cos[type] ? `${ITEMS[id].name} équipé` : "Retiré"); }
   catch (e) { u.cos = prev; renderQuests(); toast(errMsg(e)); }
 }
 

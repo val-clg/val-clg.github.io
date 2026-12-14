@@ -497,7 +497,7 @@ function toggleHype(c, x, y) {
   c.hypes.push({ u: S.session, at: Date.now() }); persistClip(c); learn(c, 4);
   remote(!c.demo && cloud?.hype(c.id, S.session, true), () => { c.hypes = c.hypes.filter(h => h.u !== S.session); refreshClip(c); });
   window.fx3d?.burst(x, y, "hype"); notify(c.uid, "hype", { clipId: c.id });
-  refreshClip(c); popBtn(c, "hype", true); toast(`Clip hypé : il remonte dans Pour toi. ${left - 1} Hype${left - 1 > 1 ? "s" : ""} restant${left - 1 > 1 ? "s" : ""} aujourd'hui`);
+  refreshClip(c); popBtn(c, "hype", true); window.hypeSound?.(); toast(`Clip hypé : il remonte dans Pour toi. ${left - 1} Hype${left - 1 > 1 ? "s" : ""} restant${left - 1 > 1 ? "s" : ""} aujourd'hui`);
 }
 function toggleFollow(uid) {
   if (uid === S.session) return;
@@ -766,11 +766,12 @@ function renderProfile() {
   const emptyTxt = { clips: mine ? `Tu n'as encore rien publié. <button class="link" data-action="upload">Publier un clip</button>` : "Aucun clip pour l'instant.", saved: "Les clips que tu gardes apparaîtront ici.", hyped: mine ? "Les clips que tu hypes apparaîtront ici." : "Aucun clip hypé pour l'instant." }[S.profileTab];
   $("#profile").innerHTML = `
     <div class="prof-head${window.cosBanner?.(u) || ""}"><span class="pav">${avatar(u, 96)}${cloud && u !== GONE && !u.demo ? `<span class="pav-lvl" title="Niveau">${window.lvlOf?.(u) || 1}</span>` : ""}</span><div style="min-width:0"><h2${window.cosName?.(u) || ""}>${esc(u.name)}${vb(u)}</h2><div class="handle">@${esc(u.handle)} ${window.lvlChip?.(u) || ""}</div>${window.cosTitle?.(u) || ""}
-      <div class="prof-actions">${mine ? `<button class="btn sec" data-action="editprof">Modifier le profil</button><button class="btn sec" data-action="account" aria-label="Compte">${"Compte"}</button><button class="btn sec" data-view="quests">Objectifs</button>`
-        : u === GONE ? "" : `<button class="btn ${isFollowing(S.session, u.id) ? "sec" : "primary"}" data-follow="${u.id}">${isFollowing(S.session, u.id) ? "Abonné" : "Suivre"}</button>${u.demo ? "" : `<button class="btn sec" id="pMsg">Message</button>`}`}</div></div></div>
+      <div class="prof-actions">${mine ? `<button class="btn sec" data-action="editprof">Modifier le profil</button><button class="btn sec" data-action="account" aria-label="Compte">${"Compte"}</button><button class="btn sec" data-view="quests">Objectifs</button>${cloud ? `<button class="btn sec" data-card="${u.id}">Carte</button>` : ""}`
+        : u === GONE ? "" : `<button class="btn ${isFollowing(S.session, u.id) ? "sec" : "primary"}" data-follow="${u.id}">${isFollowing(S.session, u.id) ? "Abonné" : "Suivre"}</button>${u.demo ? "" : `<button class="btn sec" id="pMsg">Message</button><button class="btn sec" data-card="${u.id}" aria-label="Carte de joueur">Carte</button>`}`}</div></div></div>
     ${u.bio ? `<p class="bio">${esc(u.bio)}</p>` : mine ? `<p class="bio" style="color:var(--muted)">Ajoute une bio pour dire à quoi tu joues.</p>` : ""}
     ${tags.length ? `<div class="gtags">${tags.map(p => `<button class="gtag" data-copy="${esc(u.tags[p.k])}" title="Copier"><b style="--pc:${p.c}">${p.label}</b>${esc(u.tags[p.k])}</button>`).join("")}</div>` : ""}
     <div class="stats"><span><b>${fmt(followers(u.id))}</b>abonnés</span><span><b>${fmt(followingCount(u.id))}</b>abonnements</span><span><b>${fmt(likes)}</b>j'aime</span><span><b>${fmt(hypes)}</b>hypes reçus</span></div>
+    ${window.vitrineHTML?.(u, mine) || ""}
     <div class="ptabs">${tabs.map(([k, l]) => `<button data-ptab="${k}" class="${S.profileTab === k ? "on" : ""}">${l}</button>`).join("")}</div>
     ${list.length ? `<div class="grid">${list.map(tile).join("")}</div>` : `<p class="none">${emptyTxt}</p>`}`;
   $("#pMsg")?.addEventListener("click", () => openConv(getOrCreateDM(u.id).id));
@@ -913,7 +914,7 @@ function renderThread() {
     lastAt = m.at;
     if (m.sys) { html += `<div class="sys">${m.u === S.session ? "Tu as" : esc(userById(m.u).name) + " a"} ${esc(m.t)}</div>`; lastU = null; return; }
     const u = userById(m.u), mine = m.u === S.session, cont = lastU === m.u; lastU = m.u;
-    let body = esc(m.t);
+    let body = window.emotify ? emotify(esc(m.t), u) : esc(m.t);
     if (m.clipId) { const cl = clipById(m.clipId), g = cl ? gameById(cl.game) : null;
       body = cl ? `<span class="shared" data-clip="${cl.id}"><span class="thumb">${thumbMedia(cl)}</span><span>Clip de @${esc(userById(cl.uid).handle)}<small>${esc(g.name)}${cl.cap ? " · " + esc(cl.cap.slice(0, 40)) : ""}</small></span></span>` : `<em style="opacity:.7">Clip supprimé</em>`; }
     html += `<div class="bub ${mine ? "me" : ""} ${cont ? "cont" : ""}">${mine ? "" : avatar(u, 26)}<div class="in">${c.group && !mine && !cont ? `<i>${esc(u.name)}</i>` : ""}${body}</div></div>`;
@@ -921,7 +922,7 @@ function renderThread() {
   $("#thread").innerHTML = `<div class="head"><button class="iconbtn ghost back" id="thBack" aria-label="Retour">${icon("back")}</button>${convAvatar(c, 40)}<div class="t"><b>${esc(convTitle(c))}</b><small>${esc(sub)}</small></div>
       <button class="iconbtn ghost" id="thInfo" aria-label="Infos">${icon("dots")}</button></div>
     <div class="tbody" id="tbody">${html || `<div class="sys">${c.group ? "Groupe créé. Dites bonjour." : "Début de votre conversation."}</div>`}</div>
-    <form class="composer" id="composer"><input id="msgIn" placeholder="Écris un message" autocomplete="off" maxlength="1000"><button class="iconbtn" type="submit" aria-label="Envoyer">${icon("msg")}</button></form>`;
+    <form class="composer" id="composer"><input id="msgIn" placeholder="Écris un message" autocomplete="off" maxlength="1000">${window.emoteBtn?.() || ""}<button class="iconbtn" type="submit" aria-label="Envoyer">${icon("msg")}</button></form>`;
   const tb = $("#tbody"); tb.scrollTop = tb.scrollHeight;
   $("#thBack").onclick = () => { S.convId = null; renderConvs(); renderThread(); };
   $("#thInfo").onclick = () => c.group ? openGroupInfo(c) : o[0] && openProfile(o[0].id);
@@ -1013,6 +1014,7 @@ function renderUpGames() {
   tilt(el);
 }
 function openUpload(gameId) {
+  if (window.Editor?.busy()) return toast("Attends la fin de la préparation du clip précédent");
   upFile = null; upCat = null; upGame = gameId || null; upLimit = 35; upPoster = ""; upPosterOwn = false; $("#coverPick").style.display = "none"; $("#uTitle").value = ""; $("#uSearch").value = ""; $("#preview").style.display = "none"; $("#drop").style.display = ""; $("#file").value = "";
   window.Editor?.reset(); renderUpGames(); chipCats($("#uCats"), [], id => { upCat = id; checkUp(); }, true); checkUp(); open("upload");
 }
@@ -1056,7 +1058,8 @@ async function prepareVideo(file, onProgress) {
 const UPJOBS = [];
 $("#uPost").onclick = () => {
   if (!upFile) return; grabFrame();
-  const job = { file: upFile, poster: upPoster, meta: { id: uuid(), uid: S.session, game: upGame, cat: upCat, cap: $("#uTitle").value.trim() }, p: 0, stage: "Préparation", state: "run" };
+  const sound = window.Editor?.sound(); if (sound) window.Editor.prime();
+  const job = { file: upFile, sound, poster: upPoster, meta: { id: uuid(), uid: S.session, game: upGame, cat: upCat, cap: $("#uTitle").value.trim() }, p: 0, stage: "Préparation", state: "run" };
   UPJOBS.push(job); $("#pv").pause(); $("#pv").removeAttribute("src"); close("upload"); if (!FEEDS.includes(S.view)) setView("feed");
   runUpload(job);
 };
@@ -1075,6 +1078,7 @@ async function runUpload(job) {
   const set = (stage, p) => { job.stage = stage; job.p = p; renderUpPill(); };
   try {
     let file = job.file;
+    if (job.sound) { set("Ajout du son", 0); file = await window.Editor.bake(file, job.sound, p => set("Ajout du son", p)); job.file = file; job.sound = null; }
     const big = file.size > 25 * 1024 * 1024;
     file = await prepareVideo(file, p => set("Compression", p * .5));
     const c = { ...job.meta, likes: [], hypes: [], cm: [], views: 0, created: Date.now() };

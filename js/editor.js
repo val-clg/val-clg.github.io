@@ -2,7 +2,8 @@
    - Couper : « Couper ici » sépare le morceau au niveau de la tête de lecture ; on supprime les morceaux en trop.
    - Raccourcir : on tire les poignées du morceau sélectionné.
    - Musique : n'importe quel fichier audio, avec son point de départ, et le volume du clip et de la musique.
-   Le rendu se fait en temps réel (canvas + MediaRecorder), puis la vidéo repasse en MP4 si besoin.
+   Le son se choisit directement dans Publier (comme sur TikTok) et n'est mixé qu'au moment de publier :
+   l'éditeur ne fabrique donc que la version coupée. Rendu en temps réel (canvas + MediaRecorder), puis MP4 si besoin.
    Script classique chargé après app.js. */
 "use strict";
 
@@ -17,11 +18,16 @@ window.Editor = {
   onFile(f) {
     if (ED.own) return; // c'est la vidéo montée qui revient : on garde le montage
     ED.orig = f; ED.edited = false; ED.segs = []; ED.hist = []; ED.dur = 0; ED.sel = 0;
-    clearMusic();
+    clearMusic(); ED.volClip = 1;
     $("#upTools").style.display = "";
     $("#upEditInfo").textContent = "";
+    drawSound();
   },
-  reset() { ED.orig = null; ED.edited = false; $("#upTools").style.display = "none"; clearMusic(); },
+  reset() { ED.orig = null; ED.edited = false; $("#upTools").style.display = "none"; clearMusic(); ED.volClip = 1; drawSound(); },
+  busy: () => ED.rendering,
+  prime() { audioGraph(); },              // à appeler pendant le toucher sur « Publier » (sinon l'iPhone coupe le son)
+  sound() { stopSound(); return ED.music ? { file: ED.music, start: ED.musicStart, volClip: ED.volClip, volMusic: ED.volMusic } : null; },
+  bake,
 };
 
 /* ---- son : passe par Web Audio pour régler les volumes (même sur iPhone) ---- */
@@ -161,24 +167,99 @@ function drawMusic() {
   $("#edMusicStartT").textContent = tfmt(ED.musicStart);
   $("#edVolClip").value = Math.round(ED.volClip * 100); $("#edVolMusic").value = Math.round(ED.volMusic * 100);
 }
-$("#edMusicFile").onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-  if (!f.type.startsWith("audio/") && !/\.(mp3|m4a|aac|wav|ogg|opus|flac)$/i.test(f.name)) return toast("Choisis un fichier audio");
-  clearMusic(); ED.music = f; ED.musicUrl = URL.createObjectURL(f); const a = edA(); a.src = ED.musicUrl;
-  await new Promise(r => { a.addEventListener("loadedmetadata", r, { once: true }); a.addEventListener("error", r, { once: true }); });
-  if (!a.duration || !isFinite(a.duration)) { clearMusic(); return toast("Ce fichier audio n'est pas lisible sur cet appareil"); }
-  ED.musicDur = a.duration; if (ED.volClip === 1) ED.volClip = .5; setVols(); drawMusic(); toast("Musique ajoutée");
-};
-$("#edMusicDel").onclick = () => { clearMusic(); ED.volClip = 1; setVols(); drawMusic(); };
+const canMix = () => !!(pickMime() && HTMLCanvasElement.prototype.captureStream);
+async function loadMusic(f) {
+  if (!f) return false;
+  if (!/^(audio|video)\//.test(f.type) && !/\.(mp3|m4a|aac|wav|ogg|opus|flac|mp4|mov)$/i.test(f.name)) { toast("Choisis un son ou une vidéo"); return false; }
+  if (!canMix()) { toast("Ajouter un son n'est pas possible sur ce navigateur"); return false; }
+  stopSound(); clearMusic(); ED.music = f; ED.musicUrl = URL.createObjectURL(f); const a = edA(); a.src = ED.musicUrl;
+  await new Promise(r => { a.addEventListener("loadedmetadata", r, { once: true }); a.addEventListener("error", r, { once: true }); setTimeout(r, 6000); });
+  if (!a.duration || !isFinite(a.duration)) { clearMusic(); drawSound(); toast("Ce son n'est pas lisible sur cet appareil"); return false; }
+  ED.musicDur = a.duration; if (ED.volClip === 1) ED.volClip = .5; setVols(); drawMusic(); drawSound();
+  return true;
+}
+$("#edMusicFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (await loadMusic(f)) toast("Son ajouté"); };
+$("#edMusicDel").onclick = () => { clearMusic(); ED.volClip = 1; setVols(); drawMusic(); drawSound(); };
 $("#edMusicStart").oninput = e => { ED.musicStart = +e.target.value; $("#edMusicStartT").textContent = tfmt(ED.musicStart); syncMusic(true); };
 $("#edVolClip").oninput = e => { ED.volClip = e.target.value / 100; setVols(); };
 $("#edVolMusic").oninput = e => { ED.volMusic = e.target.value / 100; setVols(); };
 
+/* ---- le son directement dans Publier, façon TikTok : on choisit, on écoute sur la vidéo, on règle, c'est tout ---- */
+let upA = null, soundRaf = 0;
+const pv = () => $("#pv");
+function drawSound() {
+  const on = !!ED.music, box = $("#upSound"); if (!box) return;
+  box.classList.toggle("hidden", !on); $("#upSoundAdd").classList.toggle("hidden", on);
+  if (!on) return stopSound();
+  $("#usName").textContent = ED.music.name.replace(/\.[^.]+$/, "") || "Son";
+  const st = $("#usStart"); st.max = Math.max(0, Math.floor((ED.musicDur - 1) * 2) / 2); st.value = ED.musicStart;
+  $("#usStartT").textContent = tfmt(ED.musicStart);
+  $("#usVolClip").value = Math.round(ED.volClip * 100); $("#usVolMusic").value = Math.round(ED.volMusic * 100);
+}
+function soundTick() {
+  const v = pv(); if (!upA || !v) return;
+  const want = ED.musicStart + v.currentTime;
+  if (want >= ED.musicDur) upA.pause();
+  else { if (Math.abs(upA.currentTime - want) > .25) upA.currentTime = want; if (v.paused) upA.pause(); else if (upA.paused) upA.play().catch(() => {}); }
+  soundRaf = requestAnimationFrame(soundTick);
+}
+function playSound() {
+  const v = pv(); if (!ED.music || !v?.src) return;
+  if (!upA) { upA = new Audio(); upA.playsInline = true; }
+  if (upA.dataset.u !== ED.musicUrl) { upA.src = ED.musicUrl; upA.dataset.u = ED.musicUrl; }
+  upA.volume = ED.volMusic; v.volume = ED.volClip; v.muted = ED.volClip === 0;
+  v.currentTime = 0; v.play().catch(() => {}); upA.currentTime = ED.musicStart; upA.play().catch(() => {});
+  cancelAnimationFrame(soundRaf); soundRaf = requestAnimationFrame(soundTick);
+  $("#usPlay").classList.add("on"); $("#usPlay").innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`;
+}
+function stopSound() {
+  cancelAnimationFrame(soundRaf); upA?.pause(); const v = pv(); if (v) v.muted = true;
+  const b = $("#usPlay"); if (b) { b.classList.remove("on"); b.innerHTML = icon("play"); }
+}
+const soundOn = () => $("#usPlay")?.classList.contains("on");
+const pickSound = async e => { const f = e.target.files[0]; e.target.value = ""; if (await loadMusic(f)) { playSound(); toast("Son ajouté : règle le départ et les volumes"); } };
+$("#upSoundFile").onchange = pickSound;
+$("#usFile").onchange = pickSound;
+$("#usPlay").onclick = () => soundOn() ? stopSound() : playSound();
+$("#usDel").onclick = () => { stopSound(); clearMusic(); ED.volClip = 1; drawSound(); };
+$("#usStart").oninput = e => { ED.musicStart = +e.target.value; $("#usStartT").textContent = tfmt(ED.musicStart); if (soundOn()) { pv().currentTime = 0; upA.currentTime = ED.musicStart; } };
+$("#usStart").onchange = () => { if (!soundOn()) playSound(); };
+$("#usVolClip").oninput = e => { ED.volClip = e.target.value / 100; setVols(); const v = pv(); v.volume = ED.volClip; if (soundOn()) v.muted = ED.volClip === 0; };
+$("#usVolMusic").oninput = e => { ED.volMusic = e.target.value / 100; setVols(); if (upA) upA.volume = ED.volMusic; };
+// le curseur de couverture met la vidéo en pause : on coupe aussi l'écoute
+$("#cpRange").addEventListener("input", stopSound);
+
+/* ---- au moment de publier : on mixe le son dans la vidéo (coupée ou non), en arrière-plan ---- */
+async function bake(src, snd, onProgress) {
+  ED.rendering = true;
+  const keep = { segs: ED.segs, dur: ED.dur, url: ED.url };
+  const v = edV(), a = edA(), url = URL.createObjectURL(src), murl = URL.createObjectURL(snd.file);
+  try {
+    v.muted = false; v.src = url; a.src = murl;
+    await Promise.all([v, a].map(el => new Promise(r => el.readyState >= 1 ? r() : (el.addEventListener("loadedmetadata", r, { once: true }), el.addEventListener("error", r, { once: true })))));
+    if (!v.duration || !isFinite(v.duration)) throw new Error("bad_video");
+    Object.assign(ED, { segs: [[0, v.duration]], music: snd.file, musicDur: a.duration || 0, musicStart: snd.start, volClip: snd.volClip, volMusic: snd.volMusic });
+    audioGraph(); setVols();
+    const mod = await import("./compress.js").catch(() => null);
+    let out = await recordEdit(p => onProgress(p * (mod?.canCompress() ? .7 : 1)), true);
+    if (!/mp4/.test(out.type) && mod?.canCompress()) out = (await mod.compress(out, p => onProgress(.7 + p * .3))).file;
+    return out;
+  } finally {
+    ED.segs = keep.segs; ED.dur = keep.dur; ED.rendering = false;
+    v.removeAttribute("src"); v.load(); a.pause(); a.removeAttribute("src"); a.load();
+    URL.revokeObjectURL(url); URL.revokeObjectURL(murl);
+    if (ED.musicUrl) a.src = ED.musicUrl;
+  }
+}
+
 /* ---- rendu final ---- */
 const pickMime = () => ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find(m => window.MediaRecorder?.isTypeSupported?.(m)) || "";
-const untouched = () => ED.segs.length === 1 && ED.segs[0][0] < .05 && ED.segs[0][1] > ED.dur - .05 && !ED.music && ED.volClip === 1;
+const untouched = () => ED.segs.length === 1 && ED.segs[0][0] < .05 && ED.segs[0][1] > ED.dur - .05;
 async function render() {
-  if (untouched()) { closeEditor(); return; }
+  if (untouched()) {
+    if (ED.edited) { ED.edited = false; ED.own = true; setFile(ED.orig); ED.own = false; $("#upEditInfo").textContent = ""; }
+    drawSound(); closeEditor(); return;
+  }
   audioGraph(); // créé pendant le toucher, sinon l'iPhone garde le son coupé
   if (keptLen() > 7 * 60) return toast("Le montage dépasse 7 minutes");
   pause();
@@ -189,21 +270,21 @@ async function render() {
     let out;
     // juste raccourci, sans musique : rapide, sans lecture en temps réel
     const mod = await import("./compress.js").catch(() => null);
-    if (ED.segs.length === 1 && !ED.music && ED.volClip === 1 && mod?.canCompress()) {
+    if (ED.segs.length === 1 && mod?.canCompress()) {
       out = (await mod.compress(ED.orig, p => setP(p), { trim: { start: ED.segs[0][0], end: ED.segs[0][1] } })).file;
     } else {
-      out = await recordEdit(p => setP(p * (mod?.canCompress() ? .7 : 1)));
+      out = await recordEdit(p => setP(p * (mod?.canCompress() ? .7 : 1)), false);
       if (!/mp4/.test(out.type) && mod?.canCompress()) { setP(.7, "Conversion en MP4…"); out = (await mod.compress(out, p => setP(.7 + p * .3))).file; }
     }
     ED.edited = true; ED.own = true; setFile(out); ED.own = false;
-    $("#upEditInfo").textContent = `Monté · ${tfmt(keptLen())}${ED.music ? " · avec musique" : ""}`;
-    toast("Montage prêt"); close("editor");
+    $("#upEditInfo").textContent = `Coupé · ${tfmt(keptLen())}`;
+    drawSound(); toast(ED.music ? "Coupes prêtes : le son sera ajouté en publiant" : "Montage prêt"); close("editor");
   } catch (e) {
     console.warn(e); toast(e.message === "no_recorder" ? "Le montage n'est pas possible sur ce navigateur" : "Le montage a échoué, réessaie");
     $("#edMain").classList.remove("hidden"); $("#edRender").classList.add("hidden");
   } finally { ED.rendering = false; }
 }
-async function recordEdit(onProgress) {
+async function recordEdit(onProgress, withMusic) {
   const mime = pickMime(); if (!mime || !HTMLCanvasElement.prototype.captureStream) throw new Error("no_recorder");
   audioGraph();
   const v = edV(), a = edA(), vw = v.videoWidth, vh = v.videoHeight, k = Math.min(1, 1280 / Math.max(vw, vh));
@@ -211,6 +292,8 @@ async function recordEdit(onProgress) {
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d");
   const vs = cv.captureStream(30), tracks = [...vs.getVideoTracks()];
   let dest = null;
+  const music = withMusic && ED.music;
+  if (AC && !withMusic) gClip.gain.value = 1; // les coupes seules gardent le son d'origine : le mélange se fait en publiant
   if (AC) { dest = AC.createMediaStreamDestination(); gClip.connect(dest); gMusic.connect(dest); gClip.disconnect(AC.destination); gMusic.disconnect(AC.destination); tracks.push(...dest.stream.getAudioTracks()); }
   const rec = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: 6_000_000, audioBitsPerSecond: 160_000 });
   const chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
@@ -223,10 +306,10 @@ async function recordEdit(onProgress) {
       const [s, e] = ED.segs[i];
       v.currentTime = s; await new Promise(r => { v.addEventListener("seeked", r, { once: true }); setTimeout(r, 3000); });
       ctx.drawImage(v, 0, 0, W, H);
-      if (ED.music) { const mt = ED.musicStart + doneLen; if (mt < ED.musicDur) { a.currentTime = mt; } }
+      if (music) { const mt = ED.musicStart + doneLen; if (mt < ED.musicDur) { a.currentTime = mt; } }
       if (rec.state === "inactive") { rec.start(250); requestAnimationFrame(draw); } else rec.resume();
       await v.play();
-      if (ED.music && ED.musicStart + doneLen < ED.musicDur) a.play().catch(() => {});
+      if (music && ED.musicStart + doneLen < ED.musicDur) a.play().catch(() => {});
       await new Promise(res => {
         const watch = () => { onProgress(Math.min(1, (doneLen + Math.max(0, v.currentTime - s)) / total)); if (v.currentTime >= e - .03 || v.ended) return res(); requestAnimationFrame(watch); };
         watch();
@@ -236,6 +319,7 @@ async function recordEdit(onProgress) {
   } finally {
     drawing = false; if (rec.state !== "inactive") rec.stop();
     if (AC && dest) { gClip.disconnect(dest); gMusic.disconnect(dest); gClip.connect(AC.destination); gMusic.connect(AC.destination); }
+    setVols();
   }
   await stopped;
   const type = mime.split(";")[0], ext = type === "video/mp4" ? "mp4" : "webm";
@@ -243,5 +327,7 @@ async function recordEdit(onProgress) {
 }
 $("#edDone").onclick = () => { if (!ED.rendering) render(); };
 $("#edCancel").onclick = () => { if (!ED.rendering) closeEditor(); };
-$("#upEdit").onclick = () => openEditor();
+$("#upEdit").onclick = () => { stopSound(); openEditor(); };
 document.addEventListener("visibilitychange", () => { if (document.hidden && ED.rendering) toast("Garde Klutchy ouvert pendant le montage"); });
+// fermer Publier (glissé, bouton, Échap) coupe l'écoute du son
+new MutationObserver(() => { if (!$("#upload").classList.contains("open")) stopSound(); }).observe($("#upload"), { attributes: true, attributeFilter: ["class"] });
