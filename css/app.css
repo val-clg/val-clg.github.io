@@ -1295,3 +1295,84 @@ h2 .vbadge{width:20px;height:20px;vertical-align:-3px}
 .gate .logo img.lockup{width:auto;height:26px;border-radius:0}
 .auth-k{display:block;width:58px;height:auto;margin:0 0 14px -4px}
 @media (min-width:1024px) and (min-height:560px){.auth .hero .logo img.lockup{height:28px}}
+
+/* ===================== Style Éclipse : noir profond, la lumière dessine l'interface (traînées, halos de rang, étincelles) ===================== */
+:root{--trail:linear-gradient(90deg,transparent,#ff8a3d 18%,#fff 50%,#5b8cff 82%,transparent);--trail-glow:0 0 8px rgba(255,170,120,.85),0 0 20px rgba(91,140,255,.6)}
+/* onglet actif : une traînée de lumière orange, blanche, bleue */
+.topbar button::after,.topbar button.on::after{left:-5px;right:-5px;bottom:-5px;height:2px;background:var(--trail);box-shadow:var(--trail-glow)}
+.ptabs button.on{border-color:transparent;position:relative}
+.ptabs button.on::after{content:"";position:absolute;left:18%;right:18%;bottom:-1px;height:2px;border-radius:2px;background:var(--trail);box-shadow:var(--trail-glow)}
+/* carte du clip : fin cadre de la couleur du rang, qui brille (commun : simple liseré) */
+.feed .player{border-width:1.5px}
+.clip.t-commun .player{border-color:rgba(255,255,255,.16)}
+.clip:not(.t-commun) .player{box-shadow:0 0 26px -4px var(--tier),0 0 64px -18px var(--tier),inset 0 0 22px -10px var(--tier)}
+.clip.t-legendaire .player{box-shadow:0 0 30px -2px var(--tier),0 0 80px -14px var(--tier),inset 0 0 26px -8px var(--tier)}
+.tier i.on{box-shadow:0 0 6px var(--tier)}
+/* actions : le j'aime rougeoie, la Hype (étincelle à 4 branches) s'allume */
+.acts .liked svg{filter:drop-shadow(0 0 6px rgba(255,77,94,.75))}
+.acts .hyped svg{fill:#fff3d1;stroke:var(--hype);filter:drop-shadow(0 0 5px #ffd27a) drop-shadow(0 0 12px rgba(255,154,60,.85))}
+/* profil : l'avatar pris dans un anneau d'éclipse, avec son étincelle */
+.prof-head .pav{isolation:isolate;margin:0 8px 0 12px}
+.prof-head .pav::before{content:"";position:absolute;left:50%;top:50%;width:136%;height:40%;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 8px #ffb07a,0 0 22px rgba(255,138,61,.55),inset 0 0 8px rgba(91,140,255,.85),0 0 34px rgba(91,140,255,.3);transform:translate(-50%,-50%) rotate(-14deg);z-index:-1;pointer-events:none}
+.prof-head .pav::after{content:"";position:absolute;right:-13%;top:20%;width:14px;height:14px;background:#fff;clip-path:path("M7 0c.4 3 4 6.6 7 7-3 .4-6.6 4-7 7-.4-3-4-6.6-7-7 3-.4 6.6-4 7-7z");filter:drop-shadow(0 0 4px #fff);pointer-events:none}
+.prof-head .pav .av{box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}
+#profile .stats{gap:0;justify-content:space-between;margin-top:20px;font:500 9.5px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#8a8a93;text-shadow:none}
+#profile .stats span{display:flex;flex-direction:column;align-items:center;gap:5px;flex:1}
+#profile .stats b{font:800 20px/1 var(--font);letter-spacing:-.02em;margin:0;color:var(--text);text-transform:none}
+
+/* ---- Éclipse : chaque détail ---- */
+/* boutons d'action : le cœur et l'étincelle s'allument d'un coup de lumière */
+.acts .pop .ic{animation:eclPop .5s cubic-bezier(.2,.9,.3,1.25)}
+.acts [data-hype].pop .ic{animation:eclHype .7s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes eclPop{0%{transform:scale(1)}35%{transform:scale(1.32);filter:drop-shadow(0 0 10px rgba(255,77,94,.95)) brightness(1.4)}100%{transform:scale(1)}}
+@keyframes eclHype{0%{transform:scale(1) rotate(0)}40%{transform:scale(1.45) rotate(45deg);filter:drop-shadow(0 0 12px #ffd27a) drop-shadow(0 0 22px rgba(255,154,60,.9)) brightness(1.5)}100%{transform:scale(1) rotate(90deg)}}
+/* montée de rang : le cadre s'embrase dans la couleur du rang */
+.player.rankup{animation:eclRank 1.1s cubic-bezier(.22,1,.36,1)}
+@keyframes eclRank{0%{filter:none}25%{filter:brightness(1.18);box-shadow:0 0 0 2px var(--tier),0 0 50px 6px var(--tier),0 0 120px 10px var(--tier),inset 0 0 40px -6px var(--tier)}100%{}}
+.rankup-fx{position:fixed;inset:0;z-index:96;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;pointer-events:none;background:radial-gradient(60% 38% at 50% 46%,color-mix(in srgb,var(--rc) 16%,transparent),rgba(5,5,6,.72) 70%);animation:fadeIn .25s ease both}
+.rankup-fx.out{opacity:0;transition:opacity .45s ease}
+.rankup-fx .ru-stage{position:relative;width:260px;height:150px}
+.rankup-fx .ru-ring{position:absolute;left:0;right:0;top:50%;height:74px;margin-top:-37px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 12px var(--rc),0 0 36px var(--rc),inset 0 0 14px rgba(91,140,255,.8),0 0 70px color-mix(in srgb,var(--rc) 50%,transparent);animation:ruRing .9s cubic-bezier(.22,1,.36,1) both}
+.rankup-fx .ru-star{position:absolute;left:78%;top:42%;width:34px;height:34px;margin:-17px;background:#fff;clip-path:path("M17 0c.8 8.4 8.6 16.2 17 17-8.4.8-16.2 8.6-17 17-.8-8.4-8.6-16.2-17-17 8.4-.8 16.2-8.6 17-17z");filter:drop-shadow(0 0 8px #fff);animation:ruStar .6s cubic-bezier(.2,.9,.3,1.4) .35s both}
+.rankup-fx small{font:500 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:#d4d4d8;animation:ruText .5s cubic-bezier(.22,1,.36,1) .3s both}
+.rankup-fx b{font-size:38px;font-weight:800;letter-spacing:-.03em;color:#fff;text-shadow:0 0 22px var(--rc),0 0 50px var(--rc);animation:ruText .5s cubic-bezier(.22,1,.36,1) .38s both}
+@keyframes ruRing{from{transform:scale(.3) rotate(-40deg);opacity:0}to{transform:scale(1) rotate(-12deg);opacity:1}}
+@keyframes ruStar{from{transform:scale(0) rotate(-90deg)}to{transform:scale(1) rotate(0)}}
+@keyframes ruText{from{opacity:0;transform:translateY(10px)}}
+/* toast : pilule de verre sombre, une traînée de lumière passe dessous */
+.toast{background:rgba(14,14,17,.88);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:var(--text);border-radius:20px;padding:11px 18px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 10px 30px rgba(0,0,0,.5);overflow:hidden}
+.toast::after{content:"";position:absolute;left:14%;right:14%;bottom:0;height:1.5px;border-radius:2px;background:var(--trail);box-shadow:var(--trail-glow);transform:scaleX(0)}
+.toast.show::after{animation:trailIn .7s cubic-bezier(.22,1,.36,1) .05s forwards}
+@keyframes trailIn{to{transform:scaleX(1)}}
+/* chargement : une comète qui tourne sur un anneau */
+.loader{border:0;background:conic-gradient(from 0deg,rgba(255,255,255,.07) 0 52%,rgba(91,140,255,.55) 72%,#fff 90%,#ff8a3d 97%,rgba(255,255,255,.07) 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));animation:spin .9s linear infinite}
+.loader.sm{-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px))}
+/* pastilles de notification : un point de lumière */
+.badge{background:#f4f4f5;color:#0b0b0d;box-shadow:0 0 8px rgba(255,255,255,.55),0 0 16px rgba(160,185,255,.35)}
+/* poignées des fenêtres : une petite traînée */
+.sheet::before,.comments .grab{background:linear-gradient(90deg,#ff8a3d,#fff 50%,#5b8cff);opacity:.55}
+/* envoi en cours : la progression est une traînée de lumière */
+.up-pill i{height:2px;background:linear-gradient(90deg,#5b8cff,#fff 70%,#ff8a3d);box-shadow:0 0 8px rgba(255,170,120,.8),0 0 14px rgba(91,140,255,.5)}
+/* boutons : un reflet de lumière au toucher, le principal s'illumine */
+.btn{position:relative;overflow:hidden}
+.btn.primary{box-shadow:0 0 0 1px rgba(255,255,255,.4),0 0 22px -6px rgba(255,255,255,.5)}
+.btn::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-18deg);opacity:0;pointer-events:none}
+.btn:active:not(:disabled)::after{animation:sweep .5s ease}
+@keyframes sweep{0%{left:-60%;opacity:1}100%{left:130%;opacity:0}}
+.btn.primary:active:not(:disabled){box-shadow:0 0 0 1px #fff,0 0 30px rgba(255,255,255,.6),0 0 50px rgba(255,170,120,.35)}
+/* suivre : la pastille s'allume quand on s'abonne */
+.follow-btn.on{animation:followOn .6s cubic-bezier(.22,1,.36,1)}
+@keyframes followOn{30%{box-shadow:0 0 0 1px #fff,0 0 16px rgba(255,255,255,.8),0 0 28px rgba(91,140,255,.6)}}
+/* barres de progression (objectifs, niveau) : lumière blanche, or quand c'est prêt */
+.q-xpbar i,.q-bar i{background:linear-gradient(90deg,#5b8cff,#fff);box-shadow:0 0 8px rgba(160,190,255,.7)}
+.quest.done .q-bar i{background:linear-gradient(90deg,#ff8a3d,#ffd27a,#fff);box-shadow:0 0 10px rgba(255,190,90,.8)}
+.quest.done{box-shadow:0 0 24px -10px rgba(255,210,122,.6)}
+/* récompense : l'objet apparaît dans un anneau d'éclipse */
+.loot-card{box-shadow:0 0 30px -8px var(--rc),inset 0 0 30px -14px var(--rc)}
+.loot-ic{position:relative;overflow:visible}
+.loot-ic::before{content:"";position:absolute;left:-34%;right:-34%;top:50%;height:42%;margin-top:-21%;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 10px var(--rc),0 0 26px var(--rc),inset 0 0 8px rgba(91,140,255,.7);transform:rotate(-14deg);animation:ruRing .8s cubic-bezier(.22,1,.36,1) .2s both}
+/* états vides : un petit anneau d'éclipse et son étincelle */
+div.empty::before{content:"";width:96px;height:64px;margin-bottom:4px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 64'><defs><filter id='g' x='-50%' y='-50%' width='200%' height='200%'><feGaussianBlur stdDeviation='2.2'/></filter></defs><g transform='rotate(-14 48 34)'><ellipse cx='48' cy='34' rx='40' ry='13' fill='none' stroke='%23ff8a3d' stroke-width='4' opacity='.55' filter='url(%23g)'/><ellipse cx='48' cy='34' rx='40' ry='13' fill='none' stroke='%235b8cff' stroke-width='2.5' opacity='.6' filter='url(%23g)'/><ellipse cx='48' cy='34' rx='40' ry='13' fill='none' stroke='white' stroke-width='1.3'/></g><path d='M78 10c.4 4 3.6 7.2 7.6 7.6-4 .4-7.2 3.6-7.6 7.6-.4-4-3.6-7.2-7.6-7.6 4-.4 7.2-3.6 7.6-7.6z' fill='white'/></svg>") center/contain no-repeat}
+/* manette : les voyants s'allument comme des points de lumière */
+.pad-leds i.on{background:#fff;box-shadow:0 0 6px rgba(255,255,255,.9),0 0 12px rgba(160,185,255,.6)}
+@media (prefers-reduced-motion:reduce){.acts .pop .ic,.player.rankup,.follow-btn.on,.toast.show::after,.loot-ic::before{animation:none}.toast::after{transform:none}}

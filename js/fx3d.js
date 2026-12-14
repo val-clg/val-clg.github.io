@@ -1,102 +1,134 @@
-// Three.js layers: the like / hype bursts over the app, and the small 3D logo in the sidebar.
-import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-
+// Effets « Éclipse » par-dessus l'appli, dessinés en 2D (plus de Three.js) : la lumière remplace les confettis.
+// - like : un anneau de lumière rouge s'ouvre, quelques étincelles
+// - like-big (double toucher) : un grand cœur de lumière, anneau et étincelles
+// - hype : une comète fait le tour, l'étincelle à 4 branches s'allume en or, éclats et reflet
+// - spark : petit éclat blanc (objectif, abonnement…)
+// - rankUp(nom, couleur) : écran bref « Clip passé Épique » avec l'anneau d'éclipse
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const ACCENT = 0x9146ff, LIKE = 0xff4d5e, HYPE = 0xffb020;
-const lights = s => {
-  s.add(new THREE.AmbientLight(0xffffff, 0.6));
-  const k = new THREE.DirectionalLight(0xfff1dc, 2.2); k.position.set(-2, 3, 5); s.add(k);
-  const r = new THREE.DirectionalLight(0x9cc2ff, 1.4); r.position.set(3, -1, -2); s.add(r);
+const cv = document.getElementById("fx");
+const ctx = cv?.getContext("2d");
+const TAU = Math.PI * 2;
+const outCubic = t => 1 - Math.pow(1 - t, 3), outBack = t => 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2);
+const clamp = t => Math.max(0, Math.min(1, t));
+let W = 0, H = 0, dpr = 1, items = [], raf = 0, last = 0;
+
+function resize() {
+  if (!cv) return; const r = cv.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 2);
+  W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+}
+resize(); addEventListener("resize", resize);
+
+// ---------- pinceaux ----------
+function ellipse(x, y, rx, ry, rot, a0, a1, passes, alpha) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  for (const [w, col, blur] of passes) { ctx.beginPath(); ctx.ellipse(0, 0, Math.max(.1, rx), Math.max(.1, ry), 0, a0, a1); ctx.lineWidth = w; ctx.strokeStyle = col(alpha); ctx.shadowColor = col(Math.min(1, alpha * 1.2)); ctx.shadowBlur = blur; ctx.stroke(); }
+  ctx.restore();
+}
+const P = {
+  like: [[7, a => `rgba(255,60,80,${.4 * a})`, 22], [3, a => `rgba(255,140,155,${.75 * a})`, 10], [1.3, a => `rgba(255,255,255,${.95 * a})`, 4]],
+  hype: [[8, a => `rgba(255,120,40,${.38 * a})`, 24], [5, a => `rgba(90,140,255,${.45 * a})`, 16], [2.4, a => `rgba(255,215,150,${.8 * a})`, 8], [1.2, a => `rgba(255,255,255,${a})`, 3]],
+  white: [[5, a => `rgba(160,190,255,${.35 * a})`, 16], [1.4, a => `rgba(255,255,255,${.95 * a})`, 4]],
+};
+function star(x, y, s, core, glow, alpha, rot = 0) {
+  if (s <= .2) return;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = alpha;
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, s * 1.6); g.addColorStop(0, glow.replace("A", ".55")); g.addColorStop(1, glow.replace("A", "0"));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, s * 1.6, 0, TAU); ctx.fill();
+  ctx.fillStyle = core; ctx.shadowColor = glow.replace("A", "1"); ctx.shadowBlur = s * .8;
+  ctx.beginPath(); ctx.moveTo(0, -s); ctx.quadraticCurveTo(0, 0, s, 0); ctx.quadraticCurveTo(0, 0, 0, s); ctx.quadraticCurveTo(0, 0, -s, 0); ctx.quadraticCurveTo(0, 0, 0, -s); ctx.fill();
+  ctx.restore();
+}
+function heart(x, y, s, alpha) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s / 24, s / 24); ctx.translate(-12, -12); ctx.globalAlpha = alpha;
+  const p = new Path2D("M12 21s-8-4.9-9.8-9.9C1 7.6 3.3 3.8 7 3.8c2.1 0 3.7 1.2 5 2.9 1.3-1.7 2.9-2.9 5-2.9 3.7 0 6 3.8 4.8 7.3C20 16.1 12 21 12 21z");
+  ctx.fillStyle = "rgba(255,60,80,.35)"; ctx.shadowColor = "rgba(255,60,80,1)"; ctx.shadowBlur = 30; ctx.fill(p);
+  ctx.lineJoin = "round"; ctx.lineWidth = 1.6; ctx.strokeStyle = "#fff"; ctx.shadowBlur = 12; ctx.stroke(p);
+  ctx.restore();
+}
+function sparks(x, y, n, spread, col, glow, size = 5) {
+  return Array.from({ length: n }, (_, i) => { const a = (i / n) * TAU + Math.random() * .5, d = spread * (.55 + Math.random() * .6);
+    return { x, y, dx: Math.cos(a) * d, dy: Math.sin(a) * d * .8 - spread * .15, s: size * (.6 + Math.random() * .8), col, glow, delay: Math.random() * .08, rot: Math.random() * .6 }; });
+}
+function drawSparks(list, t, life) {
+  for (const p of list) { const u = clamp((t - p.delay) / life); if (u <= 0 || u >= 1) continue; const e = outCubic(u), tw = .6 + .4 * Math.sin(u * 18);
+    star(p.x + p.dx * e, p.y + p.dy * e + 14 * u * u, p.s * (1 - u * .6), p.col, p.glow, (1 - u) * tw, p.rot); }
+}
+
+// ---------- effets ----------
+const KINDS = {
+  like(x, y) {
+    const sp = sparks(x, y, 8, 62, "#fff", "rgba(255,77,94,A)");
+    return { life: .75, draw(t) {
+      const u = clamp(t / .55), e = outCubic(u);
+      ellipse(x, y, 12 + 50 * e, (12 + 50 * e) * .4, -.26, 0, TAU, P.like, 1 - u);
+      if (t < .2) star(x, y, 14 * (1 - t / .2) + 4, "#fff", "rgba(255,120,140,A)", 1 - t / .2);
+      drawSparks(sp, t, .65);
+    } };
+  },
+  "like-big"(x, y) {
+    const sp = sparks(x, y, 12, 120, "#fff", "rgba(255,77,94,A)", 7);
+    return { life: 1.05, draw(t) {
+      const a = clamp(t / .22), s = 96 * (a < 1 ? outBack(a) : 1) * (1 + .06 * Math.max(0, t - .22)), fade = t < .6 ? 1 : 1 - clamp((t - .6) / .4);
+      heart(x, y - 30 * clamp((t - .5) / .5), s, fade);
+      const u = clamp((t - .08) / .7), e = outCubic(u);
+      ellipse(x, y + 6, 30 + 120 * e, (30 + 120 * e) * .36, -.22, 0, TAU, P.like, 1 - u);
+      drawSparks(sp, t - .05, .8);
+    } };
+  },
+  hype(x, y) {
+    const sp = sparks(x, y, 14, 96, "#fff7df", "rgba(255,190,90,A)", 7), RX = 46, RY = 17, ROT = -.32;
+    return { life: 1.15, draw(t) {
+      // la comète fait un tour et demi autour du bouton
+      const c = clamp(t / .62), head = -Math.PI / 2 + outCubic(c) * TAU * 1.35, tail = 2.4 * (1 - c * .5);
+      if (c < 1) for (let k = 0; k < 6; k++) { const a1 = head - tail * k / 6, a0 = head - tail * (k + 1) / 6; ellipse(x, y, RX, RY, ROT, a0, a1, P.hype, (1 - k / 6) * (c < .85 ? 1 : (1 - c) / .15)); }
+      if (c < 1) { ctx.save(); ctx.translate(x, y); ctx.rotate(ROT); star(RX * Math.cos(head), RY * Math.sin(head), 7, "#fff", "rgba(255,200,120,A)", 1); ctx.restore(); }
+      // l'anneau complet s'ouvre et s'éteint
+      const r = clamp((t - .45) / .6), re = outCubic(r);
+      if (r > 0) ellipse(x, y, RX * (1 + re * 1.1), RY * (1 + re * 1.1), ROT, 0, TAU, P.hype, 1 - r);
+      // l'étincelle s'allume, avec un reflet horizontal
+      const f = clamp((t - .4) / .55);
+      if (f > 0 && f < 1) {
+        const s = 34 * (f < .3 ? outBack(f / .3) : 1 - (f - .3) / .7 * .9);
+        ctx.save(); ctx.globalAlpha = (1 - f) * .9; const g = ctx.createLinearGradient(x - 130, 0, x + 130, 0);
+        g.addColorStop(0, "rgba(91,140,255,0)"); g.addColorStop(.4, "rgba(255,220,170,.8)"); g.addColorStop(.5, "#fff"); g.addColorStop(.6, "rgba(255,220,170,.8)"); g.addColorStop(1, "rgba(255,138,61,0)");
+        ctx.fillStyle = g; ctx.fillRect(x - 130, y - 1, 260, 2); ctx.restore();
+        star(x, y, s, "#fff", "rgba(255,190,90,A)", 1 - f * .7);
+      }
+      drawSparks(sp, t - .45, .65);
+    } };
+  },
+  spark(x, y) {
+    const sp = sparks(x, y, 7, 46, "#fff", "rgba(170,195,255,A)", 5);
+    return { life: .7, draw(t) { const u = clamp(t / .5); ellipse(x, y, 10 + 34 * outCubic(u), (10 + 34 * outCubic(u)) * .4, -.26, 0, TAU, P.white, 1 - u); if (t < .3) star(x, y, 16 * (1 - t / .3) + 3, "#fff", "rgba(170,195,255,A)", 1 - t / .3); drawSparks(sp, t, .6); } };
+  },
 };
 
-/* ---- bursts ---- */
-(function () {
-  const canvas = document.getElementById("fx");
-  let renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true }); } catch (e) { return; }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  const scene = new THREE.Scene(); lights(scene);
-  const cam = new THREE.OrthographicCamera(0, 1, 0, -1, -2000, 2000);
-  // the canvas lives inside the phone frame: size it to itself, not to the window
-  function resize() { const r = canvas.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); cam.right = r.width; cam.bottom = -r.height; cam.updateProjectionMatrix(); }
-  resize(); addEventListener("resize", resize);
+function tick(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); ctx.globalCompositeOperation = "lighter";
+  items = items.filter(it => { it.t += dt; if (it.t >= it.life) return false; ctx.save(); it.draw(it.t); ctx.restore(); return true; });
+  if (items.length) raf = requestAnimationFrame(tick); else { ctx.clearRect(0, 0, W, H); raf = 0; }
+}
+function burst(x, y, kind = "like") {
+  if (reduce || !ctx) return;
+  if (!W) resize();
+  const r = cv.getBoundingClientRect(); x -= r.left; y -= r.top;
+  const it = (KINDS[kind] || KINDS.like)(x, y); it.t = 0; items.push(it);
+  if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+}
 
-  const heart = new THREE.Shape();
-  heart.moveTo(5, 5); heart.bezierCurveTo(5, 5, 4, 0, 0, 0); heart.bezierCurveTo(-6, 0, -6, 7, -6, 7); heart.bezierCurveTo(-6, 11, -3, 15.4, 5, 19);
-  heart.bezierCurveTo(12, 15.4, 16, 11, 16, 7); heart.bezierCurveTo(16, 7, 16, 0, 10, 0); heart.bezierCurveTo(7, 0, 5, 5, 5, 5);
-  const heartGeo = new THREE.ExtrudeGeometry(heart, { depth: 5, bevelEnabled: true, bevelThickness: 2, bevelSize: 1.5, bevelSegments: 4 });
-  heartGeo.center(); heartGeo.rotateZ(Math.PI); heartGeo.scale(1 / 22, 1 / 22, 1 / 22);
+// écran bref quand un clip monte de rang : l'anneau d'éclipse dans la couleur du rang
+function rankUp(name, color) {
+  const host = cv?.parentElement || document.body;
+  const el = document.createElement("div"); el.className = "rankup-fx"; el.setAttribute("role", "status");
+  el.style.setProperty("--rc", color || "#ffb020");
+  el.innerHTML = `<div class="ru-stage"><i class="ru-ring"></i><i class="ru-star"></i></div><small>Clip passé</small><b></b>`;
+  el.querySelector("b").textContent = name;
+  host.appendChild(el);
+  const r = el.querySelector(".ru-stage").getBoundingClientRect();
+  if (!reduce) setTimeout(() => burst(r.left + r.width * .78, r.top + r.height * .42, "spark"), 420);
+  setTimeout(() => el.classList.add("out"), 1500); setTimeout(() => el.remove(), 2000);
+  try { navigator.vibrate?.([10, 40, 18]); } catch (e) {}
+}
 
-  const bolt = new THREE.Shape();
-  [[13, 2], [4, 14], [11, 14], [10, 22], [19, 10], [12, 10], [13, 2]].forEach(([x, y], i) => i ? bolt.lineTo(x, -y) : bolt.moveTo(x, -y));
-  const boltGeo = new THREE.ExtrudeGeometry(bolt, { depth: 4, bevelEnabled: true, bevelThickness: 1.2, bevelSize: 0.8, bevelSegments: 3 });
-  boltGeo.center(); boltGeo.scale(1 / 20, 1 / 20, 1 / 20);
-
-  const mat = (c, e = 0.15) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.38, emissive: c, emissiveIntensity: e });
-  const cube = new RoundedBoxGeometry(0.8, 0.8, 0.8, 2, 0.18), octa = new THREE.OctahedronGeometry(0.55);
-  const SETS = {
-    like: [[heartGeo, mat(LIKE)], [heartGeo, mat(LIKE)], [heartGeo, mat(LIKE)], [cube, mat(ACCENT, .2)], [octa, mat(0xf1eff6, 0)]],
-    hype: [[boltGeo, mat(HYPE, .3)], [boltGeo, mat(HYPE, .3)], [boltGeo, mat(HYPE, .3)], [cube, mat(ACCENT, .25)], [octa, mat(HYPE, .2)]],
-  };
-  let parts = [], running = false, last = 0;
-  function burst(x, y, kind = "like") {
-    if (reduce) return;
-    const r = canvas.getBoundingClientRect(); x -= r.left; y -= r.top;
-    const set = SETS[kind] || SETS.like, n = kind === "hype" ? 34 : 24;
-    for (let i = 0; i < n; i++) {
-      const [geo, m] = set[i % set.length], mesh = new THREE.Mesh(geo, m);
-      const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * (kind === "hype" ? 1.8 : 1.3), sp = (kind === "hype" ? 360 : 280) + Math.random() * 420;
-      parts.push({ m: mesh, x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, rx: Math.random() * 6, ry: Math.random() * 6,
-        sx: (Math.random() - 0.5) * 14, sy: (Math.random() - 0.5) * 14, size: (i % set.length < 3 ? 28 : 14) + Math.random() * 12, age: 0, life: 0.9 + Math.random() * 0.6 });
-      scene.add(mesh);
-    }
-    if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); }
-  }
-  function tick(now) {
-    const dt = Math.min(0.033, (now - last) / 1000); last = now;
-    parts = parts.filter(p => {
-      p.age += dt; if (p.age >= p.life) { scene.remove(p.m); return false; }
-      p.vy += 980 * dt; p.vx *= 0.985; p.x += p.vx * dt; p.y += p.vy * dt; p.rx += p.sx * dt; p.ry += p.sy * dt;
-      const u = p.age / p.life, s = p.size * Math.min(1, p.age / 0.08) * (u > 0.7 ? 1 - (u - 0.7) / 0.3 : 1);
-      p.m.position.set(p.x, -p.y, 0); p.m.rotation.set(p.rx, p.ry, 0); p.m.scale.setScalar(Math.max(0.001, s));
-      return true;
-    });
-    renderer.render(scene, cam);
-    if (parts.length) requestAnimationFrame(tick); else running = false;
-  }
-  window.fx3d = { burst };
-})();
-
-/* ---- 3D logo that follows the pointer ---- */
-(function () {
-  const canvas = document.getElementById("logo3d");
-  if (!canvas || !canvas.offsetParent) return;
-  let r;
-  try { r = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true }); } catch (e) { return; }
-  r.setPixelRatio(1); r.setSize(132, 132, false); r.outputColorSpace = THREE.SRGBColorSpace;
-  const scene = new THREE.Scene(); lights(scene);
-  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50); cam.position.set(0, 0, 6.4);
-  const g = new THREE.Group();
-  g.add(new THREE.Mesh(new RoundedBoxGeometry(2.2, 2.2, 0.6, 6, 0.42), new THREE.MeshStandardMaterial({ color: ACCENT, roughness: 0.38 })));
-  const tri = new THREE.Shape(); tri.moveTo(-0.36, -0.48); tri.lineTo(0.52, 0); tri.lineTo(-0.36, 0.48); tri.closePath();
-  const play = new THREE.Mesh(new THREE.ExtrudeGeometry(tri, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 3 }), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 }));
-  play.position.set(0.06, 0, 0.26); g.add(play); scene.add(g);
-  let tx = 0.35, ty = -0.2, spin = 0, raf = 0;
-  const draw = () => {
-    g.rotation.y += (tx + spin - g.rotation.y) * 0.1; g.rotation.x += (ty - g.rotation.x) * 0.1;
-    r.render(scene, cam);
-    raf = (Math.abs(tx + spin - g.rotation.y) > 0.001 || Math.abs(ty - g.rotation.x) > 0.001) ? requestAnimationFrame(draw) : 0;
-  };
-  const kick = () => { if (!raf) raf = requestAnimationFrame(draw); };
-  if (!reduce) addEventListener("pointermove", e => {
-    const b = canvas.getBoundingClientRect();
-    tx = Math.max(-1.1, Math.min(1.1, (e.clientX - b.left - b.width / 2) / 300));
-    ty = Math.max(-0.8, Math.min(0.8, (e.clientY - b.top - b.height / 2) / 300));
-    kick();
-  });
-  document.getElementById("logo").addEventListener("click", () => { if (!reduce) { spin += Math.PI * 2; kick(); } });
-  if (!reduce) setTimeout(() => { spin += Math.PI * 2; kick(); }, 600);
-  draw();
-})();
+window.fx3d = { burst, rankUp };

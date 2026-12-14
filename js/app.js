@@ -438,7 +438,7 @@ function refreshClip(c) { // re-render one clip in place without losing scroll
   for (const k of [".ctop", ".stats", ".acts"]) el.querySelector(k)?.replaceWith(n.querySelector(k));
   if (more) el.querySelector(".acts").classList.add("more");
   TIERS.forEach(x => el.classList.toggle("t-" + x[0], x === TIERS[now]));
-  if (now > was && was >= 0) { const p = el.querySelector(".player"); p.classList.remove("rankup"); void p.offsetWidth; p.classList.add("rankup"); setTimeout(() => { if (tierOf(c) === TIERS[now]) toast(`Clip passé ${TIERS[now][1]}`); }, 900); }
+  if (now > was && was >= 0) { const p = el.querySelector(".player"); p.classList.remove("rankup"); void p.offsetWidth; p.classList.add("rankup"); setTimeout(() => { if (tierOf(c) !== TIERS[now]) return; window.fx3d?.rankUp ? window.fx3d.rankUp(TIERS[now][1], getComputedStyle(el).getPropertyValue("--tier").trim()) : toast(`Clip passé ${TIERS[now][1]}`); }, 700); }
 }
 // landscape clips: a tiny blurred copy of the current frame fills the card around the video
 function paintFill(el) { const pl = el?.querySelector(".player"), cv = el?.querySelector("canvas.fill"), v = el?.querySelector("video"); if (!pl?.classList.contains("land") || !cv || !v || v.readyState < 2) return; try { cv.getContext("2d").drawImage(v, 0, 0, cv.width, cv.height); } catch (e) {} }
@@ -489,12 +489,12 @@ $$(".scrim > .sheet").forEach(s => swipeClose(s, () => close(s.parentElement.id)
 swipeClose($("#comments"), () => close("comments"), $("#cmlist"));
 
 /* ---- reactions ---- */
-function toggleLike(c, x, y) {
+function toggleLike(c, x, y, quiet) {
   c.likes ||= []; const on = !c.likes.includes(S.session);
   on ? c.likes.push(S.session) : c.likes.splice(c.likes.indexOf(S.session), 1);
   persistClip(c); learn(c, on ? 3 : -3);
   remote(!c.demo && cloud?.like(c.id, S.session, on), () => { const i = c.likes.indexOf(S.session); on ? i >= 0 && c.likes.splice(i, 1) : c.likes.push(S.session); refreshClip(c); });
-  if (on) { window.fx3d?.burst(x, y, "like"); notify(c.uid, "like", { clipId: c.id }); } else unnotify(c.uid, "like", c.id);
+  if (on) { quiet || window.fx3d?.burst(x, y, "like"); notify(c.uid, "like", { clipId: c.id }); } else unnotify(c.uid, "like", c.id);
   refreshClip(c); popBtn(c, "like", on);
 }
 const HYPES_PER_DAY = 3;
@@ -551,7 +551,8 @@ $("#feed").addEventListener("click", e => {
 $("#feed").addEventListener("dblclick", e => {
   const sec = e.target.closest(".clip"); if (!sec || e.target.closest(".acts,.sound,.meta,.ctop,[data-seek]")) return; const c = clipById(sec.dataset.id);
   sec.querySelector("video").play().catch(() => {}); sec.querySelector(".player").classList.remove("is-paused");
-  if (!(c.likes || []).includes(S.session)) toggleLike(c, e.clientX, e.clientY); else window.fx3d?.burst(e.clientX, e.clientY, "like");
+  window.fx3d?.burst(e.clientX, e.clientY, "like-big");
+  if (!(c.likes || []).includes(S.session)) toggleLike(c, e.clientX, e.clientY, true);
 });
 function deleteClip(c) {
   S.clips = S.clips.filter(x => x !== c);
