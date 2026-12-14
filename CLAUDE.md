@@ -32,9 +32,9 @@ Deux personnes travaillent sur ce projet, chacune avec son propre Claude. Ce fic
 - `js/compress.js` (module) : compression vidéo sur le téléphone avant l'envoi (WebCodecs via mediabunny).
 - `js/fx3d.js` (module) : effets 3D.
 - `sw.js` : service worker (cache hors ligne).
-- `assets/icons/klutchy-*.png` : icônes de l'appli. `assets/manette-3d.mp4` : manette 3D de l'écran de connexion et de la page d'installation.
+- `assets/icons/klutchy-*.png` : icônes de l'appli. `assets/brand/` : `lockup-blanc.png` (logo complet K chrome + LUTCHY) et `k-chrome.png` (le K seul, fond transparent). `assets/intro-logo.mp4` (+ `.jpg`) : intro 3D jouée au lancement, une fois par session. `assets/manette-3d.mp4` : manette 3D de l'écran de connexion et de la page d'installation.
 - `supabase/*.sql` : schéma de la base (tables, règles RLS, fonctions). Peuvent être relancés sans risque.
-- `hf-*/` : projets vidéo HyperFrames (HTML rendu en vidéo). `hf-icon` = le logo (K en verre irisé, Three.js), `hf-pad` = la manette 3D, `hf-promo` = la vidéo promo. Rendu : `npx --yes hyperframes@0.10.23 render` dans le dossier (Node.js requis).
+- `hf-*/` : projets vidéo HyperFrames (HTML rendu en vidéo). `hf-lancement` = l'intro 3D du logo au lancement (K chrome, anneau de lumière, étincelle ; rendu puis compressé en 720 px dans `assets/intro-logo.mp4`), `hf-icon` = l'ancien logo en verre (plus utilisé), `hf-pad` = la manette 3D, `hf-promo` = la vidéo promo. Rendu : `npx --yes hyperframes@0.10.23 render` dans le dossier (Node.js requis).
 - `MISE-EN-LIGNE.md` : réglages Supabase et limites de l'offre gratuite.
 
 Fichiers longs (`app.js` ~1300 lignes, `app.css` ~660) : lire la partie utile plutôt que tout le fichier, et faire des modifications ciblées.
@@ -61,7 +61,7 @@ Fichiers longs (`app.js` ~1300 lignes, `app.css` ~660) : lire la partie utile pl
 
 ## Choix déjà faits (à respecter)
 
-- Identité : nom **Klutchy**, logo = K anguleux en verre irisé. Style de l'appli : **noir mat, minimaliste, sans violet** (fond `#0b0b0d`, accent blanc `#f4f4f5`, pas de dégradés ni de lueurs). Les seules couleurs : rouge des likes, or de la Hype, couleurs des rangs.
+- Identité : nom **Klutchy**, logo = **K en chrome liquide** (lame + deux griffes), entouré d'un anneau de lumière avec une étincelle à 4 branches. Dans le logo complet, ce K remplace la première lettre : K + « LUTCHY » (police Unbounded 800). Version plate (K blanc ou noir) pour les petites tailles. Les reflets colorés et la lueur sont réservés au logo et à l'intro ; l'interface garde son style. Style de l'appli : **noir mat, minimaliste, sans violet** (fond `#0b0b0d`, accent blanc `#f4f4f5`, pas de dégradés ni de lueurs). Les seules couleurs : rouge des likes, or de la Hype, couleurs des rangs.
 - Menu du bas sur mobile = **manette interactive noire mate et discrète** (sans autocollant) : toucher la manette ou la glisser vers le haut la fait remonter, les boutons ressortent et un tiroir de raccourcis (Explorer, Chercher, Messages, Activité) s'ouvre. Elle penche un peu du côté du bouton touché.
 - Fil « Pour toi » en **cartes Plein cadre** : la vidéo remplit la carte, le cadre prend la couleur du rang du clip. La Hype fait monter le rang : commun (0), rare (1), épique (5), légendaire (15 Hypes), voir `TIERS` dans `app.js`. Actions dans une pilule en bas à droite (j'aime, bulle avec le nombre de commentaires, Hype, « ⋯ »). Pas de colonne de boutons à droite façon TikTok.
 - « Pour toi » : nouveau mélange à chaque lancement et à chaque toucher sur « Pour toi », les vidéos déjà vues passent derrière pendant ~2 jours, et le fil apprend les jeux, catégories et genres aimés.

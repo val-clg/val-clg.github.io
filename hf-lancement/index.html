@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1080" />
+    <!-- Intro de lancement de Klutchy : le K en chrome liquide arrive en tournant, l'anneau de lumière se trace, l'étincelle s'allume. -->
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1080px; overflow: hidden; background: #000; }
+      #root { position: relative; width: 1080px; height: 1080px; background: #000; }
+      #stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1080px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="2.8" data-fps="30" data-width="1080" data-height="1080">
+      <canvas id="stage" class="clip" data-start="0" data-duration="2.8" data-track-index="0" width="1080" height="1080"></canvas>
+    </div>
+    <script>
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      window.__hf.buildReady.three = new Promise((r) => (window.__threeReady = r));
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+    <script type="module">
+      import * as THREE from "three";
+
+      const N = 1080, S = 1620; // vidéo 1080, rendu 3D un peu plus grand puis réduit (bords nets)
+      const K_PATH = "M352 40 C292 210 236 420 244 600 C250 760 292 870 330 968 C384 880 414 760 420 650 C540 700 670 790 760 896 C800 944 850 964 912 968 C790 880 670 700 600 560 C700 480 800 330 846 168 C858 118 884 76 930 40 C830 80 700 170 610 260 C540 330 480 380 424 418 C424 300 404 160 352 40 Z";
+
+      // ---------- rendu 3D ----------
+      const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+      r.setPixelRatio(1); r.setSize(S, S, false);
+      r.toneMapping = THREE.ACESFilmicToneMapping; r.outputColorSpace = THREE.SRGBColorSpace;
+
+      // studio de reflets peint (équirectangulaire) : boîte blanche en haut, horizon, bandes bleues, orange, roses
+      const ec = document.createElement("canvas"); ec.width = 2048; ec.height = 1024; const e = ec.getContext("2d");
+      const vg = e.createLinearGradient(0, 0, 0, 1024);
+      vg.addColorStop(0, "#0a0a0c"); vg.addColorStop(.1, "#ffffff"); vg.addColorStop(.28, "#dfe3f2"); vg.addColorStop(.38, "#1a1b23");
+      vg.addColorStop(.44, "#3a3d4c"); vg.addColorStop(.5, "#b9bccb"); vg.addColorStop(.56, "#2a2c36"); vg.addColorStop(.7, "#08080b"); vg.addColorStop(1, "#000");
+      e.fillStyle = vg; e.fillRect(0, 0, 2048, 1024);
+      const band = (u, w, col, y0 = .05, y1 = .95) => { const x = u * 2048, g = e.createLinearGradient(x - w, 0, x + w, 0); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(.5, col); g.addColorStop(1, "rgba(0,0,0,0)"); e.fillStyle = g; e.fillRect(x - w, y0 * 1024, 2 * w, (y1 - y0) * 1024); };
+      band(.12, 70, "#2f63ff"); band(.37, 40, "#ff6a1f"); band(.62, 60, "#3d7bff"); band(.87, 55, "#ff7a2e"); band(.5, 30, "#ff4fa0", .4, .9); band(0, 30, "#ff4fa0", .4, .9); band(.25, 24, "#ffffff", .2, .8); band(.75, 24, "#ffffff", .2, .8);
+      const et = new THREE.CanvasTexture(ec); et.mapping = THREE.EquirectangularReflectionMapping; et.colorSpace = THREE.SRGBColorSpace;
+      const scene = new THREE.Scene();
+      scene.environment = new THREE.PMREMGenerator(r).fromEquirectangular(et).texture;
+
+      // le K « gonflé » : silhouette → distance exacte au bord → relief arrondi, en deux moitiés (avant et arrière) pour pouvoir tourner
+      const M = 2048, mc = document.createElement("canvas"); mc.width = mc.height = M; const mx = mc.getContext("2d");
+      const fit = 0.78, off = M * (1 - fit) / 2;
+      mx.fillStyle = "#000"; mx.fillRect(0, 0, M, M); mx.setTransform(fit * M / 1000, 0, 0, fit * M / 1000, off, off); mx.fillStyle = "#fff"; mx.fill(new Path2D(K_PATH));
+      const md = mx.getImageData(0, 0, M, M).data;
+      const INF = 1e20, D = new Float32Array(M * M);
+      const edt1 = (f, n) => { const d = new Float32Array(n), v = new Int32Array(n), z = new Float32Array(n + 1); let k = 0; v[0] = 0; z[0] = -INF; z[1] = INF;
+        for (let q = 1; q < n; q++) { let s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]); while (s <= z[k]) { k--; s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]); } k++; v[k] = q; z[k] = s; z[k + 1] = INF; }
+        k = 0; for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; d[q] = (q - v[k]) * (q - v[k]) + f[v[k]]; } return d; };
+      { const f = new Float32Array(M);
+        for (let x = 0; x < M; x++) { for (let y = 0; y < M; y++) f[y] = md[(y * M + x) * 4] > 127 ? INF : 0; const d = edt1(f, M); for (let y = 0; y < M; y++) D[y * M + x] = d[y]; }
+        for (let y = 0; y < M; y++) { for (let x = 0; x < M; x++) f[x] = D[y * M + x]; const d = edt1(f, M); for (let x = 0; x < M; x++) D[y * M + x] = Math.sqrt(d[x]); } }
+      const R = 175, H = new Float32Array(M * M);
+      for (let i = 0; i < M * M; i++) { const d = D[i]; H[i] = d <= 0 ? 0 : d < R ? Math.sqrt(d * (2 * R - d)) : R; }
+      const blur = (A, rad) => { const T = new Float32Array(M * M); for (let p = 0; p < 2; p++) { const src = p ? T : A, dst = p ? A : T; for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) { let s = 0, n = 0; for (let k = -rad; k <= rad; k++) { const xx = p ? x : x + k, yy = p ? y + k : y; if (xx < 0 || yy < 0 || xx >= M || yy >= M) continue; s += src[yy * M + xx]; n++; } dst[y * M + x] = s / n; } } };
+      blur(H, 14); blur(H, 6);
+      const G = 900, geo = new THREE.PlaneGeometry(2, 2, G, G), pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) { const u = (pos.getX(i) + 1) / 2, v = 1 - (pos.getY(i) + 1) / 2; const fx = u * (M - 1), fy = v * (M - 1), x0 = Math.min(M - 2, Math.floor(fx)), y0 = Math.min(M - 2, Math.floor(fy)), ax = fx - x0, ay = fy - y0;
+        const h = (H[y0 * M + x0] * (1 - ax) + H[y0 * M + x0 + 1] * ax) * (1 - ay) + (H[(y0 + 1) * M + x0] * (1 - ax) + H[(y0 + 1) * M + x0 + 1] * ax) * ay; pos.setZ(i, h * 0.0016); }
+      geo.computeVertexNormals();
+      const mat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 1, roughness: 0.07, iridescence: 0.35, iridescenceIOR: 1.7, iridescenceThicknessRange: [200, 500], clearcoat: 1, clearcoatRoughness: 0.03, alphaMap: new THREE.CanvasTexture(mc), alphaTest: 0.5 });
+      const k = new THREE.Group();
+      const front = new THREE.Mesh(geo, mat), back = new THREE.Mesh(geo, mat); back.scale.z = -1;
+      k.add(front, back); scene.add(k);
+      const cam = new THREE.PerspectiveCamera(24, 1, 0.1, 100); cam.position.set(0, 0, 4.75); cam.lookAt(0, 0, 0);
+
+      // ---------- courbes ----------
+      const clamp = (x) => Math.max(0, Math.min(1, x));
+      const seg = (t, a, b) => clamp((t - a) / (b - a));
+      const outExpo = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
+      const outCubic = (x) => 1 - Math.pow(1 - x, 3);
+      const inOut = (x) => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+
+      // ---------- composition 2D : anneau, K, étincelle ----------
+      const out = document.getElementById("stage"), c = out.getContext("2d");
+      const RCX = N * .5, RCY = N * .56, RRX = N * .43, RRY = N * .115, RROT = -0.33;
+      const A0 = 0.44; // l'anneau se trace en revenant vers l'étincelle
+      const strokeArc = (a0, a1, f) => {
+        const pass = (w, col, blurR, dy = 0) => { c.beginPath(); c.ellipse(0, dy, RRX, RRY, 0, a0, a1); c.strokeStyle = col; c.lineWidth = w; c.shadowColor = col; c.shadowBlur = blurR; c.stroke(); };
+        pass(16, `rgba(255,96,30,${.35 * f})`, 40, 3); pass(10, `rgba(60,110,255,${.45 * f})`, 30, -3); pass(4, `rgba(255,200,150,${.7 * f})`, 12); pass(1.6, `rgba(255,255,255,${.95 * f})`, 4);
+      };
+      // dessine la partie [lo, hi] de l'anneau qui est devant (front) ou derrière le K
+      const ring = (lo, hi, isFront, glowK) => {
+        if (hi - lo < 1e-4) return;
+        c.save(); c.translate(RCX, RCY); c.rotate(RROT); c.globalCompositeOperation = "lighter";
+        const step = Math.PI;
+        for (let s = Math.floor(lo / step) * step; s < hi; s += step) {
+          const a = Math.max(lo, s), b = Math.min(hi, s + step); if (b - a < 1e-4) continue;
+          const f = (Math.floor((a + b) / 2 / step) % 2 + 2) % 2 === 0; // angles 0..π : moitié avant
+          if (f !== isFront) continue;
+          strokeArc(a, b, (isFront ? 1 : .55) * glowK);
+        }
+        c.restore();
+      };
+      const head = (ang, amt) => { // tête lumineuse de la traînée
+        if (amt <= 0) return;
+        c.save(); c.translate(RCX, RCY); c.rotate(RROT); c.globalCompositeOperation = "lighter";
+        const x = RRX * Math.cos(ang), y = RRY * Math.sin(ang), g = c.createRadialGradient(x, y, 0, x, y, 46);
+        g.addColorStop(0, `rgba(255,255,255,${.95 * amt})`); g.addColorStop(.25, `rgba(255,170,120,${.45 * amt})`); g.addColorStop(1, "rgba(0,0,0,0)");
+        c.fillStyle = g; c.beginPath(); c.arc(x, y, 46, 0, 7); c.fill(); c.restore();
+      };
+      const star = (sc, glowA) => {
+        if (sc <= 0) return;
+        const sx = N * .79, sy = N * .5, L = N * .075 * sc;
+        c.save(); c.globalCompositeOperation = "lighter";
+        const gl = c.createRadialGradient(sx, sy, 0, sx, sy, L * 1.3 * (1 + glowA)); gl.addColorStop(0, "rgba(255,255,255,.9)"); gl.addColorStop(.15, `rgba(200,220,255,${.35 + .4 * glowA})`); gl.addColorStop(1, "rgba(0,0,0,0)");
+        c.fillStyle = gl; c.beginPath(); c.arc(sx, sy, L * 1.3 * (1 + glowA), 0, 7); c.fill();
+        c.fillStyle = "#fff";
+        for (const [lx, ly] of [[L, L * .07], [L * .07, L * 1.25]]) { c.beginPath(); c.moveTo(sx - lx, sy); c.quadraticCurveTo(sx, sy, sx, sy - ly); c.quadraticCurveTo(sx, sy, sx + lx, sy); c.quadraticCurveTo(sx, sy, sx, sy + ly); c.quadraticCurveTo(sx, sy, sx - lx, sy); c.fill(); }
+        c.restore();
+      };
+
+      function renderAt(t) {
+        // 1. le K arrive en tournant (0,1 → 1,35 s), puis flotte doucement
+        const kin = outExpo(seg(t, 0.1, 1.35));
+        const settle = seg(t, 1.35, 2.8);
+        k.rotation.set(0.08 + 0.55 * (1 - kin), -0.22 - 3.6 * (1 - kin) + 0.05 * Math.sin(settle * Math.PI), -0.35 * (1 - kin));
+        k.scale.setScalar(0.5 + 0.5 * outCubic(seg(t, 0.1, 1.1)));
+        scene.environmentRotation.set(0, 1.4 * (1 - inOut(seg(t, 0, 2.6))), 0); // les reflets glissent sur le métal
+        r.toneMappingExposure = 0.2 + 1.05 * outCubic(seg(t, 0.05, 0.9));
+        r.render(scene, cam);
+
+        // 2. l'anneau se trace (0,55 → 1,45 s) et revient sur l'étincelle
+        const p = inOut(seg(t, 0.55, 1.45));
+        const lo = A0 + 2 * Math.PI * (1 - p), hi = A0 + 2 * Math.PI;
+        const flash = Math.max(0, 1 - Math.abs(t - 1.5) / 0.25); // éclair à l'arrivée sur l'étincelle
+        c.globalCompositeOperation = "source-over"; c.shadowBlur = 0;
+        c.fillStyle = "#000"; c.fillRect(0, 0, N, N);
+        ring(lo, hi, false, 1 + .4 * flash);
+        c.imageSmoothingQuality = "high"; c.drawImage(r.domElement, 0, 0, N, N);
+        ring(lo, hi, true, 1 + .4 * flash);
+        head(lo, p > 0 && p < 1 ? Math.min(1, p * 6, (1 - p) * 6) : 0);
+
+        // 3. l'étincelle s'allume (1,4 → 1,8 s) avec un petit dépassement
+        const sp = seg(t, 1.4, 1.8), sc = sp <= 0 ? 0 : sp < .45 ? 1.45 * outCubic(sp / .45) : 1.45 - .45 * inOut((sp - .45) / .55);
+        star(sc, flash);
+      }
+
+      window.addEventListener("hf-seek", (ev) => renderAt(ev.detail.time));
+      await r.compileAsync(scene, cam);
+      renderAt(0);
+      window.__threeReady();
+    </script>
+  </body>
+</html>
