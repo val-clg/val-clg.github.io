@@ -1250,3 +1250,13 @@ h2 .vbadge{width:20px;height:20px;vertical-align:-3px}
 .snd-sheet .note{font-size:12px;color:var(--muted);line-height:1.4}
 .snd-sheet .note{font-size:12px;color:var(--muted);line-height:1.4}
 .snd-sheet h2,.snd-search,.snd-moods,.snd-own,.snd-sheet .note{flex:none}
+
+/* plus de fondu sombre en haut des clips (le texte du haut garde son ombre pour rester lisible) */
+.shade,.feed .shade{background:linear-gradient(180deg,transparent 0,transparent 68%,rgba(0,0,0,.7) 100%)}
+/* manette : tout le monde à un niveau positif, et la manette sur son propre plan.
+   Sur iPhone, une vidéo en lecture passait par-dessus le tiroir (z-index négatif) : il semblait se refermer. */
+.tabbar.pad{transform:translateZ(0);-webkit-transform:translateZ(0)}
+.tabbar.pad .pad-tray{z-index:1}
+.tabbar.pad .pad-shell{z-index:2}
+.tabbar.pad .pb,.tabbar.pad .plus{position:relative;z-index:3}
+.tabbar.pad .pad-leds{z-index:3}
