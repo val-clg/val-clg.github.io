@@ -1376,3 +1376,11 @@ div.empty::before{content:"";width:96px;height:64px;margin-bottom:4px;background
 /* manette : les voyants s'allument comme des points de lumière */
 .pad-leds i.on{background:#fff;box-shadow:0 0 6px rgba(255,255,255,.9),0 0 12px rgba(160,185,255,.6)}
 @media (prefers-reduced-motion:reduce){.acts .pop .ic,.player.rankup,.follow-btn.on,.toast.show::after,.loot-ic::before{animation:none}.toast::after{transform:none}}
+/* téléphone : la carte touche le haut de l'écran, le halo du rang reste serré pour ne pas faire de voile flou sous l'heure ; textes du haut sans ombre */
+@media (max-width:1023.98px),(max-height:559.98px){
+  .clip:not(.t-commun) .player{box-shadow:0 0 8px -3px var(--tier),inset 0 0 22px -10px var(--tier)}
+  .clip.t-legendaire .player{box-shadow:0 0 10px -3px var(--tier),inset 0 0 28px -8px var(--tier)}
+  .app:has(#feed:not(.hidden)) .topbar button{text-shadow:none}
+  .app:has(#feed:not(.hidden)) .top-quests svg,.app:has(#feed:not(.hidden)) .top-search svg{filter:none}
+  .app:has(#feed:not(.hidden)) .topbar button:not(.on){color:rgba(255,255,255,.82)}
+}
