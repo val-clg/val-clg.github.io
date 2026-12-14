@@ -30,7 +30,7 @@ Deux personnes travaillent sur ce projet, chacune avec son propre Claude. Ce fic
 - `js/social.js` : messages, groupes, QG, salons, lobbies, invitations.
 - `js/cloud.js` (module) : tout l'accès à Supabase (auth, clips, upload avec progression, vues, temps réel).
 - `js/compress.js` (module) : compression vidéo sur le téléphone avant l'envoi (WebCodecs via mediabunny).
-- `js/fx3d.js` (module) : effets 3D.
+- `js/fx3d.js` (module) : effets de lumière « Éclipse » en 2D (like, double toucher, Hype, montée de rang). Plus de Three.js dans l'appli.
 - `sw.js` : service worker (cache hors ligne).
 - `assets/icons/klutchy-*.png` : icônes de l'appli. `assets/brand/` : `lockup-blanc.png` (logo complet K chrome + LUTCHY) et `k-chrome.png` (le K seul, fond transparent). `assets/intro-logo.mp4` (+ `.jpg`) : intro 3D jouée au lancement, une fois par session. `assets/manette-3d.mp4` : manette 3D de l'écran de connexion et de la page d'installation.
 - `supabase/*.sql` : schéma de la base (tables, règles RLS, fonctions). Peuvent être relancés sans risque.
