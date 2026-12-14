@@ -61,7 +61,7 @@ export function createCloud(cfg) {
       const mem = {}, read = {}; members.forEach(m => { (mem[m.convo_id] ||= []).push(m.uid); (read[m.convo_id] ||= {})[m.uid] = ms(m.read_at); });
       const msgs = {}; messages.forEach(m => (msgs[m.convo_id] ||= []).push({ id: m.id, u: m.uid, t: m.t, at: ms(m.created_at), clipId: m.clip_id || undefined, sys: m.sys }));
       return {
-        users: profiles.map(p => ({ id: p.id, handle: p.handle, name: p.name, bio: p.bio, avatar: p.avatar_url, tags: p.tags || {}, verified: !!p.verified, created: ms(p.created_at) })),
+        users: profiles.map(p => ({ id: p.id, handle: p.handle, name: p.name, bio: p.bio, avatar: p.avatar_url, tags: p.tags || {}, verified: !!p.verified, created: ms(p.created_at), xp: p.xp || 0, cos: p.cosmetics || {} })),
         games: games.map(g => ({ id: g.id, name: g.name, genre: g.genre, cover: g.cover_url, custom: true, by: g.created_by })),
         clips: clips.map(c => ({ id: c.id, uid: c.uid, game: c.game, cat: c.cat, cap: c.cap, created: ms(c.created_at), src: c.video_url, path: c.video_path, poster: c.poster_url || "", views: c.views || 0, likes: L[c.id] || [], hypes: H[c.id] || [], cm: CM[c.id] || [] })),
         saved: saves.map(s => s.clip_id),
@@ -103,6 +103,17 @@ export function createCloud(cfg) {
       return { src: video_url, path, poster: poster_url };
     },
     view: id => sb.rpc("add_view", { clip: id }).then(() => {}, () => {}),
+
+    // ---- Objectifs, inventaire, boosts (récompenses données par la base seulement) ----
+    async quests() {
+      const [list, prog, inv] = await Promise.all([all(sb.from("quests").select("*").order("sort")), sb.rpc("my_quests").then(ok), all(sb.from("inventory").select("item,qty"))]);
+      const P = {}; prog.forEach(r => P[r.id] = r);
+      return { list: list.map(q => ({ ...q, progress: P[q.id]?.progress || 0, claimed: !!P[q.id]?.claimed })), inv: Object.fromEntries(inv.map(i => [i.item, i.qty])) };
+    },
+    claimQuest: id => sb.rpc("claim_quest", { q: id }).then(ok),
+    useBoost: (clip, tier) => sb.rpc("use_boost", { clip, tier }).then(ok),
+    boosts: () => all(sb.from("boosts").select("clip_id,uid,tier,ends_at").gt("ends_at", new Date(Date.now() - 864e5).toISOString())),
+    equip: (uid, cosmetics) => sb.from("profiles").update({ cosmetics }).eq("id", uid).select("cosmetics").single().then(ok),
     async deleteClip(c) {
       ok(await sb.from("clips").delete().eq("id", c.id));
       if (c.path) await sb.storage.from("clips").remove([c.path]);
@@ -119,7 +130,7 @@ export function createCloud(cfg) {
 
     subscribe(onChange) {
       const ch = sb.channel("respawn");
-      ["clips", "likes", "hypes", "comments", "follows", "notifs", "convos", "convo_members", "messages"].forEach(table =>
+      ["clips", "likes", "hypes", "comments", "follows", "notifs", "convos", "convo_members", "messages", "boosts"].forEach(table =>
         ch.on("postgres_changes", { event: "*", schema: "public", table }, () => onChange(table)));
       ch.subscribe();
       return () => sb.removeChannel(ch);

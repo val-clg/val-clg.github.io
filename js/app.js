@@ -214,7 +214,7 @@ const Player = {
 
 /* ================= render helpers ================= */
 function avatar(u, size = 34) {
-  return `<span class="av" style="--s:${size}px;--h:${u.hue ?? hash(u.id) % 360}">${u.avatar ? `<img src="${u.avatar}" alt="">` : esc((u.name || u.handle || "?")[0].toUpperCase())}</span>`;
+  return `<span class="av${window.cosFrame?.(u) || ""}" style="--s:${size}px;--h:${u.hue ?? hash(u.id) % 360}">${u.avatar ? `<img src="${u.avatar}" alt="">` : esc((u.name || u.handle || "?")[0].toUpperCase())}</span>`;
 }
 function art(g) {
   return `<span class="ga" style="--h:${hash(g.name) % 360}"><b>${esc(g.name)}</b>${g.genre ? `<small>${esc(g.genre)}</small>` : ""}</span>` +
@@ -292,7 +292,7 @@ function forYou(list) {
   const tagScore = g => Math.max(-3, Math.min(8, (g.tags || []).slice(0, 4).reduce((s, tg) => s + (t.tags[tg] || 0), 0) * .25));
   const pop = g => g.rank != null ? Math.max(0, 1.8 - g.rank / 110) : 0;  // big games the community plays most get a small head start
   const score = c => { const g = gameById(c.game); return (t.games[c.game] || 0) * .6 + (t.cats[c.cat] || 0) * .45 + tagScore(g) + pop(g) + hypeScore(c) * 3 + Math.min(4, Math.log10(1 + likeCount(c)))
-    + (isFollowing(S.session, c.uid) ? 1.5 : 0) + 2.5 * Math.exp(-(now - c.created) / 1000 / 3600 / 48) + (hash(c.id + ":" + SESSION) % 1000) / 1000 * 4.5
+    + (isFollowing(S.session, c.uid) ? 1.5 : 0) + (window.boostScore?.(c) || 0) + 2.5 * Math.exp(-(now - c.created) / 1000 / 3600 / 48) + (hash(c.id + ":" + SESSION) % 1000) / 1000 * 4.5
     - (SEEN[c.id] ? 6 * Math.exp(-(now - SEEN[c.id]) / (2 * DAY)) : 0); };
   const pool = list.map(c => ({ c, s: score(c) })).sort((a, b) => b.s - a.s).map(x => x.c), out = [];
   while (pool.length) { const l = out[out.length - 1], l2 = out[out.length - 2]; let i = pool.findIndex(c => !l || (c.game !== l.game && (!l2 || c.game !== l2.game))); if (i < 0) i = 0; out.push(pool.splice(i, 1)[0]); }
@@ -334,12 +334,12 @@ function clipHTML(c) {
       <canvas class="fill" width="48" height="27" aria-hidden="true"></canvas>
       ${c.demo ? `<video data-src="${c.src}" poster="${c.poster}" ${S.muted ? "muted" : ""} loop playsinline preload="none"></video>` : `<video src="${c.src}" ${c.poster ? `poster="${c.poster}"` : ""} ${S.muted ? "muted" : ""} loop playsinline preload="metadata"></video>`}
       <div class="shade"></div>
-      <div class="ctop"><span class="tier" title="La Hype fait monter le clip de rang">${TIERS.map((x, i) => `<i class="${i <= TIERS.indexOf(t) ? "on" : ""}"></i>`).join("")}<b>${t[1]}</b></span><button class="gchip" data-game="${g.id}"><span class="mini">${art(g)}</span><span class="gn">${esc(g.name)}</span></button></div>
+      <div class="ctop"><span class="tier" title="La Hype fait monter le clip de rang">${TIERS.map((x, i) => `<i class="${i <= TIERS.indexOf(t) ? "on" : ""}"></i>`).join("")}<b>${t[1]}</b></span>${(() => { const b = window.activeBoost?.(c); return b ? `<span class="boostchip bt-${b.tier}" title="Clip boosté">${icon("rocket")}Boosté</span>` : ""; })()}<button class="gchip" data-game="${g.id}"><span class="mini">${art(g)}</span><span class="gn">${esc(g.name)}</span></button></div>
       <button class="sound" data-sound aria-label="Son">${icon(S.muted ? "muted" : "sound")}</button>
       <span class="paused-ic">${icon("play")}</span>
       <div class="cbot">
         <div class="meta">
-          <div class="who"><button class="u" data-user="${u.id}">${avatar(u, 26)}<span>@${esc(u.handle)}${vb(u)}</span></button>${mine || u === GONE ? "" : `<button class="follow-btn ${isFollowing(S.session, u.id) ? "on" : ""}" data-follow="${u.id}">${isFollowing(S.session, u.id) ? "Abonné" : "Suivre"}</button>`}</div>
+          <div class="who"><button class="u" data-user="${u.id}">${avatar(u, 26)}<span${window.cosName?.(u) || ""}>@${esc(u.handle)}${vb(u)}</span></button>${mine || u === GONE ? "" : `<button class="follow-btn ${isFollowing(S.session, u.id) ? "on" : ""}" data-follow="${u.id}">${isFollowing(S.session, u.id) ? "Abonné" : "Suivre"}</button>`}</div>
           ${c.cap ? `<p class="cap">${esc(c.cap)}</p>` : ""}
           <div class="stats">${fmt(c.views || 0)} vues · ${fmt(likeCount(c))} ♥ · ${fmt(hc)} hype</div>
         </div>
@@ -349,6 +349,7 @@ function clipHTML(c) {
           <button data-hype class="${hyped ? "hyped" : ""}" aria-label="Hype"><span class="ic">${icon("bolt")}</span></button>
           <button class="x ${mySaved().has(c.id) ? "saved" : ""}" data-save aria-label="Garder"><span class="ic">${icon("save")}</span></button>
           <button class="x" data-share aria-label="Partager"><span class="ic">${icon("share")}</span></button>
+          ${mine && cloud ? `<button class="x" data-boost aria-label="Booster">${"<span class=\"ic\">" + icon("rocket") + "</span>"}</button>` : ""}
           ${mine ? `<button class="x" data-del aria-label="Supprimer"><span class="ic">${icon("trash")}</span></button>` : ""}
           <button data-more aria-label="Plus d'actions"><span class="ic">${icon("dots")}</span></button>
         </div>
@@ -496,7 +497,7 @@ function toggleHype(c, x, y) {
   c.hypes.push({ u: S.session, at: Date.now() }); persistClip(c); learn(c, 4);
   remote(!c.demo && cloud?.hype(c.id, S.session, true), () => { c.hypes = c.hypes.filter(h => h.u !== S.session); refreshClip(c); });
   window.fx3d?.burst(x, y, "hype"); notify(c.uid, "hype", { clipId: c.id });
-  refreshClip(c); popBtn(c, "hype", true); toast(`Clip hypé : il remonte dans Pour toi. ${left - 1} Hype${left - 1 > 1 ? "s" : ""} restant${left - 1 > 1 ? "s" : ""} aujourd'hui`);
+  refreshClip(c); popBtn(c, "hype", true); window.hypeSound?.(); toast(`Clip hypé : il remonte dans Pour toi. ${left - 1} Hype${left - 1 > 1 ? "s" : ""} restant${left - 1 > 1 ? "s" : ""} aujourd'hui`);
 }
 function toggleFollow(uid) {
   if (uid === S.session) return;
@@ -615,7 +616,7 @@ function setView(v, opts = {}) {
   if (isFeed) renderFeed(); if (v === "explore") renderExplore(); if (v === "profile") renderProfile();
   if (isInbox) renderInbox(v, opts);
   if (v === "results") { const f = S.filter, parts = [...f.games.map(id => gameById(id).name), ...f.cats.map(id => catById(id).name)]; $("#filterText").innerHTML = `Filtré : <b>${esc(parts.join(" · "))}</b>`; $("#filterEdit").classList.remove("hidden"); }
-  window.Social?.render(v);
+  window.Social?.render(v); window.Quests?.render(v); window.Desktop?.layout(v);
   if (v === "single") { const c = clipById(S.single); $("#filterText").innerHTML = c ? `Clip de <b>@${esc(userById(c.uid).handle)}</b>` : "Clip"; $("#filterEdit").classList.add("hidden"); }
 }
 function openClip(id) { S.single = id; setView("single"); }
@@ -640,7 +641,7 @@ document.addEventListener("click", e => {
   if ((t = e.target.closest("[data-close]"))) return close(t.dataset.close);
   if (e.target.classList.contains("scrim")) e.target.classList.remove("open");
 });
-document.addEventListener("keydown", e => { if (e.key !== "Escape") return; close("comments"); for (const id of ["groupinfo", "newchat", "share", "addgame", "editprof", "account", "upload"]) if ($("#" + id).classList.contains("open")) return close(id); });
+document.addEventListener("keydown", e => { if (e.key !== "Escape") return; close("comments"); for (const id of ["loot", "boostpick", "groupinfo", "newchat", "share", "addgame", "editprof", "account", "upload"]) if ($("#" + id).classList.contains("open")) return close(id); });
 
 /* ================= search ================= */
 S.sq = ""; S.stab = "all"; S.exGenre = ""; S.exLimit = 48;
@@ -764,12 +765,13 @@ function renderProfile() {
   const tile = c => `<button data-open="${c.id}">${thumbMedia(c)}${(c.hypes || []).length ? `<span class="ghype">Hypé ×${c.hypes.length}</span>` : ""}<span class="gstat">${icon("play")}${fmt(c.views || 0)}</span></button>`;
   const emptyTxt = { clips: mine ? `Tu n'as encore rien publié. <button class="link" data-action="upload">Publier un clip</button>` : "Aucun clip pour l'instant.", saved: "Les clips que tu gardes apparaîtront ici.", hyped: mine ? "Les clips que tu hypes apparaîtront ici." : "Aucun clip hypé pour l'instant." }[S.profileTab];
   $("#profile").innerHTML = `
-    <div class="prof-head">${avatar(u, 96)}<div style="min-width:0"><h2>${esc(u.name)}${vb(u)}</h2><div class="handle">@${esc(u.handle)}</div>
-      <div class="prof-actions">${mine ? `<button class="btn sec" data-action="editprof">Modifier le profil</button><button class="btn sec" data-action="account" aria-label="Compte">${"Compte"}</button>`
-        : u === GONE ? "" : `<button class="btn ${isFollowing(S.session, u.id) ? "sec" : "primary"}" data-follow="${u.id}">${isFollowing(S.session, u.id) ? "Abonné" : "Suivre"}</button>${u.demo ? "" : `<button class="btn sec" id="pMsg">Message</button>`}`}</div></div></div>
+    <div class="prof-head${window.cosBanner?.(u) || ""}"><span class="pav">${avatar(u, 96)}${cloud && u !== GONE && !u.demo ? `<span class="pav-lvl" title="Niveau">${window.lvlOf?.(u) || 1}</span>` : ""}</span><div style="min-width:0"><h2${window.cosName?.(u) || ""}>${esc(u.name)}${vb(u)}</h2><div class="handle">@${esc(u.handle)} ${window.lvlChip?.(u) || ""}</div>${window.cosTitle?.(u) || ""}
+      <div class="prof-actions">${mine ? `<button class="btn sec" data-action="editprof">Modifier le profil</button><button class="btn sec" data-action="account" aria-label="Compte">${"Compte"}</button><button class="btn sec" data-view="quests">Objectifs</button>${cloud ? `<button class="btn sec" data-card="${u.id}">Carte</button>` : ""}`
+        : u === GONE ? "" : `<button class="btn ${isFollowing(S.session, u.id) ? "sec" : "primary"}" data-follow="${u.id}">${isFollowing(S.session, u.id) ? "Abonné" : "Suivre"}</button>${u.demo ? "" : `<button class="btn sec" id="pMsg">Message</button><button class="btn sec" data-card="${u.id}" aria-label="Carte de joueur">Carte</button>`}`}</div></div></div>
     ${u.bio ? `<p class="bio">${esc(u.bio)}</p>` : mine ? `<p class="bio" style="color:var(--muted)">Ajoute une bio pour dire à quoi tu joues.</p>` : ""}
     ${tags.length ? `<div class="gtags">${tags.map(p => `<button class="gtag" data-copy="${esc(u.tags[p.k])}" title="Copier"><b style="--pc:${p.c}">${p.label}</b>${esc(u.tags[p.k])}</button>`).join("")}</div>` : ""}
     <div class="stats"><span><b>${fmt(followers(u.id))}</b>abonnés</span><span><b>${fmt(followingCount(u.id))}</b>abonnements</span><span><b>${fmt(likes)}</b>j'aime</span><span><b>${fmt(hypes)}</b>hypes reçus</span></div>
+    ${window.vitrineHTML?.(u, mine) || ""}
     <div class="ptabs">${tabs.map(([k, l]) => `<button data-ptab="${k}" class="${S.profileTab === k ? "on" : ""}">${l}</button>`).join("")}</div>
     ${list.length ? `<div class="grid">${list.map(tile).join("")}</div>` : `<p class="none">${emptyTxt}</p>`}`;
   $("#pMsg")?.addEventListener("click", () => openConv(getOrCreateDM(u.id).id));
@@ -912,7 +914,7 @@ function renderThread() {
     lastAt = m.at;
     if (m.sys) { html += `<div class="sys">${m.u === S.session ? "Tu as" : esc(userById(m.u).name) + " a"} ${esc(m.t)}</div>`; lastU = null; return; }
     const u = userById(m.u), mine = m.u === S.session, cont = lastU === m.u; lastU = m.u;
-    let body = esc(m.t);
+    let body = window.emotify ? emotify(esc(m.t), u) : esc(m.t);
     if (m.clipId) { const cl = clipById(m.clipId), g = cl ? gameById(cl.game) : null;
       body = cl ? `<span class="shared" data-clip="${cl.id}"><span class="thumb">${thumbMedia(cl)}</span><span>Clip de @${esc(userById(cl.uid).handle)}<small>${esc(g.name)}${cl.cap ? " · " + esc(cl.cap.slice(0, 40)) : ""}</small></span></span>` : `<em style="opacity:.7">Clip supprimé</em>`; }
     html += `<div class="bub ${mine ? "me" : ""} ${cont ? "cont" : ""}">${mine ? "" : avatar(u, 26)}<div class="in">${c.group && !mine && !cont ? `<i>${esc(u.name)}</i>` : ""}${body}</div></div>`;
@@ -920,7 +922,7 @@ function renderThread() {
   $("#thread").innerHTML = `<div class="head"><button class="iconbtn ghost back" id="thBack" aria-label="Retour">${icon("back")}</button>${convAvatar(c, 40)}<div class="t"><b>${esc(convTitle(c))}</b><small>${esc(sub)}</small></div>
       <button class="iconbtn ghost" id="thInfo" aria-label="Infos">${icon("dots")}</button></div>
     <div class="tbody" id="tbody">${html || `<div class="sys">${c.group ? "Groupe créé. Dites bonjour." : "Début de votre conversation."}</div>`}</div>
-    <form class="composer" id="composer"><input id="msgIn" placeholder="Écris un message" autocomplete="off" maxlength="1000"><button class="iconbtn" type="submit" aria-label="Envoyer">${icon("msg")}</button></form>`;
+    <form class="composer" id="composer"><input id="msgIn" placeholder="Écris un message" autocomplete="off" maxlength="1000">${window.emoteBtn?.() || ""}<button class="iconbtn" type="submit" aria-label="Envoyer">${icon("msg")}</button></form>`;
   const tb = $("#tbody"); tb.scrollTop = tb.scrollHeight;
   $("#thBack").onclick = () => { S.convId = null; renderConvs(); renderThread(); };
   $("#thInfo").onclick = () => c.group ? openGroupInfo(c) : o[0] && openProfile(o[0].id);
@@ -1012,8 +1014,9 @@ function renderUpGames() {
   tilt(el);
 }
 function openUpload(gameId) {
+  if (window.Editor?.busy()) return toast("Attends la fin de la préparation du clip précédent");
   upFile = null; upCat = null; upGame = gameId || null; upLimit = 35; upPoster = ""; upPosterOwn = false; $("#coverPick").style.display = "none"; $("#uTitle").value = ""; $("#uSearch").value = ""; $("#preview").style.display = "none"; $("#drop").style.display = ""; $("#file").value = "";
-  renderUpGames(); chipCats($("#uCats"), [], id => { upCat = id; checkUp(); }, true); checkUp(); open("upload");
+  window.Editor?.reset(); renderUpGames(); chipCats($("#uCats"), [], id => { upCat = id; checkUp(); }, true); checkUp(); open("upload");
 }
 $("#uGames").onclick = e => {
   if (e.target.closest("[data-add]")) return openAddGame(id => { upGame = id; $("#uSearch").value = ""; renderUpGames(); checkUp(); });
@@ -1023,7 +1026,7 @@ $("#uGames").onclick = e => {
 $("#uSearch").addEventListener("input", () => { upLimit = 35; renderUpGames(); });
 function setFile(f) {
   if (!f || !f.type.startsWith("video/")) return toast("Choisis un fichier vidéo");
-  upFile = f; upPoster = ""; upPosterOwn = false; const pv = $("#pv"); pv.src = URL.createObjectURL(f);
+  upFile = f; upPoster = ""; upPosterOwn = false; const pv = $("#pv"); pv.src = URL.createObjectURL(f); window.Editor?.onFile(f);
   $("#preview").style.display = "block"; $("#drop").style.display = "none"; $("#coverPick").style.display = ""; $("#cpRange").value = 3; $("#cpImg").removeAttribute("src");
   pv.addEventListener("loadeddata", () => { pv.currentTime = Math.min(.3, (pv.duration || 1) / 10); }, { once: true });
   checkUp();
@@ -1055,7 +1058,8 @@ async function prepareVideo(file, onProgress) {
 const UPJOBS = [];
 $("#uPost").onclick = () => {
   if (!upFile) return; grabFrame();
-  const job = { file: upFile, poster: upPoster, meta: { id: uuid(), uid: S.session, game: upGame, cat: upCat, cap: $("#uTitle").value.trim() }, p: 0, stage: "Préparation", state: "run" };
+  const sound = window.Editor?.sound(); if (sound) window.Editor.prime();
+  const job = { file: upFile, sound, poster: upPoster, meta: { id: uuid(), uid: S.session, game: upGame, cat: upCat, cap: $("#uTitle").value.trim() }, p: 0, stage: "Préparation", state: "run" };
   UPJOBS.push(job); $("#pv").pause(); $("#pv").removeAttribute("src"); close("upload"); if (!FEEDS.includes(S.view)) setView("feed");
   runUpload(job);
 };
@@ -1074,6 +1078,7 @@ async function runUpload(job) {
   const set = (stage, p) => { job.stage = stage; job.p = p; renderUpPill(); };
   try {
     let file = job.file;
+    if (job.sound) { set("Ajout du son", 0); file = await window.Editor.bake(file, job.sound, p => set("Ajout du son", p)); job.file = file; job.sound = null; }
     const big = file.size > 25 * 1024 * 1024;
     file = await prepareVideo(file, p => set("Compression", p * .5));
     const c = { ...job.meta, likes: [], hypes: [], cm: [], views: 0, created: Date.now() };
@@ -1141,7 +1146,7 @@ function login(id) {
   $("#boot")?.remove();
   S.session = id; if (!cloud) store.set("session", id); $("#auth").classList.add("hidden");
   S.view = "feed"; S.filter = null; S.convId = null; S.ex = { games: [], cats: [] };
-  renderMe(); renderTaste(); renderSuggest(); renderBadges(); setView("feed");
+  renderMe(); renderTaste(); renderSuggest(); renderBadges(); setView("feed"); window.Quests?.load(true);
 }
 
 /* ---- cloud login (email + password) ---- */
@@ -1173,7 +1178,7 @@ async function sync() {
 function afterSync() {
   if (!me()) return;
   window.checkInvite?.();
-  renderMe(); renderBadges(); renderSuggest(); renderTaste();
+  renderMe(); renderBadges(); renderSuggest(); renderTaste(); window.Quests?.poke();
   const v = S.view;
   if (FEEDS.includes(v)) { const els = $$("#feed .clip"); if (!els.length) renderFeed(); else els.forEach(el => { const c = clipById(el.dataset.id); if (c) refreshClip(c); }); }
   else if (v === "messages") { const i = $("#msgIn"), val = i?.value, foc = document.activeElement === i; renderConvs(); renderThread(); const n = $("#msgIn"); if (n && val) n.value = val; if (n && foc) n.focus(); }
@@ -1293,20 +1298,21 @@ addEventListener("appinstalled", () => { if (GATED) $("#gateNote").textContent =
 /* ---------- interactive controller menu: touch the pad (or swipe it up) and it lifts, buttons pop and a shortcut drawer slides out ---------- */
 (function padMenu() {
   const pad = document.getElementById("pad"); if (!pad) return;
-  let t = 0, y0 = null;
+  // the drawer stays open until you close it yourself (tap outside, swipe down, pick a shortcut): no timer, so a clip playing behind never closes it
+  let y0 = null, swiped = 0;
   const set = on => {
-    if (pad.classList.contains("open") === on) { if (on) arm(); return; }
-    pad.classList.toggle("open", on); if (on) { arm(); try { navigator.vibrate?.(8); } catch (e) {} } else clearTimeout(t);
+    if (pad.classList.contains("open") === on) return;
+    pad.classList.toggle("open", on); if (on) { try { navigator.vibrate?.(8); } catch (e) {} }
   };
-  const arm = () => { clearTimeout(t); t = setTimeout(() => set(false), 4500); };
   pad.addEventListener("click", e => {
     const b = e.target.closest("button");
     if (b) { if (pad.classList.contains("open")) setTimeout(() => set(false), 140); return; }
+    if (Date.now() - swiped < 450) return; // the click that ends a swipe must not toggle the drawer back
     set(!pad.classList.contains("open"));
   });
   pad.addEventListener("touchstart", e => { y0 = e.touches[0].clientY; }, { passive: true });
-  pad.addEventListener("touchmove", e => { if (y0 == null) return; const dy = e.touches[0].clientY - y0; if (dy < -18) { set(true); y0 = null; } else if (dy > 18) { set(false); y0 = null; } }, { passive: true });
-  document.addEventListener("pointerdown", e => { if (!pad.contains(e.target)) set(false); }, true);
+  pad.addEventListener("touchmove", e => { if (y0 == null) return; const dy = e.touches[0].clientY - y0; if (dy < -18) { set(true); swiped = Date.now(); y0 = null; } else if (dy > 18) { set(false); swiped = Date.now(); y0 = null; } }, { passive: true });
+  document.addEventListener("pointerdown", e => { if (e.isTrusted && !pad.contains(e.target)) set(false); }, true);
   // pressing a button tips the controller slightly towards that side, like a real pad in your hands
   let tt = 0;
   pad.addEventListener("pointerdown", e => {
