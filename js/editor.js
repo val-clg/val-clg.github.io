@@ -16,6 +16,8 @@ const MIN_SEG = .3;
 /* ---- appelé par app.js quand une vidéo est choisie dans Publier ---- */
 window.Editor = {
   onFile(f) {
+    // la bibliothèque de sons se prépare pendant qu'on remplit Publier (la recherche prend quelques secondes)
+    if (!ED.own) setTimeout(() => { if (!SND.list.length && !SND.loading) sndLoad(); }, 800);
     if (ED.own) return; // c'est la vidéo montée qui revient : on garde le montage
     ED.orig = f; ED.edited = false; ED.segs = []; ED.hist = []; ED.dur = 0; ED.sel = 0;
     clearMusic(); ED.volClip = 1;
@@ -26,7 +28,7 @@ window.Editor = {
   reset() { ED.orig = null; ED.edited = false; $("#upTools").style.display = "none"; clearMusic(); ED.volClip = 1; drawSound(); },
   busy: () => ED.rendering,
   prime() { audioGraph(); },              // à appeler pendant le toucher sur « Publier » (sinon l'iPhone coupe le son)
-  sound() { stopSound(); return ED.music ? { file: ED.music, start: ED.musicStart, volClip: ED.volClip, volMusic: ED.volMusic } : null; },
+  sound() { stopSound(); return ED.music ? { file: ED.music, start: ED.musicStart, volClip: ED.volClip, volMusic: ED.volMusic, meta: ED.musicMeta || null } : null; },
   bake,
 };
 
@@ -154,6 +156,7 @@ edV().addEventListener("click", () => edV().paused ? play() : pause());
 
 /* ---- musique ---- */
 function clearMusic() {
+  ED.musicMeta = null;
   if (ED.musicUrl) URL.revokeObjectURL(ED.musicUrl);
   ED.music = null; ED.musicUrl = ""; ED.musicDur = 0; ED.musicStart = 0;
   const a = edA(); if (a) { a.pause(); a.removeAttribute("src"); a.load(); }
@@ -191,7 +194,7 @@ function drawSound() {
   const on = !!ED.music, box = $("#upSound"); if (!box) return;
   box.classList.toggle("hidden", !on); $("#upSoundAdd").classList.toggle("hidden", on);
   if (!on) return stopSound();
-  $("#usName").textContent = ED.music.name.replace(/\.[^.]+$/, "") || "Son";
+  $("#usName").textContent = ED.musicMeta ? `${ED.musicMeta.t} · ${ED.musicMeta.a}` : ED.music.name.replace(/\.[^.]+$/, "") || "Son";
   const st = $("#usStart"); st.max = Math.max(0, Math.floor((ED.musicDur - 1) * 2) / 2); st.value = ED.musicStart;
   $("#usStartT").textContent = tfmt(ED.musicStart);
   $("#usVolClip").value = Math.round(ED.volClip * 100); $("#usVolMusic").value = Math.round(ED.volMusic * 100);
@@ -218,8 +221,7 @@ function stopSound() {
 }
 const soundOn = () => $("#usPlay")?.classList.contains("on");
 const pickSound = async e => { const f = e.target.files[0]; e.target.value = ""; if (await loadMusic(f)) { playSound(); toast("Son ajouté : règle le départ et les volumes"); } };
-$("#upSoundFile").onchange = pickSound;
-$("#usFile").onchange = pickSound;
+$("#sndFile").onchange = e => { close("sounds"); pickSound(e); };
 $("#usPlay").onclick = () => soundOn() ? stopSound() : playSound();
 $("#usDel").onclick = () => { stopSound(); clearMusic(); ED.volClip = 1; drawSound(); };
 $("#usStart").oninput = e => { ED.musicStart = +e.target.value; $("#usStartT").textContent = tfmt(ED.musicStart); if (soundOn()) { pv().currentTime = 0; upA.currentTime = ED.musicStart; } };
@@ -306,7 +308,7 @@ async function recordEdit(onProgress, withMusic) {
       const [s, e] = ED.segs[i];
       v.currentTime = s; await new Promise(r => { v.addEventListener("seeked", r, { once: true }); setTimeout(r, 3000); });
       ctx.drawImage(v, 0, 0, W, H);
-      if (music) { const mt = ED.musicStart + doneLen; if (mt < ED.musicDur) { a.currentTime = mt; } }
+      if (music) { const mt = ED.musicStart + doneLen; if (mt < ED.musicDur && Math.abs(a.currentTime - mt) > .05) { a.currentTime = mt; await new Promise(r => { a.addEventListener("seeked", r, { once: true }); setTimeout(r, 3000); }); } }
       if (rec.state === "inactive") { rec.start(250); requestAnimationFrame(draw); } else rec.resume();
       await v.play();
       if (music && ED.musicStart + doneLen < ED.musicDur) a.play().catch(() => {});
@@ -331,3 +333,74 @@ $("#upEdit").onclick = () => { stopSound(); openEditor(); };
 document.addEventListener("visibilitychange", () => { if (document.hidden && ED.rendering) toast("Garde Klutchy ouvert pendant le montage"); });
 // fermer Publier (glissé, bouton, Échap) coupe l'écoute du son
 new MutationObserver(() => { if (!$("#upload").classList.contains("open")) stopSound(); }).observe($("#upload"), { attributes: true, attributeFilter: ["class"] });
+
+/* ---- bibliothèque de sons, façon TikTok : musiques libres de droits cherchées dans Openverse ----
+   Seules les licences CC0 et CC BY sont proposées : on a le droit de les mettre sur une vidéo,
+   à condition de créditer l'artiste (le crédit s'affiche sur le clip). Les fichiers viennent de Jamendo
+   (mp3l.jamendo.com autorise le téléchargement depuis l'appli) : rien n'est stocké chez nous. */
+const OV = "https://api.openverse.org/v1/audio/";
+const MOODS = [["", "Tendances"], ["epic", "Épique"], ["electronic", "Électro"], ["hip hop", "Hip-hop"], ["rock", "Rock"], ["chill", "Chill"], ["ambient", "Ambiance"], ["funny", "Drôle"], ["piano", "Piano"]];
+const SND = { q: "", mood: "", page: 1, pages: 1, list: [], loading: false, prev: null, playing: null, req: 0 };
+const sndAudio = r => { const m = /trackid=(\d+)/.exec(r.url || ""); return /jamendo\.com/.test(r.url || "") && m ? `https://mp3l.jamendo.com/?trackid=${m[1]}&format=mp31` : r.url; };
+const licName = r => r.license === "cc0" ? "CC0" : `CC ${String(r.license).toUpperCase()} ${r.license_version || ""}`.trim();
+async function sndLoad(more) {
+  const my = ++SND.req; if (!more) { SND.page = 1; SND.list = []; } SND.loading = true; drawSnd();
+  const u = new URL(OV), q = (SND.q || SND.mood).trim();
+  const p = { license: "cc0,by", category: "music", page_size: "20", page: String(SND.page) }; if (q) p.q = q;
+  u.search = new URLSearchParams(p);
+  try {
+    const r = await fetch(u); if (my !== SND.req) return;
+    if (r.status === 429) throw new Error("Trop de recherches d'un coup, réessaie dans une minute");
+    if (!r.ok) throw new Error("La bibliothèque de sons ne répond pas, réessaie");
+    const d = await r.json(); if (my !== SND.req) return;
+    SND.pages = d.page_count || 1;
+    SND.list = SND.list.concat((d.results || []).filter(x => x.url && (x.license === "cc0" || x.license === "by")));
+    SND.err = "";
+  } catch (e) { if (my === SND.req) SND.err = e.message; }
+  if (my === SND.req) { SND.loading = false; drawSnd(); }
+}
+function drawSnd() {
+  $("#sndMoods").innerHTML = MOODS.map(([k, l]) => `<button type="button" class="chip ${!SND.q && SND.mood === k ? "on" : ""}" data-mood="${k}">${l}</button>`).join("");
+  const rows = SND.list.map((r, i) => `<div class="snd-row${SND.playing === i ? " on" : ""}">
+      <button type="button" class="snd-play" data-sprev="${i}" aria-label="Écouter" ${r.thumbnail ? `style="background-image:url('${esc(r.thumbnail)}')"` : ""}><i>${icon(SND.playing === i ? "muted" : "play")}</i></button>
+      <span class="snd-t"><b>${esc(r.title || "Sans titre")}</b><small>${esc(r.creator || "Artiste inconnu")} · ${r.duration ? tfmt(r.duration / 1000) : "?"} · ${licName(r)}</small></span>
+      <button type="button" class="btn sm primary" data-suse="${i}">Utiliser</button></div>`).join("");
+  $("#sndList").innerHTML = rows
+    + (SND.loading ? `<div class="snd-wait"><span class="loader"></span></div>` : "")
+    + (!SND.loading && SND.err ? `<p class="none">${esc(SND.err)}</p>` : "")
+    + (!SND.loading && !SND.err && !SND.list.length ? `<p class="none">Aucune musique trouvée. Essaie un mot en anglais (epic, chill, rock…).</p>` : "")
+    + (!SND.loading && SND.list.length && SND.page < SND.pages ? `<button type="button" class="btn sec block" data-smore>Plus de musiques</button>` : "");
+}
+function sndStop() { SND.prev?.pause(); if (SND.playing != null) { SND.playing = null; drawSnd(); } }
+function openSounds() {
+  stopSound(); open("sounds");
+  if (!SND.list.length && !SND.loading) sndLoad(); else drawSnd();
+}
+async function useSound(i, btn) {
+  const r = SND.list[i]; if (!r) return;
+  sndStop(); btn.disabled = true; btn.innerHTML = `<span class="loader sm"></span>`;
+  try {
+    const res = await fetch(sndAudio(r)); if (!res.ok) throw new Error();
+    const blob = await res.blob(), name = (r.title || "son").replace(/[\\/:*?"<>|]/g, "") + ".mp3";
+    if (await loadMusic(new File([blob], name, { type: blob.type && blob.type.startsWith("audio/") ? blob.type : "audio/mpeg" }))) {
+      ED.musicMeta = { t: String(r.title || "Sans titre").slice(0, 80), a: String(r.creator || "Artiste inconnu").slice(0, 60), l: licName(r), u: String(r.foreign_landing_url || r.url).slice(0, 200) };
+      drawSound(); close("sounds"); playSound(); toast("Son ajouté : règle le départ et les volumes");
+    }
+  } catch (e) { toast("Impossible de récupérer ce son, essaie-en un autre"); }
+  finally { btn.disabled = false; btn.textContent = "Utiliser"; }
+}
+$("#sndForm").onsubmit = e => { e.preventDefault(); SND.q = $("#sndQ").value.trim(); sndLoad(); $("#sndQ").blur(); };
+$("#sndQ").addEventListener("input", () => { clearTimeout(SND.t); SND.t = setTimeout(() => { SND.q = $("#sndQ").value.trim(); sndLoad(); }, 450); });
+$("#sounds").addEventListener("click", e => {
+  let t;
+  if ((t = e.target.closest("[data-mood]"))) { SND.mood = t.dataset.mood; SND.q = ""; $("#sndQ").value = ""; sndStop(); return sndLoad(); }
+  if (e.target.closest("[data-smore]")) { SND.page++; return sndLoad(true); }
+  if ((t = e.target.closest("[data-suse]"))) return useSound(+t.dataset.suse, t);
+  if ((t = e.target.closest("[data-sprev]"))) {
+    const i = +t.dataset.sprev; if (SND.playing === i) return sndStop();
+    SND.prev ||= new Audio(); SND.prev.src = sndAudio(SND.list[i]); SND.prev.currentTime = 0; SND.prev.play().catch(() => toast("Lecture impossible"));
+    SND.prev.onended = sndStop; SND.playing = i; return drawSnd();
+  }
+});
+document.addEventListener("click", e => { if (e.target.closest("[data-sounds]")) openSounds(); });
+new MutationObserver(() => { if (!$("#sounds").classList.contains("open")) sndStop(); }).observe($("#sounds"), { attributes: true, attributeFilter: ["class"] });

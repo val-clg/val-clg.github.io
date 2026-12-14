@@ -260,12 +260,12 @@
     <label class="drop" id="drop"><strong>Glisse ta vidéo ici</strong>ou clique pour choisir un fichier<input type="file" accept="video/*" id="file" hidden></label>
     <div class="preview" id="preview"><video id="pv" muted loop playsinline autoplay></video></div>
     <div class="up-tools" id="upTools" style="display:none">
-      <label class="btn sec sm" id="upSoundAdd"><svg width="16" height="16"><use href="#i-music"/></svg>Ajouter un son<input type="file" id="upSoundFile" accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.ogg" hidden></label>
+      <button type="button" class="btn sec sm" id="upSoundAdd" data-sounds><svg width="16" height="16"><use href="#i-music"/></svg>Ajouter un son</button>
       <button type="button" class="btn sec sm" id="upEdit"><svg width="16" height="16"><use href="#i-scissors"/></svg>Couper</button><span id="upEditInfo"></span></div>
     <div class="up-sound hidden" id="upSound">
       <button type="button" class="us-play" id="usPlay" aria-label="Écouter"><svg><use href="#i-play"/></svg></button>
       <div class="us-main">
-        <div class="us-top"><svg class="us-ic"><use href="#i-music"/></svg><b id="usName"></b><label class="link" id="usSwap">Changer<input type="file" id="usFile" accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.ogg" hidden></label></div>
+        <div class="us-top"><svg class="us-ic"><use href="#i-music"/></svg><b id="usName"></b><button type="button" class="link" id="usSwap" data-sounds>Changer</button></div>
         <div class="us-row"><span>Départ</span><input type="range" id="usStart" min="0" max="0" value="0" step="0.5" aria-label="Moment de la musique où commence le clip"><small id="usStartT">0:00</small></div>
         <div class="us-row"><span>Clip</span><input type="range" id="usVolClip" min="0" max="100" value="50" aria-label="Volume du clip"><span>Son</span><input type="range" id="usVolMusic" min="0" max="100" value="80" aria-label="Volume du son"></div>
       </div>
@@ -445,6 +445,17 @@
       </div>
     </div>
     <div class="ed-render hidden" id="edRender"><span class="loader"></span><b id="edRenderT">Montage en cours…</b><div class="q-bar"><i></i></div><small>Garde Klutchy ouvert : la vidéo est montée en temps réel sur ton appareil.</small></div>
+  </div>
+</div>
+
+<div class="scrim" id="sounds">
+  <div class="sheet snd-sheet">
+    <h2>Ajouter un son</h2>
+    <form class="search big snd-search" id="sndForm" role="search"><svg><use href="#i-search"/></svg><input id="sndQ" type="search" placeholder="Chercher une musique (epic, chill, rock…)" autocomplete="off" enterkeyhint="search"></form>
+    <div class="chips snd-moods" id="sndMoods"></div>
+    <div class="snd-list" id="sndList"></div>
+    <label class="btn sec block snd-own"><svg width="16" height="16"><use href="#i-music"/></svg>Importer un son de mon téléphone<input type="file" id="sndFile" accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.ogg" hidden></label>
+    <p class="note">Musiques libres de droits (Creative Commons), trouvées via Openverse. L'artiste est crédité sur ton clip.</p>
   </div>
 </div>
 

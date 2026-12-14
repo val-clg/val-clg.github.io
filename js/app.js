@@ -341,6 +341,7 @@ function clipHTML(c) {
         <div class="meta">
           <div class="who"><button class="u" data-user="${u.id}">${avatar(u, 26)}<span${window.cosName?.(u) || ""}>@${esc(u.handle)}${vb(u)}</span></button>${mine || u === GONE ? "" : `<button class="follow-btn ${isFollowing(S.session, u.id) ? "on" : ""}" data-follow="${u.id}">${isFollowing(S.session, u.id) ? "Abonné" : "Suivre"}</button>`}</div>
           ${c.cap ? `<p class="cap">${esc(c.cap)}</p>` : ""}
+          ${c.music?.t ? `<a class="cmusic" href="${esc(/^https:\/\//.test(c.music.u || "") ? c.music.u : "https://openverse.org")}" target="_blank" rel="noopener noreferrer" title="Musique sous licence ${esc(c.music.l || "")}">${icon("music")}<span>${esc(c.music.t)} · ${esc(c.music.a || "")}${c.music.l ? ` · ${esc(c.music.l)}` : ""}</span></a>` : ""}
           <div class="stats">${fmt(c.views || 0)} vues · ${fmt(likeCount(c))} ♥ · ${fmt(hc)} hype</div>
         </div>
         <div class="acts">
@@ -518,7 +519,7 @@ function afterFollow(uid) {
 }
 
 $("#feed").addEventListener("click", e => {
-  if (e.target.closest("[data-user],[data-follow],[data-view],[data-action]")) return;
+  if (e.target.closest("[data-user],[data-follow],[data-view],[data-action],a[href]")) return;
   const sec = e.target.closest(".clip"); if (!sec) return; const c = clipById(sec.dataset.id); if (!c) return;
   const v = sec.querySelector("video"), pl = sec.querySelector(".player");
   const center = el => { const r = el.querySelector(".ic").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
@@ -641,7 +642,7 @@ document.addEventListener("click", e => {
   if ((t = e.target.closest("[data-close]"))) return close(t.dataset.close);
   if (e.target.classList.contains("scrim")) e.target.classList.remove("open");
 });
-document.addEventListener("keydown", e => { if (e.key !== "Escape") return; close("comments"); for (const id of ["loot", "boostpick", "groupinfo", "newchat", "share", "addgame", "editprof", "account", "upload"]) if ($("#" + id).classList.contains("open")) return close(id); });
+document.addEventListener("keydown", e => { if (e.key !== "Escape") return; close("comments"); for (const id of ["sounds", "loot", "boostpick", "groupinfo", "newchat", "share", "addgame", "editprof", "account", "upload"]) if ($("#" + id).classList.contains("open")) return close(id); });
 
 /* ================= search ================= */
 S.sq = ""; S.stab = "all"; S.exGenre = ""; S.exLimit = 48;
@@ -1059,7 +1060,7 @@ const UPJOBS = [];
 $("#uPost").onclick = () => {
   if (!upFile) return; grabFrame();
   const sound = window.Editor?.sound(); if (sound) window.Editor.prime();
-  const job = { file: upFile, sound, poster: upPoster, meta: { id: uuid(), uid: S.session, game: upGame, cat: upCat, cap: $("#uTitle").value.trim() }, p: 0, stage: "Préparation", state: "run" };
+  const job = { file: upFile, sound, poster: upPoster, meta: { id: uuid(), uid: S.session, game: upGame, cat: upCat, cap: $("#uTitle").value.trim(), music: sound?.meta || null }, p: 0, stage: "Préparation", state: "run" };
   UPJOBS.push(job); $("#pv").pause(); $("#pv").removeAttribute("src"); close("upload"); if (!FEEDS.includes(S.view)) setView("feed");
   runUpload(job);
 };

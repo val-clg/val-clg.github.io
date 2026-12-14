@@ -63,7 +63,7 @@ export function createCloud(cfg) {
       return {
         users: profiles.map(p => ({ id: p.id, handle: p.handle, name: p.name, bio: p.bio, avatar: p.avatar_url, tags: p.tags || {}, verified: !!p.verified, created: ms(p.created_at), xp: p.xp || 0, cos: p.cosmetics || {} })),
         games: games.map(g => ({ id: g.id, name: g.name, genre: g.genre, cover: g.cover_url, custom: true, by: g.created_by })),
-        clips: clips.map(c => ({ id: c.id, uid: c.uid, game: c.game, cat: c.cat, cap: c.cap, created: ms(c.created_at), src: c.video_url, path: c.video_path, poster: c.poster_url || "", views: c.views || 0, likes: L[c.id] || [], hypes: H[c.id] || [], cm: CM[c.id] || [] })),
+        clips: clips.map(c => ({ id: c.id, uid: c.uid, game: c.game, cat: c.cat, cap: c.cap, music: c.music || null, created: ms(c.created_at), src: c.video_url, path: c.video_path, poster: c.poster_url || "", views: c.views || 0, likes: L[c.id] || [], hypes: H[c.id] || [], cm: CM[c.id] || [] })),
         saved: saves.map(s => s.clip_id),
         follows: follows.map(f => ({ from: f.from_id, to: f.to_id, at: ms(f.created_at) })),
         notifs: notifs.map(n => ({ id: n.id, to: n.to_id, from: n.from_id, type: n.type, clipId: n.clip_id, text: n.text, at: ms(n.created_at), read: n.read })),
@@ -99,7 +99,7 @@ export function createCloud(cfg) {
         x.send(file);
       });
       const video_url = sb.storage.from("clips").getPublicUrl(path).data.publicUrl, poster_url = await posterP;
-      ok(await sb.from("clips").insert({ id: meta.id, uid, game: meta.game, cat: meta.cat, cap: meta.cap, video_url, video_path: path, poster_url }));
+      ok(await sb.from("clips").insert({ id: meta.id, uid, game: meta.game, cat: meta.cat, cap: meta.cap, video_url, video_path: path, poster_url, ...(meta.music ? { music: meta.music } : {}) }));
       return { src: video_url, path, poster: poster_url };
     },
     view: id => sb.rpc("add_view", { clip: id }).then(() => {}, () => {}),
