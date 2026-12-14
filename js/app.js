@@ -1445,6 +1445,14 @@ addEventListener("appinstalled", () => { if (GATED) $("#gateNote").textContent =
     if (S.view === "quests") return $$(".q-tabs [data-qtab]");
     return [];
   };
+  const panes = cur => {
+    if (INBOX.includes(S.view)) return ["#activity", "#msgs", "#hubsPane"].map(q => $(q)).filter(e => e && !e.classList.contains("hidden"));
+    const t = (S.view === "profile" || S.view === "quests") && cur.querySelector(".ptabs");
+    if (t) { const a = []; for (let e = t.nextElementSibling; e; e = e.nextElementSibling) a.push(e); return a; }
+    return [cur];
+  };
+  // la traînée de lumière sous l'onglet actif suit le doigt
+  const bar = () => TOP.includes(S.view) ? $(`#topbar > [data-view="${S.view === "explore" ? "explore" : S.view}"].on`) : viewEl(S.view)?.querySelector(".ptabs button.on");
   // changer d'onglet du haut garde la place dans chaque fil (on retrouve le clip qu'on regardait)
   const go = b => {
     if (!b.dataset.view) return b.click();
@@ -1462,7 +1470,7 @@ addEventListener("appinstalled", () => { if (GATED) $("#gateNote").textContent =
     const prev = !back && i > 0 ? list[i - 1] : null, next = i >= 0 && i < list.length - 1 ? list[i + 1] : null;
     const uid = clip && !next ? clipById(clip.dataset.id)?.uid : null;
     if (!prev && !next && !uid) return;
-    g = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), cur, prev, next, uid, back, live: false, dx: 0 };
+    g = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), cur, prev, next, uid, back, live: false, dx: 0, on: list[i] || null };
   }, { passive: true });
   document.addEventListener("touchmove", e => {
     if (!g) return; const dx = e.touches[0].clientX - g.x, dy = e.touches[0].clientY - g.y;
@@ -1470,26 +1478,39 @@ addEventListener("appinstalled", () => { if (GATED) $("#gateNote").textContent =
       if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
       if (Math.abs(dy) * 1.3 > Math.abs(dx) || (dx > 0 && g.back)) { g = null; return; }
       g.live = true; g.t = Date.now(); g.x += Math.sign(dx) * 10;
+      g.moving = dx < 0 && !g.next ? [g.cur] : panes(g.cur); // vers le profil du créateur, c'est toute la page qui part
+      document.body.classList.add("sw-drag");
     }
     if (e.cancelable) e.preventDefault();
     g.dx = e.touches[0].clientX - g.x;
     const ok = g.dx < 0 ? (g.next || g.uid) : g.prev, f = ok ? .45 : .12;
-    g.cur.style.transform = `translateX(${g.dx * f}px)`; g.cur.style.opacity = ok ? 1 - Math.min(.35, Math.abs(g.dx) / g.cur.offsetWidth * .5) : 1;
+    const op = ok ? 1 - Math.min(.35, Math.abs(g.dx) / g.cur.offsetWidth * .5) : 1;
+    g.moving.forEach(m => { m.style.transform = `translateX(${g.dx * f}px)`; m.style.opacity = op; });
+    const nb = g.dx < 0 ? g.next : g.prev;
+    if (g.on && nb) { const d = nb.getBoundingClientRect().left - g.on.getBoundingClientRect().left; g.on.style.setProperty("--sx", `${d * Math.min(1, Math.abs(g.dx) / (g.cur.offsetWidth * .6))}px`); }
   }, { passive: false });
   const end = () => {
     if (!g) return; const k = g; g = null; if (!k.live) return;
     const w = k.cur.offsetWidth, sp = Math.abs(k.dx) / Math.max(1, Date.now() - k.t), far = Math.abs(k.dx) > w * .22 || (Math.abs(k.dx) > 40 && sp > .4);
     const target = k.dx < 0 ? (k.next || (k.uid ? "profile" : null)) : k.prev;
-    const from = { transform: k.cur.style.transform || "none", opacity: k.cur.style.opacity || 1 };
-    k.cur.style.transform = ""; k.cur.style.opacity = "";
-    if (!far || !target) return k.cur.animate([from, { transform: "none", opacity: 1 }], { duration: 260, easing: NAV_EASE });
+    const froms = k.moving.map(m => { const f = { transform: m.style.transform || "none", opacity: m.style.opacity || 1 }; m.style.transform = ""; m.style.opacity = ""; return f; });
+    const oldLeft = k.on?.getBoundingClientRect().left, sx = parseFloat(k.on?.style.getPropertyValue("--sx")) || 0;
+    document.body.classList.remove("sw-drag");
+    if (!far || !target) { k.on?.style.removeProperty("--sx"); k.moving.forEach((m, j) => m.animate([froms[j], { transform: "none", opacity: 1 }], { duration: 260, easing: NAV_EASE })); return; }
+    k.on?.style.removeProperty("--sx");
     if (target === "profile") return openProfile(k.uid);
     go(target);
+    // la traînée part d'où le doigt l'a laissée et glisse jusqu'au nouvel onglet
+    const nb = bar();
+    if (nb && oldLeft != null && !reducedMotion()) {
+      document.body.classList.add("sw-drag"); nb.style.setProperty("--sx", `${oldLeft + sx - nb.getBoundingClientRect().left}px`); void nb.offsetWidth;
+      document.body.classList.remove("sw-drag"); nb.style.removeProperty("--sx");
+    }
     try { navigator.vibrate?.(6); } catch (e) {}
     if (reducedMotion()) return;
     const shown = viewEl(S.view), s = k.dx < 0 ? 1 : -1;
     shown.classList.remove("anim", "view-in");
-    shown.animate([{ transform: `translateX(${s * 32}%)`, opacity: .25 }, { transform: "none", opacity: 1 }], { duration: 340, easing: NAV_EASE });
+    panes(shown).forEach(m => m.animate([{ transform: `translateX(${s * 32}%)`, opacity: .25 }, { transform: "none", opacity: 1 }], { duration: 340, easing: NAV_EASE }));
   };
   document.addEventListener("touchend", end); document.addEventListener("touchcancel", end);
 })();
