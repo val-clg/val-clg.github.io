@@ -80,7 +80,7 @@ async function renderHub() {
     <h4 class="label">Membres</h4>
     <div class="people">${memberIds.slice(0, 30).map(m => { const u = userById(m.uid); return `<button data-user="${u.id}">${avatar(u, 48)}<span>${m.role === "owner" ? "👑 " : ""}@${esc(u.handle)}</span></button>`; }).join("")}</div>`;
   Voice.peek(voice);
-  el.dataset.hub = SOC.hub.id; window.Desktop?.markChan();
+  el.dataset.shownHub = SOC.hub.id; window.Desktop?.markChan();
   // sur ordinateur, ouvrir un QG ouvre directement son premier salon (la liste reste à gauche)
   if (window.isPC?.() && S.view === "hub" && text[0]) openChan(text[0].id);
 }

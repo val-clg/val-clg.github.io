@@ -23,7 +23,7 @@ function pcLayout(v = S.view) {
   // salon ouvert : la liste des salons du QG reste affichée à gauche, comme sur Discord
   const dock = ["chan", "voice"].includes(v) && !!SOC.hub;
   hub.classList.toggle("dock", dock);
-  if (dock) { hub.classList.remove("hidden"); if (hub.dataset.hub !== SOC.hub.id) renderHub(); else markChan(); }
+  if (dock) { hub.classList.remove("hidden"); if (hub.dataset.shownHub !== SOC.hub.id) renderHub(); else markChan(); }
 }
 function markChan() { $$("#p-hub [data-chan]").forEach(b => b.classList.toggle("on", ["chan", "voice"].includes(S.view) && b.dataset.chan === SOC.chan?.id)); }
 function drawRail(v = S.view) {
