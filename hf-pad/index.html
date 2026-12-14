@@ -14,17 +14,14 @@
     </script>
     <style>
       * { margin: 0; padding: 0; box-sizing: border-box; }
-      html, body { width: 1280px; height: 960px; overflow: hidden; background: #0b0a0e; }
-      #root { position: relative; width: 100%; height: 100%; background: #0b0a0e; }
+      html, body { width: 1280px; height: 960px; overflow: hidden; background: #0b0b0d; }
+      #root { position: relative; width: 100%; height: 100%; background: #0b0b0d; }
       #stage { position: absolute; left: 0; top: 0; width: 1280px; height: 960px; display: block; }
-      /* loads the sticker font so the canvas can draw with it */
-      #fontwarm { position: absolute; left: -9999px; top: 0; font-family: "Archivo Black"; font-size: 20px; }
     </style>
   </head>
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="8" data-width="1280" data-height="960">
       <canvas id="stage" class="clip" data-start="0" data-duration="8" data-track-index="0" width="1280" height="960"></canvas>
-      <span id="fontwarm">KLUTCH!</span>
     </div>
     <script>
       window.__lastT = 0;
@@ -51,7 +48,7 @@
       renderer.toneMappingExposure = 1.2;
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color("#0b0a0e");
+      scene.background = new THREE.Color("#0b0b0d");
       const pmrem = new THREE.PMREMGenerator(renderer);
       scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
       scene.environmentIntensity = 0.45;
@@ -60,11 +57,11 @@
       camera.position.set(0, 1.1, 11.5);
       camera.lookAt(0, -0.35, 0);
 
-      // light: warm pink key, teal rim (the satin edge sheen of the reference), purple fill
-      const key = new THREE.DirectionalLight("#ffd9f2", 2.4); key.position.set(-4, 6, 6); scene.add(key);
-      const rim = new THREE.DirectionalLight("#6ff2d6", 3.4); rim.position.set(6, 2.5, -4); scene.add(rim);
-      const rim2 = new THREE.DirectionalLight("#b77bff", 2.2); rim2.position.set(-6, -1, -3); scene.add(rim2);
-      scene.add(new THREE.HemisphereLight("#3a2658", "#06040a", 0.7));
+      // lumière neutre : clé blanche, deux contre-jours froids qui dessinent le bord satiné
+      const key = new THREE.DirectionalLight("#ffffff", 2.6); key.position.set(-4, 6, 6); scene.add(key);
+      const rim = new THREE.DirectionalLight("#e4e9ff", 3.2); rim.position.set(6, 2.5, -4); scene.add(rim);
+      const rim2 = new THREE.DirectionalLight("#ffffff", 1.6); rim2.position.set(-6, -1, -3); scene.add(rim2);
+      scene.add(new THREE.HemisphereLight("#2c2c33", "#050506", 0.7));
 
       // ---------- helpers ----------
       function canvasTex(w, h, draw) {
@@ -76,14 +73,13 @@
 
       // ---------- materials ----------
       const satin = new THREE.MeshPhysicalMaterial({
-        color: "#3a1868", roughness: 0.4, metalness: 0.08,
-        sheen: 0.7, sheenColor: new THREE.Color("#ff7ad6"), sheenRoughness: 0.4,
-        clearcoat: 0.35, clearcoatRoughness: 0.35,
-        iridescence: 0.75, iridescenceIOR: 1.6, iridescenceThicknessRange: [250, 650],
+        color: "#0d0d10", roughness: 0.6, metalness: 0.1,
+        sheen: 0.32, sheenColor: new THREE.Color("#9ea3b5"), sheenRoughness: 0.45,
+        clearcoat: 0.25, clearcoatRoughness: 0.45,
       });
-      const satinDark = new THREE.MeshPhysicalMaterial({ color: "#2a1640", roughness: 0.5, metalness: 0.05, sheen: 0.6, sheenColor: new THREE.Color("#c48bff"), clearcoat: 0.2 });
-      const rubber = new THREE.MeshStandardMaterial({ color: "#120a1a", roughness: 0.6, metalness: 0.05 });
-      const glossy = new THREE.MeshPhysicalMaterial({ color: "#1c1228", roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.1 });
+      const satinDark = new THREE.MeshPhysicalMaterial({ color: "#111114", roughness: 0.55, metalness: 0.05, sheen: 0.5, sheenColor: new THREE.Color("#7d818c"), clearcoat: 0.2 });
+      const rubber = new THREE.MeshStandardMaterial({ color: "#0a0a0c", roughness: 0.6, metalness: 0.05 });
+      const glossy = new THREE.MeshPhysicalMaterial({ color: "#141417", roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.1 });
 
       // ---------- body: one extruded controller silhouette, heavily bevelled so it reads soft ----------
       const s = new THREE.Shape();
@@ -132,17 +128,17 @@
 
       // face buttons: dark glossy caps with glowing glyphs in the app's tab colours
       const FACE = [
-        { c: "#3ee08f", dx: 0, dy: 0.3, glyph: "tri" },
-        { c: "#ff62b0", dx: 0.3, dy: 0, glyph: "circle" },
-        { c: "#55c8ff", dx: 0, dy: -0.3, glyph: "cross" },
-        { c: "#ffa24a", dx: -0.3, dy: 0, glyph: "square" },
+        { c: "#f4f4f5", dx: 0, dy: 0.3, glyph: "tri" },
+        { c: "#f4f4f5", dx: 0.3, dy: 0, glyph: "circle" },
+        { c: "#f4f4f5", dx: 0, dy: -0.3, glyph: "cross" },
+        { c: "#f4f4f5", dx: -0.3, dy: 0, glyph: "square" },
       ];
       const faceBtns = FACE.map((f, i) => {
         const g = new THREE.Group(); g.position.set(1.2 + f.dx, 0.18 + f.dy, FRONT);
         const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.14, 0.12, 40), glossy); cap.rotation.x = Math.PI / 2; cap.position.z = 0.06; g.add(cap);
         const tex = canvasTex(128, 128, (x, w) => {
           x.strokeStyle = f.c; x.fillStyle = f.c; x.lineWidth = 11; x.lineCap = "round"; x.lineJoin = "round";
-          x.shadowColor = f.c; x.shadowBlur = 14; const m = w / 2;
+          x.shadowColor = f.c; x.shadowBlur = 6; const m = w / 2;
           x.beginPath();
           if (f.glyph === "tri") { x.moveTo(m, 30); x.lineTo(98, 92); x.lineTo(30, 92); x.closePath(); }
           if (f.glyph === "circle") { x.arc(m, m, 34, 0, TAU); }
@@ -161,54 +157,41 @@
         const b = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.06, 24), glossy); b.rotation.x = Math.PI / 2; b.position.set(x, -0.02, FRONT + 0.03); inner.add(b);
       });
       const leds = [-0.18, -0.06, 0.06, 0.18].map((x) => {
-        const m = new THREE.MeshStandardMaterial({ color: "#1d3a2e", emissive: "#5dffb0", emissiveIntensity: 0.2 });
+        const m = new THREE.MeshStandardMaterial({ color: "#222226", emissive: "#ffffff", emissiveIntensity: 0.2 });
         const l = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 12), m); l.position.set(x, -0.34, FRONT + 0.01); inner.add(l); return m;
       });
 
-      // ---------- KLUTCHY home button + sticker need images/fonts: built after load ----------
+      // ---------- bouton central Klutchy (image du logo) : construit après le chargement ----------
       const homeRingMat = new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false });
       const homeGroup = new THREE.Group(); homeGroup.position.set(0, 0.42, FRONT); inner.add(homeGroup);
       const ringTex = canvasTex(512, 32, (x, w, h) => {
         const g = x.createLinearGradient(0, 0, w, 0);
-        ["#b36bff", "#ff4fa0", "#ffb36b", "#7cf0d4", "#b36bff"].forEach((c, i, a) => g.addColorStop(i / (a.length - 1), c));
+        ["#ffffff", "#ffc29a", "#ffffff", "#9fb6ff", "#ffffff"].forEach((c, i, a) => g.addColorStop(i / (a.length - 1), c));
         x.fillStyle = g; x.fillRect(0, 0, w, h);
       });
       ringTex.wrapS = THREE.RepeatWrapping;
       homeRingMat.map = ringTex;
       const homeRing = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.035, 20, 96), homeRingMat); homeRing.position.z = 0.05; homeGroup.add(homeRing);
       const halo = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), new THREE.MeshBasicMaterial({
-        map: canvasTex(256, 256, (x) => { const g = x.createRadialGradient(128, 128, 30, 128, 128, 128); g.addColorStop(0, "rgba(220,110,255,0.9)"); g.addColorStop(0.45, "rgba(255,80,170,0.35)"); g.addColorStop(1, "rgba(255,80,170,0)"); x.fillStyle = g; x.fillRect(0, 0, 256, 256); }),
+        map: canvasTex(256, 256, (x) => { const g = x.createRadialGradient(128, 128, 30, 128, 128, 128); g.addColorStop(0, "rgba(200,215,255,0.45)"); g.addColorStop(0.45, "rgba(160,180,255,0.12)"); g.addColorStop(1, "rgba(160,180,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 256, 256); }),
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
       }));
       halo.position.z = 0.02; homeGroup.add(halo);
 
       async function buildDecals() {
-        const img = await new THREE.ImageLoader().loadAsync("assets/icon.png");
-        const iconTex = canvasTex(256, 256, (x) => { x.save(); x.beginPath(); x.arc(128, 128, 128, 0, TAU); x.clip(); x.drawImage(img, -36, -36, 328, 328); x.restore(); });
+        // le nouveau logo : K en chrome liquide sur un disque noir
+        const img = await new THREE.ImageLoader().loadAsync("assets/k-chrome.png");
+        const iconTex = canvasTex(512, 512, (x) => { x.fillStyle = "#050506"; x.beginPath(); x.arc(256, 256, 256, 0, TAU); x.fill(); const h = 430, w = h * img.width / img.height; x.imageSmoothingQuality = "high"; x.drawImage(img, 256 - w / 2, 256 - h / 2, w, h); });
         const disc = new THREE.Mesh(new THREE.CircleGeometry(0.25, 64), new THREE.MeshBasicMaterial({ map: iconTex, toneMapped: false }));
         disc.position.z = 0.06; homeGroup.add(disc);
 
-        await document.fonts.load('120px "Archivo Black"');
-        const stick = canvasTex(640, 300, (x, w, h) => {
-          // comic burst behind the word
-          const r = mulberry32(11); x.translate(w / 2, h / 2); x.beginPath();
-          for (let i = 0; i < 28; i++) { const a = (i / 28) * TAU, rr = (i % 2 ? 0.78 : 1) * (0.92 + 0.08 * r()); x.lineTo(Math.cos(a) * 300 * rr, Math.sin(a) * 135 * rr); }
-          x.closePath(); x.fillStyle = "#ff4fa0"; x.fill(); x.lineWidth = 10; x.strokeStyle = "#2a0b3d"; x.stroke();
-          x.font = '118px "Archivo Black"'; x.textAlign = "center"; x.textBaseline = "middle";
-          x.lineJoin = "round"; x.lineWidth = 22; x.strokeStyle = "#2a0b3d"; x.strokeText("KLUTCH!", 6, 12);
-          x.fillStyle = "#6a1a7a"; x.fillText("KLUTCH!", 8, 16);
-          const g = x.createLinearGradient(0, -50, 0, 50); g.addColorStop(0, "#fff27a"); g.addColorStop(1, "#ffb21f");
-          x.fillStyle = g; x.fillText("KLUTCH!", 0, 6);
-        });
-        const st = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.46), new THREE.MeshBasicMaterial({ map: stick, transparent: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-        st.position.set(-1.5, -0.82, FRONT + 0.004); st.rotation.z = 0.32; inner.add(st);
       }
 
       scene.add(pad);
 
       // purple glow behind, contact shadow, floor ring
       const glow = new THREE.Mesh(new THREE.PlaneGeometry(16, 12), new THREE.MeshBasicMaterial({
-        map: canvasTex(256, 256, (x) => { const g = x.createRadialGradient(128, 118, 0, 128, 128, 128); g.addColorStop(0, "rgba(130,60,230,0.55)"); g.addColorStop(0.5, "rgba(90,30,170,0.18)"); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, 256, 256); }),
+        map: canvasTex(256, 256, (x) => { const g = x.createRadialGradient(128, 118, 0, 128, 128, 128); g.addColorStop(0, "rgba(120,128,150,0.2)"); g.addColorStop(0.5, "rgba(70,75,90,0.07)"); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, 256, 256); }),
         transparent: true, depthWrite: false, toneMapped: false,
       }));
       glow.position.set(0, 0.2, -4); scene.add(glow);
@@ -217,12 +200,12 @@
         transparent: true, depthWrite: false,
       }));
       shadow.rotation.x = -Math.PI / 2; shadow.position.y = -2.35; scene.add(shadow);
-      const floor = new THREE.Mesh(new THREE.RingGeometry(2.3, 2.325, 160), new THREE.MeshBasicMaterial({ color: "#9146ff", transparent: true, opacity: 0.4, toneMapped: false }));
+      const floor = new THREE.Mesh(new THREE.RingGeometry(2.3, 2.325, 160), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.16, toneMapped: false }));
       floor.rotation.x = -Math.PI / 2; floor.position.y = -2.35; scene.add(floor);
 
       // floating bits in the brand colours, seeded, periodic in LOOP
       const rand = mulberry32(7);
-      const bitMats = ["#9146ff", "#ff62b0", "#55c8ff", "#3ee08f", "#ffa24a"].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.35, emissive: c, emissiveIntensity: 0.35 }));
+      const bitMats = ["#e4e4e7", "#a1a1aa", "#d4d4d8", "#71717a", "#f4f4f5"].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.25, metalness: 0.85 }));
       const shapes = [new RoundedBoxGeometry(0.3, 0.3, 0.3, 2, 0.06), new THREE.TorusGeometry(0.17, 0.06, 16, 48), new THREE.OctahedronGeometry(0.2), new THREE.SphereGeometry(0.11, 24, 16), new THREE.ConeGeometry(0.15, 0.28, 3)];
       const bits = Array.from({ length: 10 }, (_, i) => {
         const m = new THREE.Mesh(shapes[i % shapes.length], bitMats[i % bitMats.length]); scene.add(m);
