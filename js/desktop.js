@@ -1,0 +1,81 @@
+/* Klutchy — vraie version ordinateur (écran d'au moins 1024 px de large).
+   - Mise en page plein écran : menu à gauche, contenu au centre, suggestions à droite sur le fil.
+   - QG façon Discord : barre des QG, salons à gauche, discussion au centre.
+   - Raccourcis clavier sur le fil, glisser-déposer d'une vidéo n'importe où pour la publier.
+   Script classique chargé après app.js, social.js et quests.js. */
+"use strict";
+
+const PCQ = matchMedia("(min-width: 1024px) and (min-height: 560px)");
+window.isPC = () => PCQ.matches;
+const RAIL_VIEWS = ["hubs", "hub", "chan", "voice", "messages"];
+
+function pcLayout(v = S.view) {
+  const app = $("#app"); if (!app) return;
+  app.dataset.view = v;
+  const pc = PCQ.matches;
+  document.documentElement.classList.toggle("is-pc", pc);
+  app.classList.toggle("has-aside", pc && (FEEDS.includes(v) || v === "explore"));
+  const rail = $("#qgRail"), hub = $("#p-hub");
+  if (!pc) { rail.classList.add("hidden"); hub.classList.remove("dock"); return; }
+  const showRail = RAIL_VIEWS.includes(v) && !!cloud;
+  rail.classList.toggle("hidden", !showRail);
+  if (showRail) drawRail(v);
+  // salon ouvert : la liste des salons du QG reste affichée à gauche, comme sur Discord
+  const dock = ["chan", "voice"].includes(v) && !!SOC.hub;
+  hub.classList.toggle("dock", dock);
+  if (dock) { hub.classList.remove("hidden"); if (hub.dataset.hub !== SOC.hub.id) renderHub(); else markChan(); }
+}
+function markChan() { $$("#p-hub [data-chan]").forEach(b => b.classList.toggle("on", ["chan", "voice"].includes(S.view) && b.dataset.chan === SOC.chan?.id)); }
+function drawRail(v = S.view) {
+  const rail = $("#qgRail"); if (!rail || rail.classList.contains("hidden")) return;
+  const mine = typeof myHubs === "function" ? myHubs() : [];
+  const unread = myConvos().filter(convUnread).length;
+  rail.innerHTML = `
+    <button class="rail-btn${v === "messages" ? " on" : ""}" data-view="messages" title="Messages privés">${icon("msg")}${unread ? `<span class="badge">${unread}</span>` : ""}</button>
+    <button class="rail-btn${v === "hubs" ? " on" : ""}" data-view="hubs" title="Découvrir des QG">${icon("compass")}</button>
+    <i class="rail-sep"></i>
+    ${mine.map(h => `<button class="rail-hub${SOC.hub?.id === h.id && v !== "hubs" && v !== "messages" ? " on" : ""}" data-hub="${h.id}" title="${esc(h.name)}">${hubIcon(h, 46)}</button>`).join("")}
+    <button class="rail-btn add" data-soc="newhub" title="Créer un QG">${icon("plus")}</button>`;
+}
+window.Desktop = { layout: pcLayout, rail: drawRail, markChan };
+PCQ.addEventListener?.("change", () => { pcLayout(); if (S.view === "messages") { renderConvs(); renderThread(); } });
+
+/* ---- clavier sur le fil : ↑/↓ (ou J/K) changer de clip, espace pause, L j'aime, H hype, M son, C commentaires ---- */
+document.addEventListener("keydown", e => {
+  if (!FEEDS.includes(S.view) || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target.closest("input,textarea,[contenteditable]") || $$(".scrim.open").length) return;
+  const feed = $("#feed"), cur = (active && feed.contains(active) ? active : null) || [...$$("#feed .clip")].find(el => Math.abs(el.getBoundingClientRect().top - feed.getBoundingClientRect().top) < 40);
+  const k = e.key.toLowerCase();
+  if (k === "arrowdown" || k === "j" || k === "arrowup" || k === "k") {
+    e.preventDefault(); const next = (k === "arrowdown" || k === "j") ? cur?.nextElementSibling : cur?.previousElementSibling;
+    if (next) next.scrollIntoView({ behavior: "smooth", block: "start" }); return;
+  }
+  if (!cur) return;
+  const click = sel => cur.querySelector(sel)?.click();
+  if (k === " ") { e.preventDefault(); const v = cur.querySelector("video"), pl = cur.querySelector(".player"); if (v.paused) { v.play().catch(() => {}); pl.classList.remove("is-paused"); } else { v.pause(); pl.classList.add("is-paused"); } }
+  else if (k === "l") click("[data-like]");
+  else if (k === "h") click("[data-hype]");
+  else if (k === "m") click("[data-sound]");
+  else if (k === "c") click("[data-comments]");
+});
+
+/* ---- glisser une vidéo n'importe où dans la fenêtre pour la publier ---- */
+(function dropAnywhere() {
+  const zone = document.createElement("div"); zone.className = "drop-all"; zone.innerHTML = `<div>${icon("film")}<b>Dépose ta vidéo</b><span>Elle s'ouvre directement dans Publier, prête à monter.</span></div>`;
+  document.body.appendChild(zone);
+  let depth = 0;
+  const hasFile = e => [...(e.dataTransfer?.types || [])].includes("Files");
+  const ok = () => me() && $("#auth").classList.contains("hidden") && !$("#upload").classList.contains("open");
+  addEventListener("dragenter", e => { if (!hasFile(e) || !ok()) return; e.preventDefault(); depth++; zone.classList.add("show"); });
+  addEventListener("dragover", e => { if (hasFile(e) && ok()) e.preventDefault(); });
+  addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; zone.classList.remove("show"); } });
+  addEventListener("drop", e => {
+    if (!zone.classList.contains("show")) return;
+    e.preventDefault(); depth = 0; zone.classList.remove("show");
+    const f = [...(e.dataTransfer?.files || [])].find(x => x.type.startsWith("video/"));
+    if (!f) return toast("Dépose un fichier vidéo");
+    openUpload(); setFile(f);
+  });
+})();
+
+pcLayout();

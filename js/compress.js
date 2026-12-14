@@ -14,15 +14,16 @@ export async function duration(file) {
 }
 
 // onProgress(0..1). Renvoie un File MP4 (H.264 + AAC) prêt à envoyer.
-export async function compress(file, onProgress = () => {}) {
+// opts.trim = { start, end } (en secondes) pour ne garder qu'un passage (montage).
+export async function compress(file, onProgress = () => {}, opts = {}) {
   const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
-  const secs = await input.computeDuration();
+  const full = await input.computeDuration(), secs = opts.trim ? Math.max(0, Math.min(full, opts.trim.end) - opts.trim.start) : full;
   if (secs > MAX_SECONDS) throw new Error("too_long");
   const videoBps = Math.max(700_000, Math.min(2_000_000, Math.floor((LIMIT * 8) / Math.max(secs, 1) - AUDIO_BPS)));
   const target = new BufferTarget();
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target });
   const conversion = await Conversion.init({
-    input, output,
+    input, output, ...(opts.trim ? { trim: { start: opts.trim.start, end: Math.min(full, opts.trim.end) } } : {}),
     video: track => {
       const w = track.displayWidth, h = track.displayHeight, side = Math.min(w, h);
       const size = side > 720 ? (w >= h ? { height: 720 } : { width: 720 }) : {};

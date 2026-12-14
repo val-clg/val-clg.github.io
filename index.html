@@ -26,6 +26,12 @@
   <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2 2 0 0 0 4 0"/></symbol>
   <symbol id="i-msg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></symbol>
   <symbol id="i-inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h4l2 3h4l2-3h4M5 5h14l2 8v6H3v-6z"/></symbol>
+  <symbol id="i-rocket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15c-1.5 1.3-2 4-2 6 2 0 4.7-.5 6-2M9 18l-3-3M14.5 4.5C17 2 21 3 21 3s1 4-1.5 6.5L13 16l-5-5z"/><circle cx="15.5" cy="8.5" r="1.4"/><path d="M8 11H4.5l2.5-3h4M13 16v3.5l3-2.5v-4"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.5"/></symbol>
+  <symbol id="i-scissors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.6 7.6 20 19M8.6 16.4 20 5"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
@@ -75,6 +81,9 @@
       <button data-view="following"><svg><use href="#i-users"/></svg>Abonnements</button>
       <button data-view="activity"><svg><use href="#i-bell"/></svg>Notifications<span class="badge" data-badge="notif"></span></button>
       <button data-view="messages"><svg><use href="#i-msg"/></svg>Messages<span class="badge" data-badge="msg"></span></button>
+      <button data-view="hubs" data-also="hub,chan,voice"><svg><use href="#i-chats"/></svg>QG</button>
+      <button data-view="lobbies" data-also="lobby"><svg><use href="#i-swords"/></svg>Lobbies</button>
+      <button data-view="quests"><svg><use href="#i-target"/></svg>Objectifs<span class="badge" data-badge="quests"></span></button>
       <button data-view="me"><svg><use href="#i-user"/></svg>Profil</button>
       <button data-action="upload" class="post-btn"><svg><use href="#i-plus"/></svg>Publier un clip</button>
     </nav>
@@ -87,6 +96,7 @@
       <button data-view="following">Abonnements</button>
       <button data-view="explore">Explorer</button>
       <button data-view="feed" class="on">Pour toi</button>
+      <button class="top-quests" data-view="quests" aria-label="Objectifs"><svg><use href="#i-target"/></svg><span class="badge" data-badge="quests"></span></button>
       <button class="top-search" data-view="search" aria-label="Rechercher"><svg><use href="#i-search"/></svg></button>
     </div>
     <button class="new-pill" id="newPill"></button>
@@ -115,6 +125,7 @@
     </div>
 
     <div class="page hidden" id="profile"></div>
+    <nav class="qg-rail hidden" id="qgRail" aria-label="Tes QG"></nav>
     <div class="page spage hidden" id="p-hub"></div>
     <div class="spage chatpage hidden" id="p-chan"></div>
     <div class="spage chatpage hidden" id="p-voice"></div>
@@ -126,6 +137,7 @@
       <div id="lobbyList" class="lobby-list"></div>
     </div>
     <div class="page spage hidden" id="p-lobby"></div>
+    <div class="page spage hidden" id="p-quests"></div>
     <button class="voice-bar hidden" id="voiceBar"></button>
 
 
@@ -153,6 +165,7 @@
       <button data-view="search" style="--i:1"><svg><use href="#i-search"/></svg><span>Chercher</span></button>
       <button data-view="messages" style="--i:2"><svg><use href="#i-msg"/></svg><span>Messages</span><span class="badge" data-badge="msg"></span></button>
       <button data-view="activity" style="--i:3"><svg><use href="#i-bell"/></svg><span>Activité</span><span class="badge" data-badge="notif"></span></button>
+      <button data-view="quests" style="--i:4"><svg><use href="#i-target"/></svg><span>Objectifs</span><span class="badge" data-badge="quests"></span></button>
     </div>
     <svg class="pad-shell" viewBox="0 0 400 130" preserveAspectRatio="none" aria-hidden="true">
       <defs><linearGradient id="padFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17171b"/><stop offset=".5" stop-color="#0f0f12"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient></defs>
@@ -174,6 +187,11 @@
       <h3>Ce que ton feed a appris</h3>
       <div class="taste" id="taste"></div>
       <button class="link hidden" id="tasteReset">Repartir de zéro</button>
+    </section>
+    <section>
+      <h3>Raccourcis clavier</h3>
+      <div class="keys"><kbd>↑ ↓</kbd><span>Clip précédent / suivant</span><kbd>Espace</kbd><span>Pause</span><kbd>L</kbd><span>J'aime</span><kbd>H</kbd><span>Hype</span><kbd>C</kbd><span>Commentaires</span><kbd>M</kbd><span>Son</span></div>
+      <p class="note" style="margin-top:12px">Glisse une vidéo n'importe où sur la fenêtre pour la publier.</p>
     </section>
     <section id="suggestWrap">
       <h3>Joueurs à suivre</h3>
@@ -240,6 +258,7 @@
     <button type="button" class="link" id="clipGuideBtn" style="margin-top:8px">Tes clips sont sur ta console ou ton PC ?</button>
     <label class="drop" id="drop"><strong>Glisse ta vidéo ici</strong>ou clique pour choisir un fichier<input type="file" accept="video/*" id="file" hidden></label>
     <div class="preview" id="preview"><video id="pv" muted loop playsinline autoplay></video></div>
+    <div class="up-tools" id="upTools" style="display:none"><button type="button" class="btn sec sm" id="upEdit"><svg width="16" height="16"><use href="#i-scissors"/></svg>Monter la vidéo</button><span id="upEditInfo">Couper, raccourcir, ajouter une musique</span></div>
     <div class="coverpick" id="coverPick" style="display:none">
       <h4>Couverture</h4>
       <div class="cp-row">
@@ -388,6 +407,43 @@
   </div>
 </div>
 
+<div class="scrim" id="editor">
+  <div class="sheet editor">
+    <div class="ed-head"><button type="button" class="btn ghost sm" id="edCancel">Annuler</button><h2>Montage</h2><button type="button" class="btn primary sm" id="edDone">Terminé</button></div>
+    <div id="edMain">
+      <div class="ed-stage"><video id="edV" playsinline preload="auto"></video><audio id="edA" preload="auto"></audio></div>
+      <div class="ed-bar"><button type="button" class="ed-play" id="edPlay" aria-label="Lecture"><svg><use href="#i-play"/></svg></button><span class="ed-time"><b id="edT">0:00</b> / <span id="edDur">0:00</span></span><button type="button" class="link" id="edReset">Tout remettre</button></div>
+      <div class="ed-tl" id="edTl"><canvas id="edThumbs"></canvas><div class="ed-segs" id="edSegs"></div><i class="ed-head-line" id="edHead"></i></div>
+      <div class="ed-tools">
+        <button type="button" id="edSplit"><svg><use href="#i-scissors"/></svg>Couper ici</button>
+        <button type="button" id="edDel"><svg><use href="#i-trash"/></svg>Supprimer le morceau</button>
+        <button type="button" id="edUndo"><svg><use href="#i-back"/></svg>Annuler</button>
+      </div>
+      <p class="ed-help">Touche la frise pour te placer, « Couper ici » pour séparer, puis supprime les morceaux en trop. Tire les poignées blanches pour raccourcir.</p>
+      <h4>Musique</h4>
+      <div class="ed-music">
+        <div class="ed-mrow"><span class="ed-mic"><svg><use href="#i-music"/></svg></span><b id="edMusicName">Aucune musique</b><button type="button" class="iconbtn ghost hidden" id="edMusicDel" aria-label="Retirer la musique"><svg><use href="#i-x"/></svg></button>
+          <label class="btn sec sm">Choisir<input type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" id="edMusicFile" hidden></label></div>
+        <div class="ed-mopts hidden" id="edMusicOpts">
+          <label>Début de la musique <small id="edMusicStartT">0:00</small><input type="range" id="edMusicStart" min="0" max="0" value="0"></label>
+        </div>
+        <label>Son du clip<input type="range" id="edVolClip" min="0" max="100" value="100"></label>
+        <label>Volume de la musique<input type="range" id="edVolMusic" min="0" max="100" value="80"></label>
+        <p class="ed-help">Utilise une musique que tu as le droit de partager.</p>
+      </div>
+    </div>
+    <div class="ed-render hidden" id="edRender"><span class="loader"></span><b id="edRenderT">Montage en cours…</b><div class="q-bar"><i></i></div><small>Garde Klutchy ouvert : la vidéo est montée en temps réel sur ton appareil.</small></div>
+  </div>
+</div>
+
+<div class="scrim" id="loot">
+  <div class="sheet sm loot" id="lootBody"></div>
+</div>
+
+<div class="scrim" id="boostpick">
+  <div class="sheet" id="boostBody"></div>
+</div>
+
 <div class="scrim" id="intro">
   <div class="sheet sm intro"><div id="introBody"></div><div class="row"><button class="btn primary wide" data-close="intro">Compris</button></div></div>
 </div>
@@ -464,6 +520,9 @@
 <script src="js/config.js"></script>
 <script src="js/app.js"></script>
 <script src="js/social.js"></script>
+<script src="js/quests.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/desktop.js"></script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
 </script>

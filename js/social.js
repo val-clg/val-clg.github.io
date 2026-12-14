@@ -30,7 +30,7 @@ const HUB_COLORS = ["#3f3f46", "#ff4d5e", "#ffb020", "#22c55e", "#0ea5e9", "#f47
 async function loadHubs() {
   if (!sb()) return;
   const [hubs, members] = await Promise.all([q(sb().from("hubs").select("*").order("created_at")), q(sb().from("hub_members").select("hub_id,uid,role"))]);
-  SOC.hubs = hubs; SOC.members = members; SOC.loaded = true;
+  SOC.hubs = hubs; SOC.members = members; SOC.loaded = true; window.Desktop?.rail();
 }
 const myHubs = () => SOC.hubs.filter(h => SOC.members.some(m => m.hub_id === h.id && m.uid === S.session));
 const hubCount = id => SOC.members.filter(m => m.hub_id === id).length;
@@ -80,6 +80,9 @@ async function renderHub() {
     <h4 class="label">Membres</h4>
     <div class="people">${memberIds.slice(0, 30).map(m => { const u = userById(m.uid); return `<button data-user="${u.id}">${avatar(u, 48)}<span>${m.role === "owner" ? "👑 " : ""}@${esc(u.handle)}</span></button>`; }).join("")}</div>`;
   Voice.peek(voice);
+  el.dataset.hub = SOC.hub.id; window.Desktop?.markChan();
+  // sur ordinateur, ouvrir un QG ouvre directement son premier salon (la liste reste à gauche)
+  if (window.isPC?.() && S.view === "hub" && text[0]) openChan(text[0].id);
 }
 
 async function openChan(id) {
@@ -119,7 +122,7 @@ function drawChat() {
     const at = new Date(m.created_at).getTime(), u = userById(m.uid), cont = last && last.uid === m.uid && at - last.at < 5 * 6e4;
     if (!last || new Date(last.at).toDateString() !== new Date(at).toDateString()) html += `<div class="tstamp">${new Date(at).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}</div>`;
     html += cont ? `<div class="hmsg cont"><p>${linkify(m.t)}</p></div>`
-      : `<div class="hmsg">${avatar(u, 36).replace('class="av"', `class="av" data-user="${u.id}"`)}<div><b data-user="${u.id}">${esc(u.name)}</b><time>${hhmm(at)}</time><p>${linkify(m.t)}</p></div></div>`;
+      : `<div class="hmsg">${avatar(u, 36).replace('<span class="av', `<span data-user="${u.id}" class="av`)}<div><b data-user="${u.id}">${esc(u.name)}</b><time>${hhmm(at)}</time><p>${linkify(m.t)}</p></div></div>`;
     last = { uid: m.uid, at };
   });
   box.innerHTML = html || `<div class="sys">C'est le début de ce salon. Dis bonjour !</div>`;
