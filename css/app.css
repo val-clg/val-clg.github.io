@@ -1281,3 +1281,11 @@ h2 .vbadge{width:20px;height:20px;vertical-align:-3px}
 @keyframes sheetDown{from{transform:none}to{transform:translateY(100%)}}
 /* boutons fantômes (Retour, QG, salons…) : icône blanche bien lisible, au lieu d'une icône noire sur fond gris */
 .iconbtn.ghost{color:var(--text)}
+/* téléphone : la carte du clip monte jusque sous l'heure, les onglets passent par-dessus la vidéo */
+@media (max-width:1023.98px),(max-height:559.98px){
+  .feed:not(.filtered) .player{top:calc(var(--top) + 4px)}
+  .feed:not(.filtered) .ctop,.feed:not(.filtered) .sound{top:52px}
+  .app:has(#feed:not(.hidden)) .topbar button{text-shadow:0 1px 3px rgba(0,0,0,.55)}
+  .app:has(#feed:not(.hidden)) .topbar button:not(.on){color:rgba(255,255,255,.78)}
+  .app:has(#feed:not(.hidden)) .top-quests svg,.app:has(#feed:not(.hidden)) .top-search svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))}
+}
