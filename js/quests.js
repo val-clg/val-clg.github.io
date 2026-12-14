@@ -9,38 +9,76 @@ const ITEMS = {
   boost_rare: { type: "boost", r: "rare", name: "Boost rare", desc: "Ton clip remonte dans « Pour toi » pendant 1 h" },
   boost_epique: { type: "boost", r: "epique", name: "Boost épique", desc: "Ton clip remonte dans « Pour toi » pendant 6 h" },
   boost_legendaire: { type: "boost", r: "legendaire", name: "Boost légendaire", desc: "Ton clip remonte dans « Pour toi » pendant 24 h" },
-  f_neon: { type: "frame", r: "rare", name: "Cadre Néon" },
-  f_pixel: { type: "frame", r: "rare", name: "Cadre Pixel" },
-  f_prism: { type: "frame", r: "epique", name: "Cadre Prisme" },
-  f_legend: { type: "frame", r: "legendaire", name: "Cadre Légende" },
+  // cadres d'avatar
+  f_neon: { type: "frame", r: "rare", name: "Néon" },
+  f_pixel: { type: "frame", r: "rare", name: "Pixel" },
+  f_point: { type: "frame", r: "rare", name: "Pointillé" },
+  f_givre: { type: "frame", r: "rare", name: "Givre" },
+  f_prism: { type: "frame", r: "epique", name: "Prisme" },
+  f_circuit: { type: "frame", r: "epique", name: "Circuit" },
+  f_orbit: { type: "frame", r: "epique", name: "Orbite" },
+  f_onde: { type: "frame", r: "epique", name: "Onde" },
+  f_legend: { type: "frame", r: "legendaire", name: "Légende" },
+  f_eclipse: { type: "frame", r: "legendaire", name: "Éclipse" },
+  f_braise: { type: "frame", r: "legendaire", name: "Braise" },
+  f_couronne: { type: "frame", r: "legendaire", name: "Couronne" },
+  // titres
   t_rookie: { type: "title", r: "rare", name: "Rookie" },
   t_squad: { type: "title", r: "rare", name: "Squad" },
   t_booster: { type: "title", r: "rare", name: "Booster" },
   t_bavard: { type: "title", r: "rare", name: "Grande gueule" },
   t_polyvalent: { type: "title", r: "rare", name: "Touche-à-tout" },
+  t_tryhard: { type: "title", r: "rare", name: "Tryhard" },
+  t_noctambule: { type: "title", r: "rare", name: "Noctambule" },
+  t_sniper: { type: "title", r: "rare", name: "Sniper" },
   t_hype: { type: "title", r: "epique", name: "Hype Machine" },
   t_viral: { type: "title", r: "epique", name: "Viral" },
+  t_clutch: { type: "title", r: "epique", name: "Clutch King" },
+  t_veteran: { type: "title", r: "epique", name: "Vétéran" },
+  t_collection: { type: "title", r: "epique", name: "Collectionneur" },
   t_legende: { type: "title", r: "legendaire", name: "Légende vivante" },
-  b_grid: { type: "banner", r: "rare", name: "Bannière Grille" },
-  b_scan: { type: "banner", r: "epique", name: "Bannière Scanlines" },
-  b_carbon: { type: "banner", r: "epique", name: "Bannière Carbone" },
-  b_topo: { type: "banner", r: "legendaire", name: "Bannière Topo" },
-  n_ice: { type: "color", r: "rare", name: "Pseudo Glacier" },
-  n_violet: { type: "color", r: "epique", name: "Pseudo Améthyste" },
-  n_sunset: { type: "color", r: "legendaire", name: "Pseudo Braise" },
+  t_mvp: { type: "title", r: "legendaire", name: "MVP" },
+  t_goat: { type: "title", r: "legendaire", name: "GOAT" },
+  // bannières de profil
+  b_grid: { type: "banner", r: "rare", name: "Grille" },
+  b_points: { type: "banner", r: "rare", name: "Points" },
+  b_diag: { type: "banner", r: "rare", name: "Diagonales" },
+  b_lignes: { type: "banner", r: "rare", name: "Lignes" },
+  b_scan: { type: "banner", r: "epique", name: "Scanlines" },
+  b_carbon: { type: "banner", r: "epique", name: "Carbone" },
+  b_circuit: { type: "banner", r: "epique", name: "Circuit" },
+  b_damier: { type: "banner", r: "epique", name: "Damier" },
+  b_topo: { type: "banner", r: "legendaire", name: "Topo" },
+  b_soleil: { type: "banner", r: "legendaire", name: "Couchant" },
+  b_glitch: { type: "banner", r: "legendaire", name: "Glitch" },
+  b_etoiles: { type: "banner", r: "legendaire", name: "Constellation" },
+  // couleurs de pseudo
+  n_ice: { type: "color", r: "rare", name: "Glacier" },
+  n_menthe: { type: "color", r: "rare", name: "Menthe" },
+  n_corail: { type: "color", r: "rare", name: "Corail" },
+  n_sable: { type: "color", r: "rare", name: "Sable" },
+  n_violet: { type: "color", r: "epique", name: "Améthyste" },
+  n_rose: { type: "color", r: "epique", name: "Rose néon" },
+  n_lagon: { type: "color", r: "epique", name: "Lagon" },
+  n_citron: { type: "color", r: "epique", name: "Citron" },
+  n_sunset: { type: "color", r: "legendaire", name: "Braise" },
+  n_or: { type: "color", r: "legendaire", name: "Or" },
+  n_chrome: { type: "color", r: "legendaire", name: "Chrome" },
+  n_prisme: { type: "color", r: "legendaire", name: "Prisme" },
 };
 const COS_TYPES = [["frame", "Cadres d'avatar"], ["title", "Titres"], ["banner", "Bannières de profil"], ["color", "Couleurs de pseudo"]];
-const NAME_COLORS = { n_ice: "#8fd0ff", n_violet: "#b48cff", n_sunset: "#ff9a4a" };
+const TYPE_NAME = { boost: "Boost", frame: "Cadre", title: "Titre", banner: "Bannière", color: "Couleur de pseudo" };
 
 /* ---- niveau : il faut 100 XP pour le niveau 2, puis 50 de plus à chaque niveau ---- */
 function levelOf(xp = 0) { let lv = 1, need = 100, left = xp; while (left >= need) { left -= need; lv++; need += 50; } return { lv, cur: left, need }; }
 
 /* ---- petits rendus réutilisés par le reste de l'appli (profil, fil, commentaires) ---- */
 window.cosFrame = u => u?.cos?.frame && ITEMS[u.cos.frame] ? " fr-" + u.cos.frame : "";
-window.cosName = u => u?.cos?.color && NAME_COLORS[u.cos.color] ? ` style="color:${NAME_COLORS[u.cos.color]}"` : "";
+window.cosName = u => u?.cos?.color && ITEMS[u.cos.color] ? ` data-nc="${u.cos.color}"` : "";
 window.cosTitle = u => { const t = u?.cos?.title && ITEMS[u.cos.title]; return t ? `<span class="ptitle" style="--rc:${RAR[t.r][1]}">${esc(t.name)}</span>` : ""; };
 window.cosBanner = u => u?.cos?.banner && ITEMS[u.cos.banner] ? " bn-" + u.cos.banner : "";
 window.lvlChip = u => cloud && u && u.id !== "gone" && !u.demo ? `<span class="lvl" title="${u.xp || 0} XP">Niv. ${levelOf(u.xp).lv}</span>` : "";
+window.lvlOf = u => levelOf(u?.xp || 0).lv;
 
 /* ---- boosts actifs : utilisés par le classement « Pour toi » ---- */
 S.boosts = [];
@@ -72,23 +110,44 @@ const resetIn = p => {
   if (p === "day") end.setHours(24, 0, 0, 0); else { end.setHours(24, 0, 0, 0); end.setDate(end.getDate() + ((8 - end.getDay()) % 7)); }
   return left(end - paris);
 };
-const rewardHTML = q => `<span class="q-xp">+${q.xp} XP</span>${q.item && ITEMS[q.item] ? `<span class="q-item" style="--rc:${RAR[ITEMS[q.item].r][1]}">${itemIcon(q.item)}${esc(ITEMS[q.item].name)}</span>` : ""}`;
-function itemIcon(id) {
+// la récompense telle qu'on la verra vraiment : cadre sur son avatar, bannière, pseudo coloré, titre…
+function rewardTile(id, size = 46) {
   const it = ITEMS[id]; if (!it) return "";
-  if (it.type === "boost") return icon("rocket");
-  if (it.type === "frame") return `<i class="ic-frame fr-${id}"></i>`;
-  if (it.type === "title") return icon("tag");
-  if (it.type === "banner") return `<i class="ic-banner bn-${id}"></i>`;
-  return `<i class="ic-color" style="background:${NAME_COLORS[id]}"></i>`;
+  return `<button class="rtile" style="--rc:${RAR[it.r][1]};--ts:${size}px" data-preview="${id}" aria-label="Voir ${esc(it.name)}">${tileInner(id)}</button>`;
+}
+function tileInner(id) {
+  const it = ITEMS[id], u = me() || { id: "x", name: "?", handle: "toi" };
+  if (it.type === "boost") return `<span class="rt-boost">${icon("rocket")}<small>${BOOST_H[it.r]} h</small></span>`;
+  if (it.type === "frame") return avatar({ ...u, cos: { frame: id } }, 30);
+  if (it.type === "banner") return `<i class="rt-banner bn-${id}"></i>`;
+  if (it.type === "color") return `<b class="rt-name" data-nc="${id}">Aa</b>`;
+  return `<span class="rt-title">${esc(it.name)}</span>`;
 }
 function questHTML(q) {
-  const done = q.progress >= q.goal, pct = Math.round(Math.min(1, q.progress / q.goal) * 100);
+  const done = q.progress >= q.goal, pct = Math.round(Math.min(1, q.progress / q.goal) * 100), it = q.item && ITEMS[q.item];
   return `<div class="quest${q.claimed ? " claimed" : done ? " done" : ""}">
-    <div class="q-main"><div class="q-top"><b>${esc(q.label)}</b><span class="q-diff" title="Difficulté">${[1, 2, 3, 4].map(i => `<i class="${i <= q.diff ? "on" : ""}"></i>`).join("")}</span></div>
-      <div class="q-bar"><i style="width:${pct}%"></i></div>
-      <div class="q-foot"><small>${fmt(Math.min(q.progress, q.goal))} / ${fmt(q.goal)}</small><span class="q-rew">${rewardHTML(q)}</span></div></div>
-    ${q.claimed ? `<span class="q-ok" aria-label="Récupéré">✓</span>` : `<button class="btn ${done ? "primary" : "sec"} sm" data-claim="${q.id}" ${done ? "" : "disabled"}>${done ? "Récupérer" : "En cours"}</button>`}
+    <div class="q-top"><b>${esc(q.label)}</b><span class="q-diff" title="Difficulté">${[1, 2, 3, 4].map(i => `<i class="${i <= q.diff ? "on" : ""}"></i>`).join("")}</span></div>
+    <div class="q-prog"><div class="q-bar"><i style="width:${pct}%"></i></div><small>${fmt(Math.min(q.progress, q.goal))} / ${fmt(q.goal)}</small></div>
+    <div class="q-rewrow">
+      ${it ? rewardTile(q.item) : `<span class="rtile xp"><b>XP</b></span>`}
+      <span class="q-rinfo">${it ? `<b style="color:${RAR[it.r][1]}">${esc(it.name)}</b><small>${TYPE_NAME[it.type]} ${RAR[it.r][0].toLowerCase()}${q.xp ? ` · +${q.xp} XP` : ""}</small>` : `<b>+${q.xp} XP</b><small>Fait monter ton niveau</small>`}</span>
+      ${q.claimed ? `<span class="q-ok" aria-label="Récupéré">✓</span>` : `<button class="btn ${done ? "primary" : "sec"} sm" data-claim="${q.id}" ${done ? "" : "disabled"}>${done ? "Récupérer" : "En cours"}</button>`}
+    </div>
   </div>`;
+}
+// la piste des niveaux : chaque palier donne un objet
+function levelTrack(lv) {
+  const steps = Q.list.filter(q => q.cat === "Niveau").sort((a, b) => a.goal - b.goal); if (!steps.length) return "";
+  const next = steps.find(q => !q.claimed && q.goal > lv);
+  return `<div class="q-sec"><h4>Paliers de niveau<small>${next ? `Prochain : niveau ${next.goal}` : "Tout est débloqué !"}</small></h4>
+    <div class="ltrack" id="ltrack">${steps.map(q => {
+      const ready = !q.claimed && lv >= q.goal, locked = lv < q.goal;
+      return `<div class="lstep${q.claimed ? " got" : ready ? " ready" : ""}${locked ? " locked" : ""}">
+        <span class="lnum">${q.goal}</span>${rewardTile(q.item, 58)}
+        ${ready ? `<button class="btn primary sm" data-claim="${q.id}">Prendre</button>` : `<small>${q.claimed ? "Obtenu" : locked ? `Niveau ${q.goal}` : ""}</small>`}
+      </div>`;
+    }).join("")}</div>
+    <p class="note">L'XP des objectifs fait monter ton niveau. Chaque palier débloque une récompense, et ton niveau s'affiche sur ton profil.</p></div>`;
 }
 function renderQuests() {
   const el = $("#p-quests"), u = me(); if (!el || !u) return;
@@ -101,9 +160,9 @@ function renderQuests() {
   else if (Q.tab === "quests") {
     const sec = (title, sub, list) => list.length ? `<div class="q-sec"><h4>${title}<small>${sub}</small></h4>${list.map(questHTML).join("")}</div>` : "";
     const order = l => l.slice().sort((a, b) => (a.claimed - b.claimed) || ((b.progress >= b.goal) - (a.progress >= a.goal)) || a.sort - b.sort);
-    const day = Q.list.filter(q => q.period === "day"), week = Q.list.filter(q => q.period === "week"), once = Q.list.filter(q => q.period === "once");
+    const day = Q.list.filter(q => q.period === "day"), week = Q.list.filter(q => q.period === "week"), once = Q.list.filter(q => q.period === "once" && q.cat !== "Niveau");
     const cats = [...new Set(once.map(q => q.cat))];
-    body = sec("Du jour", `Nouveaux dans ${resetIn("day")}`, order(day)) + sec("De la semaine", `Nouveaux dans ${resetIn("week")}`, order(week))
+    body = levelTrack(L.lv) + sec("Du jour", `Nouveaux dans ${resetIn("day")}`, order(day)) + sec("De la semaine", `Nouveaux dans ${resetIn("week")}`, order(week))
       + cats.map(c => { const l = once.filter(q => q.cat === c); return sec(`Carrière · ${esc(c)}`, `${l.filter(q => q.claimed).length} / ${l.length}`, order(l)); }).join("");
   } else if (Q.tab === "inv") {
     const mine = S.clips.filter(c => c.uid === S.session), act = mine.map(c => [c, activeBoost(c)]).filter(x => x[1]);
@@ -118,10 +177,10 @@ function renderQuests() {
       const items = Object.entries(ITEMS).filter(([, it]) => it.type === type);
       return `<div class="q-sec"><h4>${title}</h4><div class="cos-grid">${items.map(([id, it]) => {
         const own = (Q.inv[id] || 0) > 0, on = u.cos?.[type] === id, q = Q.list.find(x => x.item === id);
-        return `<button class="cos${own ? "" : " locked"}${on ? " on" : ""}" style="--rc:${RAR[it.r][1]}" ${own ? `data-equip="${type}:${id}"` : ""}>
-          <span class="cos-prev">${cosPreview(id, u)}</span><b>${esc(it.name)}</b><small>${own ? on ? "Équipé" : RAR[it.r][0] : q ? esc(q.label) : "Bientôt"}</small></button>`;
+        return `<button class="cos${own ? "" : " locked"}${on ? " on" : ""}" style="--rc:${RAR[it.r][1]}" ${own ? `data-equip="${type}:${id}"` : `data-preview="${id}"`}>
+          <span class="cos-prev">${cosPreview(id, u)}</span><b>${esc(it.name)}</b><small>${own ? on ? "Équipé" : RAR[it.r][0] : q ? esc(q.cat === "Niveau" ? `Niveau ${q.goal}` : q.label) : "Bientôt"}</small></button>`;
       }).join("")}</div></div>`;
-    }).join("") + `<p class="note">Les cosmétiques se débloquent avec les objectifs de carrière. Touche un objet débloqué pour l'équiper ou le retirer.</p>`;
+    }).join("") + `<p class="note">Les cosmétiques se débloquent avec les objectifs de carrière et les paliers de niveau. Touche un objet débloqué pour l'équiper ou le retirer, ou un objet verrouillé pour le voir sur ton profil.</p>`;
   }
   el.innerHTML = `
     <div class="q-hero${cosBanner(u)}">
@@ -131,13 +190,14 @@ function renderQuests() {
     </div>
     <div class="ptabs q-tabs">${tabs.map(([k, l]) => `<button data-qtab="${k}" class="${Q.tab === k ? "on" : ""}">${l}</button>`).join("")}</div>
     ${body}`;
+  const tr = $("#ltrack"), at = tr?.querySelector(".lstep.ready,.lstep.locked"); if (tr && at) tr.scrollLeft = Math.max(0, at.offsetLeft - tr.offsetLeft - 8);
 }
 function cosPreview(id, u) {
   const it = ITEMS[id];
   if (it.type === "frame") return avatar({ ...u, cos: { frame: id } }, 40);
   if (it.type === "title") return `<span class="ptitle" style="--rc:${RAR[it.r][1]}">${esc(it.name)}</span>`;
   if (it.type === "banner") return `<i class="ic-banner big bn-${id}"></i>`;
-  return `<span class="cname" style="color:${NAME_COLORS[id]}">@${esc(u.handle)}</span>`;
+  return `<span class="cname" data-nc="${id}">@${esc(u.handle)}</span>`;
 }
 
 /* ---- récupérer une récompense : petite animation de butin ---- */
@@ -165,13 +225,33 @@ function showLoot(r) {
   const it = r.item && ITEMS[r.item], rc = it ? RAR[it.r][1] : "#f4f4f5", before = levelOf((me().xp || 0) - (r.xp || 0)).lv, after = levelOf(me().xp).lv;
   $("#lootBody").innerHTML = `<div class="loot-card" style="--rc:${rc}">
       <span class="loot-rar">${it ? RAR[it.r][0] : "Récompense"}</span>
-      <span class="loot-ic">${it ? (it.type === "boost" ? icon("rocket") : cosPreview(r.item, me())) : icon("target")}</span>
+      ${it && it.type !== "boost" ? profPreview(r.item) : `<span class="loot-ic">${it ? icon("rocket") : icon("target")}</span>`}
       <h2>${it ? esc(it.name) : `+${r.xp} XP`}</h2>
       <p class="sub">${it ? (it.desc || "Nouveau cosmétique débloqué : équipe-le dans l'onglet Style.") : "Continue comme ça !"}</p>
-      ${it ? `<span class="q-xp">+${r.xp} XP</span>` : ""}
+      ${it && r.xp ? `<span class="q-xp">+${r.xp} XP</span>` : ""}
       ${after > before ? `<span class="loot-lvl">Niveau ${after} atteint !</span>` : ""}
     </div><button class="btn primary block" data-close="loot">Super</button>`;
   open("loot"); try { navigator.vibrate?.([12, 50, 20]); } catch (e) {}
+}
+
+/* ---- aperçu : à quoi ressemble la récompense sur ton profil ---- */
+function profPreview(id) {
+  const u = me(), it = ITEMS[id], cos = { ...(u.cos || {}), [it.type]: id };
+  const v = { ...u, cos };
+  return `<div class="pv-card${cosBanner(v)}">${avatar(v, 56)}<div class="pv-who"><b${cosName(v)}>${esc(u.name)}</b><small${cosName(v)}>@${esc(u.handle)} ${lvlChip(u)}</small>${cosTitle(v)}</div></div>`;
+}
+function openPreview(id) {
+  const it = ITEMS[id]; if (!it) return;
+  const q = Q.list.find(x => x.item === id), own = (Q.inv[id] || 0) > 0, rc = RAR[it.r][1];
+  const how = own ? (it.type === "boost" ? `Tu en as ${Q.inv[id]}.` : "Tu l'as déjà : équipe-le dans l'onglet Style.")
+    : q ? (q.cat === "Niveau" ? `Se débloque au niveau ${q.goal}.` : `Objectif : ${esc(q.label)}.`) : "";
+  $("#lootBody").innerHTML = `<div class="loot-card" style="--rc:${rc}">
+      <span class="loot-rar">${TYPE_NAME[it.type]} · ${RAR[it.r][0]}</span>
+      ${it.type === "boost" ? `<span class="loot-ic">${icon("rocket")}</span>` : profPreview(id)}
+      <h2>${esc(it.name)}</h2>
+      <p class="sub">${it.desc ? esc(it.desc) + "<br>" : ""}${how}</p>
+    </div><button class="btn primary block" data-close="loot">Fermer</button>`;
+  open("loot");
 }
 
 /* ---- utiliser un boost : choisir un de ses clips ---- */
@@ -214,6 +294,7 @@ document.addEventListener("click", e => {
   let t;
   if ((t = e.target.closest("[data-qtab]"))) { Q.tab = t.dataset.qtab; return renderQuests(); }
   if ((t = e.target.closest("[data-claim]"))) return claim(t.dataset.claim, t);
+  if ((t = e.target.closest("[data-preview]"))) return openPreview(t.dataset.preview);
   if ((t = e.target.closest("[data-useboost]"))) return openBoostPick(t.dataset.useboost);
   if ((t = e.target.closest("[data-btier]"))) { boostTier = t.dataset.btier; $$("#boostBody [data-btier]").forEach(x => x.classList.toggle("on", x === t)); return updBoostGo(); }
   if ((t = e.target.closest("[data-bclip]"))) { boostClip = t.dataset.bclip; $$("#boostBody [data-bclip]").forEach(x => x.classList.toggle("on", x === t)); return updBoostGo(); }

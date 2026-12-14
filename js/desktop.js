@@ -11,7 +11,7 @@ const RAIL_VIEWS = ["hubs", "hub", "chan", "voice", "messages"];
 
 function pcLayout(v = S.view) {
   const app = $("#app"); if (!app) return;
-  app.dataset.view = v;
+  app.dataset.screen = v;
   const pc = PCQ.matches;
   document.documentElement.classList.toggle("is-pc", pc);
   app.classList.toggle("has-aside", pc && (FEEDS.includes(v) || v === "explore"));
@@ -65,16 +65,23 @@ document.addEventListener("keydown", e => {
   document.body.appendChild(zone);
   let depth = 0;
   const hasFile = e => [...(e.dataTransfer?.types || [])].includes("Files");
-  const ok = () => me() && $("#auth").classList.contains("hidden") && !$("#upload").classList.contains("open");
-  addEventListener("dragenter", e => { if (!hasFile(e) || !ok()) return; e.preventDefault(); depth++; zone.classList.add("show"); });
-  addEventListener("dragover", e => { if (hasFile(e) && ok()) e.preventDefault(); });
+  const signed = () => me() && $("#auth").classList.contains("hidden");
+  const upOpen = () => $("#upload").classList.contains("open");
+  const busy = () => $("#editor").classList.contains("open");
+  addEventListener("dragenter", e => { if (!hasFile(e) || !signed() || upOpen() || busy()) return; e.preventDefault(); depth++; zone.classList.add("show"); });
+  // une vidéo lâchée à côté de la zone ne doit jamais ouvrir le fichier à la place de Klutchy
+  addEventListener("dragover", e => { if (hasFile(e) && signed()) e.preventDefault(); });
   addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; zone.classList.remove("show"); } });
   addEventListener("drop", e => {
-    if (!zone.classList.contains("show")) return;
-    e.preventDefault(); depth = 0; zone.classList.remove("show");
+    if (!hasFile(e) || !signed()) return;
+    depth = 0; zone.classList.remove("show");
+    if (e.target.closest?.("#drop")) return; // déjà pris par la zone de Publier
+    e.preventDefault();
+    if (busy()) return;
     const f = [...(e.dataTransfer?.files || [])].find(x => x.type.startsWith("video/"));
     if (!f) return toast("Dépose un fichier vidéo");
-    openUpload(); setFile(f);
+    if (!upOpen()) openUpload();
+    setFile(f);
   });
 })();
 
