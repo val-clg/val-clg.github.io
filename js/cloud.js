@@ -63,6 +63,8 @@ export function createCloud(cfg) {
       const path = ok(await sb.rpc("mod_act", { p_kind: kind, p_target: target, p_action: action }));
       if (path) await sb.storage.from("clips").remove([path]).catch(() => {});
     },
+    pushRegister: sub => { const j = sub.toJSON(); return sb.rpc("push_register", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth }).then(ok); },
+    pushUnregister: endpoint => sb.rpc("push_unregister", { p_endpoint: endpoint }).then(ok),
     modUnban: uid => sb.rpc("mod_unban", { p_uid: uid }).then(ok),
     banned: () => sb.from("profiles").select("id,handle,name").eq("banned", true).then(ok),
     contacts: () => sb.from("contact_messages").select("*").eq("done", false).order("created_at").then(ok),

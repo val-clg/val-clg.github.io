@@ -337,6 +337,7 @@
       <button id="acInstall" class="hidden"><svg><use href="#i-download"/></svg>Installer l'app</button>
       <button id="acSwitch"><svg><use href="#i-swap"/></svg>Changer de compte</button>
       <button id="acMod" class="hidden"><svg><use href="#i-shield"/></svg>Modération<span class="badge" id="acModN"></span></button>
+      <button id="acPush" class="hidden"><svg><use href="#i-bell"/></svg><span id="acPushL">Activer les notifications</span></button>
       <button data-contact><svg><use href="#i-mail"/></svg>Nous contacter</button>
       <button data-blocked><svg><use href="#i-flag"/></svg>Comptes bloqués</button>
       <a class="menu-a" href="cgu.html" target="_blank" rel="noopener"><svg><use href="#i-doc"/></svg>Conditions et confidentialité</a>
@@ -514,6 +515,16 @@
   </div>
 </div>
 
+<div class="scrim locked" id="micask">
+  <div class="sheet sm perm-ask">
+    <span class="perm-ic"><svg><use href="#i-mic"/></svg></span>
+    <h2>Le micro, pour parler en vocal</h2>
+    <p class="sub">Klutchy utilise ton micro seulement quand tu rejoins un salon vocal, pour que les autres joueurs t'entendent. Ta voix passe directement entre vous : elle n'est jamais enregistrée. Tu peux couper ton micro à tout moment.</p>
+    <button class="btn primary block" id="micOk">Continuer</button>
+    <button class="btn ghost block" id="micNo" style="margin-top:6px">Pas maintenant</button>
+  </div>
+</div>
+
 <div class="scrim" id="modq">
   <div class="sheet">
     <h2>Modération</h2>
@@ -608,6 +619,7 @@
 <script src="js/social.js"></script>
 <script src="js/quests.js"></script>
 <script src="js/moderation.js"></script>
+<script src="js/permissions.js"></script>
 <script src="js/rewards.js"></script>
 <script src="js/editor.js"></script>
 <script src="js/desktop.js"></script>
