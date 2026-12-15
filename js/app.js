@@ -1515,6 +1515,28 @@ addEventListener("appinstalled", () => { if (GATED) $("#gateNote").textContent =
   document.addEventListener("touchend", end); document.addEventListener("touchcancel", end);
 })();
 
+/* ---- icônes 3D de la manette : images calculées à l'avance avec Three.js (graphite au repos, chrome liquide sur l'onglet actif).
+   Toucher un onglet le fait tourner en 3D pendant qu'il passe au chrome ; les raccourcis et le + font un tour quand on les touche ---- */
+(function pad3d() {
+  const pad = $("#pad"); if (!pad) return;
+  const K = { "#i-home": "home", "#i-swords": "swords", "#i-chats": "chats", "#i-user": "user", "#i-compass": "compass", "#i-search": "search", "#i-msg": "msg", "#i-bell": "bell", "#i-target": "target", "#i-plus": "plus" };
+  const icons = [];
+  pad.querySelectorAll("svg use").forEach(u => {
+    const k = K[u.getAttribute("href")]; if (!k) return;
+    const i = document.createElement("i"); i.className = "i3"; i.setAttribute("aria-hidden", "true");
+    i.style.backgroundImage = `url(assets/i3d/i3d-${k}.webp?v=1)`; // posée ici : une adresse dans une variable CSS partirait du dossier css/
+    u.closest("svg").after(i); icons.push(`assets/i3d/i3d-${k}.webp?v=1`);
+  });
+  // on n'affiche la 3D qu'une fois toutes les images prêtes (sinon on garde les icônes plates)
+  Promise.all(icons.map(src => new Promise((ok, ko) => { const im = new Image(); im.onload = ok; im.onerror = ko; im.src = src; }))).then(() => pad.classList.add("i3d")).catch(() => {});
+  const play = i => { if (!i || reducedMotion()) return; i.classList.remove("play"); void i.offsetWidth; i.classList.add("play"); };
+  pad.addEventListener("animationend", e => { if (e.target.classList.contains("i3")) e.target.classList.remove("play"); });
+  // un onglet qui devient actif tourne et passe au chrome
+  new MutationObserver(ms => ms.forEach(m => { const b = m.target; if (b.classList.contains("on") && !(m.oldValue || "").split(" ").includes("on")) play(b.querySelector(".i3")); }))
+    .observe(pad, { attributes: true, attributeFilter: ["class"], attributeOldValue: true, subtree: true });
+  pad.addEventListener("pointerdown", e => { const b = e.target.closest(".pad-tray button,.plus"); if (b) play(b.querySelector(".i3")); });
+})();
+
 (function padMenu() {
   const pad = document.getElementById("pad"); if (!pad) return;
   // the drawer stays open until you close it yourself (tap outside, swipe down, pick a shortcut): no timer, so a clip playing behind never closes it

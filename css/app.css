@@ -1391,3 +1391,13 @@ div.empty::before{content:"";width:96px;height:64px;margin-bottom:4px;background
 /* glissement entre onglets : la traînée de lumière suit le doigt puis glisse jusqu au nouvel onglet */
 .topbar button::after,.ptabs button::after{translate:var(--sx,0) 0;transition:transform .25s var(--ease),translate .34s cubic-bezier(.22,1,.36,1)}
 .sw-drag .topbar button::after,.sw-drag .ptabs button::after{transition:none}
+
+/* icônes 3D de la manette : bandes de 20 images (graphite → tour en 3D → chrome), 26 px à l'écran */
+.i3{display:none;width:26px;height:26px;flex:none;background-position:0 0;background-size:520px 26px;background-repeat:no-repeat;pointer-events:none}
+.tabbar.pad.i3d .i3{display:block}
+.tabbar.pad.i3d .pi svg,.tabbar.pad.i3d .pad-tray button svg,.tabbar.pad.i3d .plus svg{display:none}
+.tabbar.pad .pb.on .i3{background-position:-494px 0}
+.tabbar.pad .i3.play{animation:i3play .62s steps(18) forwards}
+@keyframes i3play{from{background-position:-26px 0}to{background-position:-494px 0}}
+.tabbar.pad .pb.on .pi .i3{filter:drop-shadow(0 0 6px rgba(160,185,255,.35))}
+@media (prefers-reduced-motion:reduce){.tabbar.pad .i3.play{animation:none}}

@@ -1,0 +1,100 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<style>body{margin:0;background:#000}canvas#out{display:block;width:800px}</style></head><body>
+<canvas id="out" width="1680" height="840"></canvas>
+<script type="module">
+import * as THREE from "three";
+const P = Object.fromEntries(new URLSearchParams(location.search));
+// icônes de la manette, tracées sur une grille de 24 (mêmes dessins que dans l'appli)
+const ICONS = {
+  home: [["p", "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"]],
+  swords: [["p", "M3.5 3.5 15.5 15.5M14.5 18l3.5-3.5M17 17l3 3M20.5 3.5 8.5 15.5M9.5 18 6 14.5M7 17l-3 3"]],
+  plus: [["p", "M12 5v14M5 12h14"]],
+  chats: [["p", "M3 5h12v9H7l-4 3zM9 17h8l4 3V9h-3"]],
+  user: [["c", 12, 8, 4], ["p", "M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"]],
+  compass: [["c", 12, 12, 9], ["p", "m15.5 8.5-2 5-5 2 2-5z"]],
+  search: [["c", 11, 11, 7], ["p", "m20 20-3.5-3.5"]],
+  msg: [["p", "M21 3 10 14M21 3l-7 18-4-7-7-4z"]],
+  bell: [["p", "M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2 2 0 0 0 4 0"]],
+  target: [["c", 12, 12, 9], ["c", 12, 12, 5], ["c", 12, 12, 1.2]],
+};
+const S = 252, M = 512, LW = +(P.lw || 3);
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.setSize(S, S, false); r.setPixelRatio(1); r.toneMapping = THREE.ACESFilmicToneMapping; r.outputColorSpace = THREE.SRGBColorSpace;
+
+// studio de reflets : le même que pour le K chrome
+const ec = document.createElement("canvas"); ec.width = 2048; ec.height = 1024; const e = ec.getContext("2d");
+const vg = e.createLinearGradient(0, 0, 0, 1024);
+vg.addColorStop(0, "#0a0a0c"); vg.addColorStop(.1, "#ffffff"); vg.addColorStop(.28, "#dfe3f2"); vg.addColorStop(.38, "#1a1b23");
+vg.addColorStop(.44, "#3a3d4c"); vg.addColorStop(.5, "#b9bccb"); vg.addColorStop(.56, "#2a2c36"); vg.addColorStop(.7, "#08080b"); vg.addColorStop(1, "#000");
+e.fillStyle = vg; e.fillRect(0, 0, 2048, 1024);
+const band = (u, w, col, y0 = .05, y1 = .95) => { const x = u * 2048, g = e.createLinearGradient(x - w, 0, x + w, 0); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(.5, col); g.addColorStop(1, "rgba(0,0,0,0)"); e.fillStyle = g; e.fillRect(x - w, y0 * 1024, 2 * w, (y1 - y0) * 1024); };
+band(.12, 70, "#2f63ff"); band(.37, 40, "#ff6a1f"); band(.62, 60, "#3d7bff"); band(.87, 55, "#ff7a2e"); band(.25, 24, "#ffffff", .2, .8); band(.75, 24, "#ffffff", .2, .8);
+const et = new THREE.CanvasTexture(ec); et.mapping = THREE.EquirectangularReflectionMapping; et.colorSpace = THREE.SRGBColorSpace;
+const envMap = new THREE.PMREMGenerator(r).fromEquirectangular(et).texture;
+const scene = new THREE.Scene(); scene.environment = envMap;
+const cam = new THREE.PerspectiveCamera(22, 1, .1, 100); cam.position.set(0, 0, 5.6);
+
+// relief « gonflé » : distance au bord du trait → tube arrondi de métal liquide
+const INF = 1e20;
+const edt1 = (f, n) => { const d = new Float32Array(n), v = new Int32Array(n), z = new Float32Array(n + 1); let k = 0; v[0] = 0; z[0] = -INF; z[1] = INF;
+  for (let q = 1; q < n; q++) { let s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]); while (s <= z[k]) { k--; s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]); } k++; v[k] = q; z[k] = s; z[k + 1] = INF; }
+  k = 0; for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; d[q] = (q - v[k]) * (q - v[k]) + f[v[k]]; } return d; };
+function iconMesh(name) {
+  const mc = document.createElement("canvas"); mc.width = mc.height = M; const x = mc.getContext("2d");
+  x.fillStyle = "#000"; x.fillRect(0, 0, M, M); const sc = M * .8 / 24, off = M * .1; x.setTransform(sc, 0, 0, sc, off, off);
+  x.strokeStyle = "#fff"; x.lineWidth = LW; x.lineCap = "round"; x.lineJoin = "round";
+  for (const s of ICONS[name]) { if (s[0] === "p") x.stroke(new Path2D(s[1])); else { x.beginPath(); x.arc(s[1], s[2], s[3], 0, Math.PI * 2); x.stroke(); } }
+  const md = x.getImageData(0, 0, M, M).data, D = new Float32Array(M * M), f = new Float32Array(M);
+  for (let i = 0; i < M; i++) { for (let j = 0; j < M; j++) f[j] = md[(j * M + i) * 4] > 127 ? INF : 0; const d = edt1(f, M); for (let j = 0; j < M; j++) D[j * M + i] = d[j]; }
+  for (let j = 0; j < M; j++) { for (let i = 0; i < M; i++) f[i] = D[j * M + i]; const d = edt1(f, M); for (let i = 0; i < M; i++) D[j * M + i] = Math.sqrt(d[i]); }
+  const R = LW / 2 * sc;
+  const G = 255, geo = new THREE.PlaneGeometry(2, 2, G, G), pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) { const u = (pos.getX(i) + 1) / 2, v = 1 - (pos.getY(i) + 1) / 2, d = D[Math.min(M - 1, Math.round(v * (M - 1))) * M + Math.min(M - 1, Math.round(u * (M - 1)))];
+    pos.setZ(i, (d <= 0 ? 0 : d < R ? Math.sqrt(d * (2 * R - d)) : R) / M * 2 * 1.1); }
+  geo.computeVertexNormals();
+  return { geo, mask: new THREE.CanvasTexture(mc) };
+}
+const MATS = {
+  graphite: () => new THREE.MeshPhysicalMaterial({ color: 0xb4b6c2, metalness: .9, roughness: .42, clearcoat: .5, clearcoatRoughness: .25, envMapIntensity: .75 }),
+  chrome: () => new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 1, roughness: .06, iridescence: .35, iridescenceIOR: 1.7, iridescenceThicknessRange: [200, 500], clearcoat: 1, clearcoatRoughness: .03 }),
+};
+const cache = {};
+function render(name, style, rx = .32, ry = -.38) {
+  const g = cache[name] ||= iconMesh(name), mat = MATS[style](); mat.alphaMap = g.mask; mat.transparent = true; mat.alphaTest = .5; mat.side = THREE.DoubleSide;
+  const m = new THREE.Mesh(g.geo, mat); m.rotation.set(rx, ry, 0); scene.add(m);
+  r.toneMappingExposure = style === "chrome" ? 1.3 : 1.5; r.render(scene, cam); scene.remove(m); mat.dispose();
+  const c = document.createElement("canvas"); c.width = c.height = S; c.getContext("2d").drawImage(r.domElement, 0, 0); return c;
+}
+
+
+// ---------- bandes d'animation pour l'appli ----------
+// "on" : graphite au repos (image 0) → un tour en 3D, un reflet passe, il finit en chrome (dernière image)
+// "pulse" : un tour en 3D avec un éclat de chrome au milieu, il revient en graphite
+// "ink" : le + du bouton blanc, noir laqué, fait un tour
+const F = 20, FS = 84;
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => 1 - Math.pow(1 - t, 3);
+const g0 = new THREE.Color(0xb4b6c2), g1 = new THREE.Color(0xffffff), ink = new THREE.Color(0x141418);
+function frame(name, kind, i) {
+  const g = cache[name] ||= iconMesh(name), t = i / (F - 1);
+  let c = kind === "on" ? (i === 0 ? 0 : ease(t)) : kind === "pulse" ? Math.sin(Math.PI * t) : 0;
+  const spin = i === 0 ? 0 : ease(t) * Math.PI * 2;
+  const m = new THREE.MeshPhysicalMaterial({ metalness: kind === "ink" ? .55 : lerp(.9, 1, c), roughness: kind === "ink" ? .18 : lerp(.42, .06, c), clearcoat: kind === "ink" ? 1 : lerp(.5, 1, c), clearcoatRoughness: lerp(.25, .03, c), iridescence: .35 * c, iridescenceIOR: 1.7, iridescenceThicknessRange: [200, 500] });
+  m.color.copy(kind === "ink" ? ink : g0.clone().lerp(g1, c)); m.alphaMap = g.mask; m.transparent = true; m.alphaTest = .5; m.side = THREE.DoubleSide;
+  const mesh = new THREE.Mesh(g.geo, m); mesh.rotation.set(.18, -.22 + spin, 0); scene.add(mesh);
+  scene.environmentRotation.set(0, (kind === "ink" ? 0 : 1.2) * Math.sin(Math.PI * t), 0);
+  r.toneMappingExposure = kind === "ink" ? 1.2 : lerp(1.5, 1.3, c);
+  r.render(scene, cam); scene.remove(mesh); m.dispose();
+  return r.domElement;
+}
+const JOBS = [["home", "on"], ["swords", "on"], ["chats", "on"], ["user", "on"], ["compass", "pulse"], ["search", "pulse"], ["msg", "pulse"], ["bell", "pulse"], ["target", "pulse"], ["plus", "ink"]];
+for (const [name, kind] of JOBS) {
+  const strip = document.createElement("canvas"); strip.width = FS * F; strip.height = FS; const x = strip.getContext("2d"); x.imageSmoothingQuality = "high";
+  for (let i = 0; i < F; i++) x.drawImage(frame(name, kind, i), i * FS, 0, FS, FS);
+  const blob = await new Promise(res => strip.toBlob(res, "image/webp", .9));
+  await fetch("/save/i3d-" + name + ".png", { method: "POST", body: blob });
+  const prev = document.getElementById("out"), pc = prev.getContext("2d"); pc.drawImage(strip, 0, JOBS.findIndex(j => j[0] === name) * FS);
+}
+window.done = true;
+</script></body></html>
