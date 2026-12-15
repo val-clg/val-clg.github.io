@@ -1539,3 +1539,18 @@ video.bn-vid.on{opacity:1}
 .perm-x{width:36px;height:36px;display:grid;place-items:center;color:var(--muted);flex:none}
 .perm-x svg{width:16px;height:16px}
 @media (prefers-reduced-motion:reduce){.perm-card{animation:none}}
+
+/* ===== cosmétiques uniques (jamais à gagner, donnés en SQL) : Officiel = @klutchy, CEO = les fondateurs ===== */
+.fr-f_officiel{--fr:url(../assets/rewards/f_officiel.webp?v=1)}.fr-f_ceo{--fr:url(../assets/rewards/f_ceo.webp?v=1)}
+.bn-b_officiel{background-image:url(../assets/rewards/b_officiel.jpg?v=1)}.bn-b_ceo{background-image:url(../assets/rewards/b_ceo.jpg?v=1)}
+/* titres : noir profond, la lumière de l'appli fait le tour (Officiel), platine et éclat de diamant (CEO) */
+.ptitle[data-r=unique]{display:inline-flex;align-items:center;gap:6px;padding-left:8px;color:#fff;border:1.5px solid transparent;background:linear-gradient(#09090b,#09090b) padding-box,conic-gradient(from var(--pta),#ff7a2e,#fff,#4d86ff,#0b0b0d 62%,#ff7a2e) border-box;animation:ptSpin 3.2s linear infinite;letter-spacing:.16em}
+.ptitle[data-r=unique]::before{content:"";width:10px;height:10px;flex:none;background:#fff;clip-path:path("M5 0c.3 2.3 2.7 4.7 5 5-2.3.3-4.7 2.7-5 5-.3-2.3-2.7-4.7-5-5 2.3-.3 4.7-2.7 5-5z");filter:drop-shadow(0 0 3px #fff);animation:ptTw 2.4s ease-in-out infinite}
+.ptitle[data-r=unique]::after{content:"";position:absolute;top:0;bottom:0;left:0;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);transform:translateX(-140%) skewX(-20deg);animation:ptSweep 3s ease-in-out infinite}
+.ptitle[data-t=t_ceo]{font-weight:800;letter-spacing:.24em;background:linear-gradient(#09090b,#09090b) padding-box,conic-gradient(from var(--pta),#6b707b,#fff,#9aa0ab,#f4f6fa,#6b707b) border-box;text-shadow:0 0 8px rgba(255,255,255,.35)}
+.ptitle[data-t=t_ceo]::before{background:linear-gradient(135deg,#fff,#cfe6ff 45%,#fff 55%,#d9d2ff);animation-duration:1.6s}
+/* pseudos : la traînée de lumière orange-blanc-bleu (Officiel), diamant blanc qui étincelle (CEO) */
+[data-nc=n_officiel]{background-image:linear-gradient(90deg,#ff7a2e,#ffd2a8,#fff,#bcd3ff,#4d86ff,#bcd3ff,#fff,#ffd2a8,#ff7a2e);animation:ncFlow 4s ease-in-out infinite;filter:drop-shadow(0 0 6px rgba(255,255,255,.18))}
+[data-nc=n_ceo]{background-image:linear-gradient(100deg,#c9ced8 0,#fff 20%,#aab0bc 34%,#fff 44%,#e8f3ff 48%,#fff 52%,#9aa0ab 64%,#f4f6fa 82%,#c9ced8 100%);animation-duration:2.2s;filter:drop-shadow(0 0 7px rgba(220,235,255,.4))}
+.ic-banner.bn-b_officiel,.ic-banner.bn-b_ceo{--rc:#f4f4f5}
+@media (prefers-reduced-motion:reduce){.ptitle[data-r=unique],.ptitle[data-r=unique]::before,.ptitle[data-r=unique]::after,[data-nc=n_officiel],[data-nc=n_ceo]{animation:none}}

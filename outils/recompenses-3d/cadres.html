@@ -248,6 +248,53 @@ add("f_couronne", "Couronne", .5, 1.6, s => {
   return t => { cr.rotation.set(.32, t * TAU / 5, -.08 + .05 * Math.sin(t * TAU)); cr.position.y = .93 + .02 * Math.sin(t * TAU); };
 });
 
+/* ---------- cadres uniques (jamais à gagner : donnés en SQL) ---------- */
+// OFFICIEL (@klutchy) — l'anneau de lumière du logo : chrome poli, la traînée orange-blanc-bleu qui fait le tour, l'étincelle à 4 branches
+add("f_officiel", "Officiel", .6, 1.35, s => {
+  const R = .95;
+  s.add(new THREE.Mesh(new THREE.TorusGeometry(R, .036, 40, 320), physical({ color: 0xffffff, metalness: 1, roughness: .04, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: 1.3 })));
+  const trail = glowPlane(`void main(){ float r=length(vP), a=atan(vP.y,vP.x);
+    float m=mod(uT*TAU-a,TAU), dd=min(m,TAU-m), u=m/2.4; // 0 = tête de la traînée, 1 = sa queue
+    float on=step(u,1.)*pow(max(1.-u,0.),1.4)*smoothstep(0.,.35,m), line=exp(-pow((r-${R})/.03,2.)), halo=exp(-pow((r-${R})/.13,2.))*.45;
+    vec3 c=mix(mix(vec3(1.,.47,.16),vec3(1.),smoothstep(0.,.35,u)),vec3(.3,.55,1.),smoothstep(.35,.9,u));
+    float head=exp(-dd*dd*60.)*exp(-pow((r-${R})/.06,2.))*1.4;
+    gl_FragColor=vec4(mix(c,vec3(1.),clamp(head,0.,1.)),clamp((line+halo)*on*1.3+head,0.,1.)); }`);
+  trail.position.z = .05; s.add(trail);
+  const P0 = [R * .7071, R * .7071];
+  const spark = glowPlane(`void main(){ vec2 d=vP-vec2(${P0[0].toFixed(3)},${P0[1].toFixed(3)}); float a=mod(uT*TAU-.7854,TAU);
+    float pass=exp(-pow(min(a,TAU-a)/.5,2.)); float pu=.55+.25*sin(uT*TAU*2.)+.9*pass;
+    float g=(${star("d.x", "d.y", 1.25)}*1.1+exp(-dot(d,d)/.0012)*1.4)*pu; gl_FragColor=vec4(1.,.97,.93,clamp(g,0.,1.)); }`);
+  spark.position.z = .12; s.add(spark);
+  return t => { trail.material.uniforms.uT.value = t; spark.material.uniforms.uT.value = t; };
+});
+
+// CEO (@val, @dugg) — une lunette de laque noire sertie de diamants, rails de platine, un gros diamant qui tourne au sommet
+function brilliant(rad) { // taille brillant : couronne + pavillon, 8 facettes
+  const pts = [[0, -rad * .86], [rad, 0], [rad * .98, rad * .05], [rad * .56, rad * .32], [0, rad * .32]].map(([x, y]) => new THREE.Vector2(x, y));
+  const g = new THREE.LatheGeometry(pts, 8).toNonIndexed(); g.computeVertexNormals(); return g;
+}
+add("f_ceo", "CEO", .5, 1.45, s => {
+  const R = .95, set = new THREE.Group(); s.add(set);
+  set.add(new THREE.Mesh(new THREE.TorusGeometry(R, .062, 40, 300), physical({ color: 0x0b0b0e, metalness: .5, roughness: .12, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.1 })));
+  const plat = physical({ color: 0xf2f4f8, metalness: 1, roughness: .08, clearcoat: .8 });
+  for (const rr of [R - .075, R + .075]) set.add(new THREE.Mesh(new THREE.TorusGeometry(rr, .011, 16, 300), plat));
+  const dia = physical({ color: 0xffffff, metalness: .15, roughness: 0, transmission: .35, thickness: .4, ior: 2.42, dispersion: 6, iridescence: .5, iridescenceIOR: 2, clearcoat: 1, envMapIntensity: 4.5, flatShading: true });
+  const N = 20, small = brilliant(.046), glints = [];
+  for (let i = 0; i < N; i++) {
+    const a = i / N * TAU; if (Math.abs(a - Math.PI / 2) < .3) continue; // la place du gros diamant
+    const d = new THREE.Mesh(small, dia); d.position.set(R * Math.cos(a), R * Math.sin(a), .072); d.rotation.x = Math.PI / 2; set.add(d); glints.push(a);
+  }
+  const big = new THREE.Group(); big.position.set(0, R + .05, .2); big.rotation.x = .62; s.add(big);
+  big.add(new THREE.Mesh(brilliant(.17), dia));
+  const prong = new THREE.Mesh(new THREE.TorusGeometry(.17, .014, 12, 64), plat); prong.rotation.x = Math.PI / 2; prong.position.y = .005; big.add(prong);
+  // éclats : des étincelles passent d'un diamant à l'autre, et le gros scintille
+  const tw = glints.filter((_, i) => i % 3 === 0).map((a, k) => `max(0.,pow(sin(uT*TAU*2.+${(k * 1.7).toFixed(2)}),12.))*${star(`(q.x-(${(R * Math.cos(a)).toFixed(3)}))`, `(q.y-(${(R * Math.sin(a)).toFixed(3)}))`, .55)}`).join("+");
+  const sp = glowPlane(`void main(){ float c=cos(uT*TAU/24.), s=sin(uT*TAU/24.); vec2 q=mat2(c,-s,s,c)*vP; vec2 d=vP-vec2(.05,${(R + .1).toFixed(3)});
+    float g=(${tw})*.9 + (${star("d.x", "d.y", 1.1)})*(.45+.55*pow(.5+.5*sin(uT*TAU*3.),4.)); gl_FragColor=vec4(1.,1.,1.,clamp(g,0.,1.)); }`);
+  sp.position.z = .3; s.add(sp);
+  return t => { set.rotation.z = t * TAU / 24; big.rotation.y = t * TAU / 8; sp.material.uniforms.uT.value = t; };
+});
+
 /* ---------- scènes ---------- */
 for (const it of ITEMS) {
   const s = new THREE.Scene(); s.environment = ENV; const occ = new THREE.Mesh(occGeo, occMat); occ.renderOrder = -1; s.add(occ);
@@ -271,17 +318,18 @@ if (P.export) {
 } else {
   const grid = document.getElementById("grid"), T = 220;
   ITEMS.forEach(it => { const d = document.createElement("div"); d.className = "t"; d.textContent = it.label; grid.appendChild(d); });
-  r.setPixelRatio(2); r.setSize(4 * T, 3 * 250); r.domElement.id = "v"; grid.appendChild(r.domElement); r.setScissorTest(true);
+  const ROWS = Math.ceil(ITEMS.length / 4), HT = ROWS * 250;
+  r.setPixelRatio(2); r.setSize(4 * T, HT); r.domElement.id = "v"; grid.appendChild(r.domElement); r.setScissorTest(true);
   ITEMS.forEach(it => it.pts && (it.pts.material.uniforms.uS.value = 2));
   const D = 3.2, freeze = P.t != null ? +P.t : null;
   const loop = now => {
     const t = freeze ?? (now / 1000 / D) % 1;
-    r.setClearColor(0, 0); r.setScissor(0, 0, 4 * T, 750); r.clear();
-    ITEMS.forEach((it, i) => { const x = (i % 4) * T, y = 750 - (Math.floor(i / 4) + 1) * 250 + 30; r.setViewport(x, y, T, T); r.setScissor(x, y, T, T); draw(it, t); });
+    r.setClearColor(0, 0); r.setScissor(0, 0, 4 * T, HT); r.clear();
+    ITEMS.forEach((it, i) => { const x = (i % 4) * T, y = HT - (Math.floor(i / 4) + 1) * 250 + 30; r.setViewport(x, y, T, T); r.setScissor(x, y, T, T); draw(it, t); });
     if (freeze == null) requestAnimationFrame(loop); else window.done = true;
   };
   window.sheet = async (name = "sheet") => {
-    const c = document.createElement("canvas"), k = 2; c.width = 4 * T * k; c.height = 750 * k; const x = c.getContext("2d");
+    const c = document.createElement("canvas"), k = 2; c.width = 4 * T * k; c.height = HT * k; const x = c.getContext("2d");
     x.fillStyle = "#0b0b0d"; x.fillRect(0, 0, c.width, c.height);
     ITEMS.forEach((it, i) => { const cx = ((i % 4) * T + 110) * k, cy = (Math.floor(i / 4) * 250 + 110) * k; x.fillStyle = "#262a33"; x.beginPath(); x.arc(cx, cy, 66 * k, 0, TAU); x.fill(); });
     x.drawImage(r.domElement, 0, 0);
