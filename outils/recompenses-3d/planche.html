@@ -1,0 +1,35 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Planche vidéo</title></head><body style="margin:0;background:#0b0b0d">
+<script type="module">
+// Fabrique les images d'une vidéo de présentation à partir des bandes de out/strips (?kind=cadres ou bannieres)
+const P = Object.fromEntries(new URLSearchParams(location.search)), TAU = Math.PI * 2;
+const RC = { r: ["#5ab0ff", "RARE"], e: ["#a970ff", "ÉPIQUE"], l: ["#ff8a2a", "LÉGENDAIRE"] };
+const CADRES = [["f_neon", "Néon", "r", "Verre et gaz"], ["f_pixel", "Pixel", "r", "Cubes laqués"], ["f_point", "Pointillé", "r", "Perles"], ["f_givre", "Givre", "r", "Glace taillée"],
+  ["f_prism", "Prisme", "e", "Verre irisé"], ["f_circuit", "Circuit", "e", "Carte électronique"], ["f_orbit", "Orbite", "e", "Chrome"], ["f_onde", "Onde", "e", "Métal liquide"],
+  ["f_legend", "Légende", "l", "Chrome liquide"], ["f_eclipse", "Éclipse", "l", "Lumière"], ["f_braise", "Braise", "l", "Roche et lave"], ["f_couronne", "Couronne", "l", "Or et pierres"]];
+const BANS = [["b_grid", "Grille", "r"], ["b_points", "Points", "r"], ["b_diag", "Lames", "r"], ["b_lignes", "Câbles", "r"], ["b_scan", "Cristaux", "e"], ["b_carbon", "Carbone", "e"],
+  ["b_circuit", "Circuit", "e"], ["b_damier", "Damier", "e"], ["b_topo", "Topo", "l"], ["b_soleil", "Couchant", "l"], ["b_glitch", "Glitch", "l"], ["b_etoiles", "Constellation", "l"]];
+const kind = P.kind || "cadres", isC = kind === "cadres", list = isC ? CADRES : BANS;
+const F = isC ? 36 : 24, FW = isC ? 200 : 460, FH = 200, cols = isC ? 4 : 3, TW = isC ? 300 : 500, TH = isC ? 330 : 290, PAD = 60, HEAD = 120;
+const imgs = await Promise.all(list.map(([id]) => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.src = `out/strips/${id}.webp`; })));
+const c = document.createElement("canvas"); c.width = cols * TW + 2 * PAD; c.height = HEAD + Math.ceil(list.length / cols) * TH + PAD; document.body.appendChild(c); c.style.width = "100%";
+const x = c.getContext("2d");
+function draw(n) {
+  x.fillStyle = "#0b0b0d"; x.fillRect(0, 0, c.width, c.height);
+  x.fillStyle = "#8b8b93"; x.font = "500 18px Menlo, monospace"; x.fillText(isC ? "KLUTCHY · CADRES D'AVATAR · RENDU 3D" : "KLUTCHY · BANNIÈRES DE PROFIL · RENDU 3D", PAD, 70);
+  list.forEach(([id, name, r, mat], i) => {
+    const tx = PAD + (i % cols) * TW, ty = HEAD + Math.floor(i / cols) * TH, cx = tx + (TW - 20) / 2;
+    x.fillStyle = "#121216"; x.beginPath(); x.roundRect(tx, ty, TW - 20, TH - 20, 22); x.fill();
+    const fx = cx - FW / 2, fy = ty + 18;
+    if (isC) { x.fillStyle = "#262a33"; x.beginPath(); x.arc(cx, fy + 100, 60, 0, TAU); x.fill(); x.fillStyle = "#f4f4f5"; x.font = "600 40px -apple-system, Helvetica, sans-serif"; x.textAlign = "center"; x.fillText("V", cx, fy + 114); x.textAlign = "left"; }
+    else { x.save(); x.beginPath(); x.roundRect(fx, fy, FW, FH, 16); x.clip(); }
+    x.drawImage(imgs[i], (n % F) * FW, 0, FW, FH, fx, fy, FW, FH);
+    if (!isC) { x.fillStyle = "#262a33"; x.strokeStyle = "#0d0e12"; x.lineWidth = 5; x.beginPath(); x.arc(fx + 40, fy + FH - 38, 24, 0, TAU); x.stroke(); x.fill(); x.restore(); }
+    x.textAlign = "center"; x.fillStyle = "#f4f4f5"; x.font = "600 22px -apple-system, Helvetica, sans-serif"; x.fillText(name, cx, fy + FH + 40);
+    x.fillStyle = RC[r][0]; x.font = "500 13px Menlo, monospace"; x.fillText(RC[r][1] + (mat ? " · " + mat.toUpperCase() : ""), cx, fy + FH + 66); x.textAlign = "left";
+  });
+}
+if (P.export) {
+  for (let n = 0; n < F; n++) { draw(n); const b = await new Promise(res => c.toBlob(res, "image/png")); await fetch(`/save/vid-${kind}/${String(n).padStart(3, "0")}.png`, { method: "POST", body: b }); }
+  window.done = true;
+} else { let n = 0; setInterval(() => draw(n++), isC ? 89 : 167); }
+</script></body></html>

@@ -1,0 +1,185 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Bannières 3D</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<style>body{margin:0;background:#0b0b0d;color:#8b8b93;font:500 11px ui-monospace,monospace}canvas{display:block}</style></head><body>
+<script type="module">
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+const TAU = Math.PI * 2, P = Object.fromEntries(new URLSearchParams(location.search));
+const W = 460, Hh = 200; // format des bannières (≈ 2,3 : 1)
+
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.toneMapping = THREE.ACESFilmicToneMapping; r.outputColorSpace = THREE.SRGBColorSpace;
+// même studio de reflets que les cadres (bandes blanches, orange, bleues)
+const ec = document.createElement("canvas"); ec.width = 2048; ec.height = 1024; const e = ec.getContext("2d");
+const vg = e.createLinearGradient(0, 0, 0, 1024);
+vg.addColorStop(0, "#0a0a0c"); vg.addColorStop(.1, "#ffffff"); vg.addColorStop(.28, "#dfe3f2"); vg.addColorStop(.38, "#1a1b23"); vg.addColorStop(.44, "#3a3d4c"); vg.addColorStop(.5, "#b9bccb"); vg.addColorStop(.56, "#2a2c36"); vg.addColorStop(.7, "#08080b"); vg.addColorStop(1, "#000");
+e.fillStyle = vg; e.fillRect(0, 0, 2048, 1024);
+const band = (u, w, col, y0 = .05, y1 = .95) => { const x = u * 2048, g = e.createLinearGradient(x - w, 0, x + w, 0); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(.5, col); g.addColorStop(1, "rgba(0,0,0,0)"); e.fillStyle = g; e.fillRect(x - w, y0 * 1024, 2 * w, (y1 - y0) * 1024); };
+band(.12, 70, "#2f63ff"); band(.37, 40, "#ff6a1f"); band(.62, 60, "#3d7bff"); band(.87, 55, "#ff7a2e"); band(.25, 24, "#ffffff", .2, .8); band(.75, 24, "#ffffff", .2, .8);
+const et = new THREE.CanvasTexture(ec); et.mapping = THREE.EquirectangularReflectionMapping; et.colorSpace = THREE.SRGBColorSpace;
+const ENV = new THREE.PMREMGenerator(r).fromEquirectangular(et).texture;
+const BG = 0x0d0e12, hash = (i, s = 1) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
+const phys = o => new THREE.MeshPhysicalMaterial(o);
+const shader = (frag, uniforms = {}, vert) => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, ...uniforms }, transparent: true, depthWrite: false,
+  vertexShader: vert || `varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform float uT; varying vec2 vU; const float TAU=6.2831853;\n` + frag });
+
+const ITEMS = [];
+const add = (id, label, exposure, build) => ITEMS.push({ id, label, exposure, build });
+
+/* ---------- RARES (bleu) ---------- */
+// GRILLE — un sol de lumière qui défile vers un horizon bleu
+add("b_grid", "Grille", 1.2, (s, cam) => {
+  s.fog = new THREE.Fog(BG, 2, 16); cam.position.set(0, .55, 3); cam.lookAt(0, .35, -6);
+  const C = 256, c = document.createElement("canvas"); c.width = c.height = C; const x = c.getContext("2d");
+  x.fillStyle = "#000"; x.fillRect(0, 0, C, C); x.strokeStyle = "#7cc0ff"; x.lineWidth = 3; x.strokeRect(0, 0, C, C);
+  const tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(24, 24); tx.anisotropy = 8; tx.colorSpace = THREE.SRGBColorSpace;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshBasicMaterial({ map: tx, fog: true })); floor.rotation.x = -Math.PI / 2; floor.position.z = -8; s.add(floor);
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(40, 8), shader(`void main(){ float y=vU.y; float h=exp(-abs(y-.5)*40.)*.9+exp(-abs(y-.5)*6.)*.35; gl_FragColor=vec4(mix(vec3(.22,.5,1.),vec3(.9,.96,1.),exp(-abs(y-.5)*60.)),h*step(.5,y)+h*.25); }`));
+  sky.position.set(0, 0, -14); s.add(sky);
+  return t => { tx.offset.y = t * 2; };
+});
+// MATRICE — un champ de billes chromées, une onde le traverse
+add("b_points", "Points", 1.35, (s, cam) => {
+  cam.position.set(0, 2.2, 3.4); cam.lookAt(0, 0, -.6); s.fog = new THREE.Fog(BG, 3, 9);
+  const NX = 46, NZ = 18, im = new THREE.InstancedMesh(new THREE.SphereGeometry(.07, 20, 10), phys({ color: 0xbfe0ff, metalness: 1, roughness: .12, clearcoat: 1 }), NX * NZ), m = new THREE.Matrix4();
+  s.add(im);
+  return t => { let k = 0; for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) { const x = (i - NX / 2) * .22, z = -j * .22 + 1, d = Math.hypot(x + 1.5, z + .5), y = .18 * Math.sin(d * 3 - t * TAU) * Math.exp(-d * .18); m.makeTranslation(x, y, z); im.setMatrixAt(k++, m); } im.instanceMatrix.needsUpdate = true; };
+});
+// LAMES — des lamelles de métal qui pivotent en vague, la lumière glisse dessus
+add("b_diag", "Lames", 1.3, (s, cam) => {
+  cam.position.set(0, 0, 4.4); cam.lookAt(0, 0, 0);
+  const N = 44, slats = [], mat = phys({ color: 0xa9c8f0, metalness: 1, roughness: .2, clearcoat: .7 });
+  for (let i = 0; i < N; i++) { const b = new THREE.Mesh(new RoundedBoxGeometry(.135, 3.4, .03, 2, .01), mat); b.position.x = (i - N / 2 + .5) * .155; s.add(b); slats.push(b); }
+  return t => slats.forEach((b, i) => { b.rotation.y = .75 * Math.sin(i * .28 - t * TAU) + .15; });
+});
+// CÂBLES — des câbles laqués qui ondulent lentement
+add("b_lignes", "Câbles", 1.25, (s, cam) => {
+  cam.position.set(0, 0, 4); cam.lookAt(0, 0, 0);
+  const N = 7, cols = [0x1a2433, 0x2b5f9e, 0x141820, 0x5ab0ff, 0x1d2a3d, 0xdfefff, 0x23344c], meshes = [];
+  for (let i = 0; i < N; i++) { const m = new THREE.Mesh(new THREE.BufferGeometry(), phys({ color: cols[i], metalness: .2, roughness: .25, clearcoat: 1, clearcoatRoughness: .05 })); s.add(m); meshes.push(m); }
+  return t => meshes.forEach((m, i) => {
+    const pts = []; for (let k = 0; k <= 30; k++) { const x = -5.2 + k * .35; pts.push(new THREE.Vector3(x, (i - 3) * .17 + .22 * Math.sin(x * .9 + t * TAU + i * .6), .25 * Math.cos(x * .7 - t * TAU + i))); }
+    m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, .075, 18, false);
+  });
+});
+
+/* ---------- ÉPIQUES (violet) ---------- */
+// CRISTAUX — des prismes de verre qui flottent et décomposent une lumière violette
+add("b_scan", "Cristaux", 1.3, (s, cam) => {
+  cam.position.set(0, 0, 5); cam.lookAt(0, 0, 0);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), shader(`void main(){ vec2 p=vU-.5; float g=exp(-pow(p.y*8.+sin(p.x*9.+uT*TAU)*.6,2.))*.55; gl_FragColor=vec4(mix(vec3(.45,.25,1.),vec3(.95,.85,1.),g*.6)*g+vec3(.02,.015,.03),1.); }`)); back.material.transparent = false; back.material.depthWrite = true; back.position.z = -2.5; s.add(back);
+  const glass = phys({ color: 0xffffff, roughness: 0, transmission: 1, thickness: .5, ior: 1.5, dispersion: 5, iridescence: .5, envMapIntensity: 1.6, specularIntensity: 1 }), cr = [];
+  for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(.32 + hash(i, 2) * .25, 0), glass); m.scale.y = 1.6; m.position.set(-4 + i * 1 + hash(i, 3) * .3, (hash(i, 4) - .5) * 1.2, (hash(i, 5) - .5) * 1.5); s.add(m); cr.push([m, hash(i, 6) * TAU]); }
+  return t => { back.material.uniforms.uT.value = t; cr.forEach(([m, p], i) => { m.rotation.set(.3, t * TAU + p, .2); m.position.y += 0; m.position.y = (hash(i, 4) - .5) * 1.2 + .08 * Math.sin(t * TAU + p); }); };
+});
+// CARBONE — de la fibre tressée sous vernis, un reflet violet la balaie
+add("b_carbon", "Carbone", 1.4, (s, cam) => {
+  cam.position.set(0, -.6, 3.2); cam.lookAt(0, 0, 0);
+  const C = 512, c = document.createElement("canvas"); c.width = c.height = C; const x = c.getContext("2d"), n = 16, q = C / n;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { // sergé 2/2 : chaque mèche bombée dans son sens
+    const hz = ((i + j) >> 1) % 2 === 0, g = hz ? x.createLinearGradient(0, j * q, 0, j * q + q) : x.createLinearGradient(i * q, 0, i * q + q, 0);
+    if (hz) { g.addColorStop(0, "rgb(128,30,215)"); g.addColorStop(.5, "rgb(128,128,255)"); g.addColorStop(1, "rgb(128,226,215)"); }
+    else { g.addColorStop(0, "rgb(30,128,215)"); g.addColorStop(.5, "rgb(128,128,255)"); g.addColorStop(1, "rgb(226,128,215)"); }
+    x.fillStyle = g; x.fillRect(i * q, j * q, q, q); }
+  const nm = new THREE.CanvasTexture(c); nm.wrapS = nm.wrapT = THREE.RepeatWrapping; nm.repeat.set(6, 3);
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), phys({ color: 0x18171c, metalness: .5, roughness: .38, normalMap: nm, normalScale: new THREE.Vector2(.9, .9), clearcoat: 1, clearcoatRoughness: .04, sheen: .4, sheenColor: 0xa970ff })); s.add(plane);
+  return t => { s.environmentRotation.set(.4, t * TAU, 0); };
+});
+// CIRCUIT — une carte électronique en relief, des impulsions la parcourent
+add("b_circuit", "Circuit", 1.7, (s, cam) => {
+  cam.position.set(0, -1.1, 3.6); cam.lookAt(0, 0, 0);
+  const C = 1024, base = document.createElement("canvas"), em = document.createElement("canvas"); base.width = em.width = C; base.height = em.height = C / 2;
+  const bx = base.getContext("2d"); bx.fillStyle = "#1a1524"; bx.fillRect(0, 0, C, C / 2);
+  const paths = []; for (let i = 0; i < 26; i++) { let x0 = hash(i, 1) * C, y0 = hash(i, 2) * C / 2; const pts = [[x0, y0]]; for (let k = 0; k < 4; k++) { const dir = (i + k) % 2; x0 += dir ? (hash(i * 7 + k, 3) - .3) * 260 : 0; y0 += dir ? 0 : (hash(i * 7 + k, 4) - .5) * 180; pts.push([x0, y0]); } paths.push(pts); }
+  bx.strokeStyle = "#4a3670"; bx.lineWidth = 6; bx.lineCap = bx.lineJoin = "round"; paths.forEach(p => { bx.beginPath(); p.forEach(([a, b], k) => k ? bx.lineTo(a, b) : bx.moveTo(a, b)); bx.stroke(); });
+  bx.fillStyle = "#c9a046"; paths.forEach(p => [p[0], p.at(-1)].forEach(([a, b]) => { bx.beginPath(); bx.arc(a, b, 8, 0, TAU); bx.fill(); }));
+  const map = new THREE.CanvasTexture(base), emap = new THREE.CanvasTexture(em); map.colorSpace = emap.colorSpace = THREE.SRGBColorSpace;
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), phys({ map, emissiveMap: emap, emissive: 0xffffff, emissiveIntensity: 1.8, roughness: .5, metalness: .3, clearcoat: .5 })); s.add(board);
+  for (let i = 0; i < 9; i++) { const chip = new THREE.Mesh(new RoundedBoxGeometry(.3 + hash(i, 8) * .4, .25 + hash(i, 9) * .3, .08, 2, .02), phys({ color: 0x0b0a0e, roughness: .35, clearcoat: .8 })); chip.position.set((hash(i, 10) - .5) * 7, (hash(i, 11) - .5) * 3, .05); s.add(chip); }
+  const ex = em.getContext("2d"), len = p => p.slice(1).reduce((a, q, k) => a + Math.hypot(q[0] - p[k][0], q[1] - p[k][1]), 0);
+  const at = (p, d) => { for (let k = 1; k < p.length; k++) { const l = Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]); if (d <= l) { const u = d / l; return [p[k - 1][0] + (p[k][0] - p[k - 1][0]) * u, p[k - 1][1] + (p[k][1] - p[k - 1][1]) * u]; } d -= l; } return p.at(-1); };
+  return t => { ex.fillStyle = "#000"; ex.fillRect(0, 0, C, C / 2); paths.forEach((p, i) => { const L = len(p), u = ((t * (1 + i % 2) + hash(i, 5)) % 1) * L; ex.lineCap = "round"; for (let k = 0; k < 8; k++) { const [a, b] = at(p, Math.max(0, u - k * 6)); ex.fillStyle = k ? `rgba(169,112,255,${.6 - k * .07})` : "#f4ecff"; ex.beginPath(); ex.arc(a, b, k ? 5 : 7, 0, TAU); ex.fill(); } }); emap.needsUpdate = true; };
+});
+// DAMIER — des dalles qui se retournent en vague : noir laqué d'un côté, violet métal de l'autre
+add("b_damier", "Damier", 1.35, (s, cam) => {
+  cam.position.set(0, -1.4, 4); cam.lookAt(0, 0, 0);
+  const NX = 18, NY = 8, sz = .42, geo = new RoundedBoxGeometry(sz * .94, sz * .94, .06, 2, .015);
+  const A = phys({ color: 0x0d0c10, roughness: .15, clearcoat: 1 }), B = phys({ color: 0xa970ff, metalness: 1, roughness: .25 }), tiles = [];
+  for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) { const g = new THREE.Group(), a = new THREE.Mesh(geo, A), b = new THREE.Mesh(geo, B); a.position.z = .031; b.position.z = -.031; b.scale.set(.98, .98, 1); g.add(a, b); g.position.set((i - NX / 2 + .5) * sz, (j - NY / 2 + .5) * sz, 0); s.add(g); tiles.push([g, i, j]); }
+  return t => tiles.forEach(([g, i, j]) => { const ph = (t * 2 - (i + j * .5) / 22) % 1, u = Math.min(1, Math.max(0, (((ph % 1) + 1) % 1) * 4 - 1)); g.rotation.x = Math.PI * (u * u * (3 - 2 * u)) * (((i + j) % 2) ? 1 : -1); });
+});
+
+/* ---------- LÉGENDAIRES (orange) ---------- */
+// TOPO — survol d'un relief, les courbes de niveau brillent
+add("b_topo", "Topo", 1.2, (s, cam) => {
+  cam.position.set(0, 1.6, 3); cam.lookAt(0, 0, -2); s.fog = new THREE.Fog(BG, 3, 12);
+  const g = new THREE.PlaneGeometry(14, 14, 220, 220); g.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, fogC: { value: new THREE.Color(BG) } },
+    vertexShader: `uniform float uT; varying float vH; varying float vD; float h(vec2 p){ return .55*sin(p.x*.8)*cos(p.y*.7)+.3*sin(p.x*1.7+1.3)*sin(p.y*1.3)+.15*cos(p.x*3.1-p.y*2.3); }
+      void main(){ vec3 p=position; vec2 q=p.xz+vec2(0.,-uT*6.2831853/.7); p.y=h(q); vH=p.y; vec4 mv=modelViewMatrix*vec4(p,1.); vD=-mv.z; gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `varying float vH; varying float vD; uniform vec3 fogC; void main(){ float k=vH*9.; float l=abs(fract(k)-.5)/fwidth(k); float line=1.-min(l,1.); vec3 c=mix(vec3(.55,.18,.03),vec3(1.,.8,.5),smoothstep(-.2,.7,vH)); vec3 col=c*line*1.4+vec3(.06,.03,.02); float f=smoothstep(3.,11.,vD); gl_FragColor=vec4(mix(col,fogC,f),1.); }` }));
+  s.add(m); return t => { m.material.uniforms.uT.value = t; };
+});
+// COUCHANT — un soleil rétro derrière des montagnes, chaque crête prend la lumière
+add("b_soleil", "Couchant", 1.1, (s, cam) => {
+  cam.position.set(0, 0, 5); cam.lookAt(0, 0, 0);
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(16, 8), shader(`void main(){ vec2 p=vU-vec2(.5,.47); p.x*=2.; float r=length(p*vec2(1.,.5)); float sun=smoothstep(.2,.195,length(p*vec2(1.,2.)/2.)); float stripes=step(.3,fract((vU.y-.47)*50.+uT)); float y=(vU.y-.47)*7.;
+    vec3 sc=mix(vec3(1.,.3,.1),vec3(1.,.95,.75),clamp(y*.9+.5,0.,1.)); vec3 c=vec3(.05,.035,.05)+vec3(1.,.4,.15)*exp(-r*4.)*.7; c=mix(c,sc,sun*(y>.25?1.:stripes)); gl_FragColor=vec4(c,1.); }`));
+  sky.position.z = -3; s.add(sky);
+  const layers = [[-1.6, .55, 0x2a160f, 1.6], [-1.1, .42, 0x1a0e0b, 1.1], [-.7, .3, 0x0f0909, .7]];
+  const ridges = layers.map(([z, amp, col, sp], k) => { const g = new THREE.PlaneGeometry(14, 3, 280, 1), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i); if (p.getY(i) > 0) p.setY(i, -.35 - k * .25 + amp * (Math.abs(Math.sin(x * (1.1 + k * .4) + k)) * .7 + .3 * Math.sin(x * 3.3 + k * 2))); else p.setY(i, -4); }
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col })); m.position.z = z; s.add(m);
+    const rim = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xff9a4a, transparent: true, opacity: .55 - k * .15 })); return [m, sp]; });
+  return t => { sky.material.uniforms.uT.value = t; ridges.forEach(([m, sp], k) => { m.position.x = Math.sin(t * TAU) * .08 * (k + 1); }); };
+});
+// GLITCH — un mur de cubes chromés dont les rangées décrochent par à-coups
+add("b_glitch", "Glitch", 1.35, (s, cam) => {
+  cam.position.set(0, 0, 5); cam.lookAt(0, 0, 0);
+  const NX = 30, NY = 8, sz = .3, rows = [], mat = phys({ color: 0x8a909c, metalness: 1, roughness: .08, clearcoat: 1, envMapIntensity: 1.3 }), hot = phys({ color: 0x2a1308, emissive: 0xff6a10, emissiveIntensity: 1.1 }), cold = phys({ color: 0x0a1430, emissive: 0x2f7dff, emissiveIntensity: 1 });
+  const geo = new RoundedBoxGeometry(sz * .92, sz * .92, sz * .92, 2, .03);
+  for (let j = 0; j < NY; j++) { const g = new THREE.Group(); for (let i = 0; i < NX; i++) { const k = hash(i * 31 + j, 4), m = new THREE.Mesh(geo, k > .94 ? hot : k > .9 ? cold : mat); m.position.set((i - NX / 2) * sz, 0, (hash(i * 17 + j, 2) - .5) * .12); g.add(m); } g.position.y = (j - NY / 2 + .5) * sz; s.add(g); rows.push(g); }
+  return t => rows.forEach((g, j) => { const step = Math.floor(t * 12), on = hash(step * 13 + j, 7) > .72; g.position.x = on ? (hash(step * 5 + j, 9) - .5) * 1.2 : 0; g.position.z = on ? .15 : 0; });
+});
+// CONSTELLATION — un ciel profond qui tourne, des nébuleuses, une étoile filante
+add("b_etoiles", "Constellation", 1.3, (s, cam) => {
+  cam.position.set(0, 0, 0); cam.lookAt(0, 0, -1);
+  const N = 2600, pos = new Float32Array(N * 3), sz = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const u = hash(i, 1) * 2 - 1, th = hash(i, 2) * TAU, rr = Math.sqrt(1 - u * u), d = 8 + hash(i, 3) * 10; pos.set([rr * Math.cos(th) * d, u * d, rr * Math.sin(th) * d], i * 3); sz[i] = 1.2 + Math.pow(hash(i, 4), 6) * 7; }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("sz", new THREE.BufferAttribute(sz, 1));
+  const stars = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uS: { value: 1 } }, transparent: true, depthWrite: false,
+    vertexShader: `attribute float sz; uniform float uT,uS; varying float vA; void main(){ vA=.55+.45*sin(uT*6.2831853*2.+position.x*3.+position.y*5.); gl_PointSize=sz*uS; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `varying float vA; void main(){ float d=length(gl_PointCoord-.5); float a=smoothstep(.5,0.,d); gl_FragColor=vec4(mix(vec3(1.,.85,.7),vec3(.8,.9,1.),gl_PointCoord.x),a*vA); }` }));
+  const sky = new THREE.Group(); sky.add(stars); s.add(sky);
+  const neb = new THREE.Mesh(new THREE.PlaneGeometry(30, 12), shader(`void main(){ vec2 p=vU; float a=exp(-pow((p.y-.55-.15*sin(p.x*6.))*5.,2.))*(.5+.5*sin(p.x*9.+1.)); float b=exp(-pow((p.y-.35+.1*cos(p.x*5.))*6.,2.))*(.5+.5*cos(p.x*7.)); gl_FragColor=vec4(vec3(1.,.45,.15)*a*.35+vec3(.25,.45,1.)*b*.3,1.); }`));
+  neb.position.z = -9; neb.material.blending = THREE.AdditiveBlending; s.add(neb);
+  const shoot = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .02), shader(`void main(){ gl_FragColor=vec4(1.,.95,.9,pow(vU.x,3.)); }`)); s.add(shoot);
+  return t => { sky.rotation.z = t * TAU / 24; sky.rotation.y = t * TAU / 40; const u = (t * 1.5) % 1, on = u < .3, v = u / .3; shoot.visible = on; shoot.position.set(-1.5 + v * 3.2, .9 - v * .9, -4); shoot.rotation.z = -.28; shoot.material.opacity = 1; stars.material.uniforms.uT.value = t; };
+});
+
+/* ---------- scènes et rendu ---------- */
+for (const it of ITEMS) { const s = new THREE.Scene(); s.environment = ENV; s.background = new THREE.Color(BG); const cam = new THREE.PerspectiveCamera(36, W / Hh, .05, 80); it.scene = s; it.cam = cam; it.update = it.build(s, cam); }
+function draw(it, t) { it.update(t); r.toneMappingExposure = it.exposure; r.render(it.scene, it.cam); }
+
+if (P.export) {
+  const F = +(P.frames || 24), k = +(P.k || 1), only = P.only ? P.only.split(",") : null;
+  r.setPixelRatio(1); r.setSize(W * k, Hh * k, false);
+  for (const it of ITEMS) {
+    if (only && !only.includes(it.id)) continue;
+    it.scene.traverse(o => o.material?.uniforms?.uS && (o.material.uniforms.uS.value = k));
+    if (P.frames_png) { for (let i = 0; i < F; i++) { draw(it, i / F); const b = await new Promise(res => r.domElement.toBlob(res, "image/png")); await fetch(`/save/b-${it.id}/${String(i).padStart(3, "0")}.png`, { method: "POST", body: b }); } continue; }
+    const strip = document.createElement("canvas"); strip.width = W * k * F; strip.height = Hh * k; const sx = strip.getContext("2d");
+    for (let i = 0; i < F; i++) { draw(it, i / F); sx.drawImage(r.domElement, i * W * k, 0); }
+    const b = await new Promise(res => strip.toBlob(res, "image/webp", +(P.q || .82))); await fetch(`/save/strips/${it.id}.webp`, { method: "POST", body: b });
+  }
+  window.done = true; document.body.textContent = "fini";
+} else {
+  // planche de contrôle : 3 colonnes × 4 rangées
+  const cols = 3, gap = 16; r.setPixelRatio(1); r.setSize(cols * W + (cols - 1) * gap, 4 * Hh + 3 * gap); document.body.appendChild(r.domElement); r.setScissorTest(true);
+  const t0 = +(P.t || .2); r.setClearColor(0x0b0b0d); r.setScissor(0, 0, 4000, 4000); r.clear();
+  ITEMS.forEach((it, i) => { const x = (i % cols) * (W + gap), y = (3 - Math.floor(i / cols)) * (Hh + gap); r.setViewport(x, y, W, Hh); r.setScissor(x, y, W, Hh); draw(it, t0); });
+  const b = await new Promise(res => r.domElement.toBlob(res, "image/png")); await fetch(`/save/sheet/bannieres-${P.name || "a"}.png`, { method: "POST", body: b });
+  window.done = true;
+}
+</script></body></html>

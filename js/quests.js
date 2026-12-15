@@ -75,8 +75,13 @@ function levelOf(xp = 0) { let lv = 1, need = 100, left = xp; while (left >= nee
 /* ---- petits rendus réutilisés par le reste de l'appli (profil, fil, commentaires) ---- */
 window.cosFrame = u => u?.cos?.frame && ITEMS[u.cos.frame] ? " fr-" + u.cos.frame : "";
 window.cosName = u => u?.cos?.color && ITEMS[u.cos.color] ? ` data-nc="${u.cos.color}"` : "";
-window.cosTitle = u => { const t = u?.cos?.title && ITEMS[u.cos.title]; return t ? `<span class="ptitle" style="--rc:${RAR[t.r][1]}">${esc(t.name)}</span>` : ""; };
+window.cosTitle = u => { const t = u?.cos?.title && ITEMS[u.cos.title]; return t ? `<span class="ptitle" data-r="${t.r}" style="--rc:${RAR[t.r][1]}">${esc(t.name)}</span>` : ""; };
 window.cosBanner = u => u?.cos?.banner && ITEMS[u.cos.banner] ? " bn-" + u.cos.banner : "";
+// la bannière animée : une courte vidéo en boucle (rien si « Réduire les animations » est activé : l'image fixe suffit)
+window.cosBannerVid = u => {
+  const b = u?.cos?.banner; if (!b || !ITEMS[b] || matchMedia("(prefers-reduced-motion: reduce)").matches) return "";
+  return `<video class="bn-vid" src="assets/rewards/${b}.mp4?v=1" autoplay muted loop playsinline disablepictureinpicture aria-hidden="true" onplaying="this.classList.add('on')"></video>`;
+};
 window.lvlChip = u => cloud && u && u.id !== "gone" && !u.demo ? `<span class="lvl" title="${u.xp || 0} XP">Niv. ${levelOf(u.xp).lv}</span>` : "";
 window.lvlOf = u => levelOf(u?.xp || 0).lv;
 
@@ -184,7 +189,7 @@ function renderQuests() {
     }).join("") + `<p class="note">Les cosmétiques se débloquent avec les objectifs de carrière et les paliers de niveau. Touche un objet débloqué pour l'équiper ou le retirer, ou un objet verrouillé pour le voir sur ton profil.</p>`;
   }
   el.innerHTML = `
-    <div class="q-hero${cosBanner(u)}">
+    <div class="q-hero${cosBanner(u)}">${cosBannerVid(u)}
       ${avatar(u, 64)}
       <div class="q-who"><h2${cosName(u)}>${esc(u.name)}${vb(u)}</h2>${cosTitle(u)}
         <div class="q-lvl"><b>Niveau ${L.lv}</b><div class="q-xpbar"><i style="width:${Math.round(L.cur / L.need * 100)}%"></i></div><small>${L.cur} / ${L.need} XP</small></div></div>
@@ -196,7 +201,7 @@ function renderQuests() {
 function cosPreview(id, u) {
   const it = ITEMS[id], x = window.extraCos?.(id, u); if (x) return x;
   if (it.type === "frame") return avatar({ ...u, cos: { frame: id } }, 40);
-  if (it.type === "title") return `<span class="ptitle" style="--rc:${RAR[it.r][1]}">${esc(it.name)}</span>`;
+  if (it.type === "title") return `<span class="ptitle" data-r="${it.r}" style="--rc:${RAR[it.r][1]}">${esc(it.name)}</span>`;
   if (it.type === "banner") return `<i class="ic-banner big bn-${id}"></i>`;
   return `<span class="cname" data-nc="${id}">@${esc(u.handle)}</span>`;
 }
@@ -240,7 +245,7 @@ function profPreview(id) {
   const u = me(), it = ITEMS[id], cos = { ...(u.cos || {}), [it.type]: id };
   if (!["frame", "title", "banner", "color"].includes(it.type)) return window.extraPreview?.(id) || "";
   const v = { ...u, cos };
-  return `<div class="pv-card${cosBanner(v)}">${avatar(v, 56)}<div class="pv-who"><b${cosName(v)}>${esc(u.name)}</b><small${cosName(v)}>@${esc(u.handle)} ${lvlChip(u)}</small>${cosTitle(v)}</div></div>`;
+  return `<div class="pv-card${cosBanner(v)}">${cosBannerVid(v)}${avatar(v, 56)}<div class="pv-who"><b${cosName(v)}>${esc(u.name)}</b><small${cosName(v)}>@${esc(u.handle)} ${lvlChip(u)}</small>${cosTitle(v)}</div></div>`;
 }
 function openPreview(id) {
   const it = ITEMS[id]; if (!it) return;
