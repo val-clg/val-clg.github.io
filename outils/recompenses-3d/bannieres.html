@@ -158,6 +158,70 @@ add("b_etoiles", "Constellation", 1.3, (s, cam) => {
   return t => { sky.rotation.z = t * TAU / 24; sky.rotation.y = t * TAU / 40; const u = (t * 1.5) % 1, on = u < .3, v = u / .3; shoot.visible = on; shoot.position.set(-1.5 + v * 3.2, .9 - v * .9, -4); shoot.rotation.z = -.28; shoot.material.opacity = 1; stars.material.uniforms.uT.value = t; };
 });
 
+/* ---------- UNIQUES (jamais à gagner : donnés en SQL) ---------- */
+// OFFICIEL (@klutchy) — le K chrome du logo dans son anneau de lumière, la traînée orange-blanc-bleu, l'étincelle
+const KTEX = await new THREE.TextureLoader().loadAsync("/assets/brand/k-chrome.png?v=1"); KTEX.colorSpace = THREE.SRGBColorSpace;
+add("b_officiel", "Officiel", 1, (s, cam) => {
+  cam.position.set(0, 0, 5); cam.lookAt(0, 0, 0);
+  const CX = 2.05, RR = 1.18;
+  const ring = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), shader(`void main(){ vec2 p=(vU-.5)*4.; float r=length(p), a=atan(p.y,p.x);
+    float m=mod(uT*TAU-a,TAU), dd=min(m,TAU-m), u=m/3.2, on=step(u,1.)*pow(max(1.-u,0.),1.3)*smoothstep(0.,.35,m);
+    float line=exp(-pow((r-${RR})/.018,2.)), halo=exp(-pow((r-${RR})/.16,2.))*.35, base=exp(-pow((r-${RR})/.012,2.))*.35;
+    vec3 c=mix(mix(vec3(1.,.47,.16),vec3(1.),smoothstep(0.,.35,u)),vec3(.3,.55,1.),smoothstep(.35,.9,u));
+    float head=exp(-dd*dd*30.)*exp(-pow((r-${RR})/.05,2.))*1.5;
+    vec2 d=p-${RR}*vec2(.7071,.7071); float am=mod(uT*TAU-.7854,TAU), pass=exp(-pow(min(am,TAU-am)/.45,2.));
+    float sp=(exp(-abs(d.x)*40.)*exp(-abs(d.y)*5.)+exp(-abs(d.y)*40.)*exp(-abs(d.x)*5.)+exp(-dot(d,d)/.002)*1.5)*(.5+.2*sin(uT*TAU*2.)+.9*pass);
+    vec3 col=mix(c,vec3(1.),clamp(head+sp,0.,1.)); float A=(line+halo)*on*1.3+base+head+sp;
+    gl_FragColor=vec4(col,clamp(A,0.,1.)); }`));
+  ring.position.set(CX, 0, 0); ring.material.blending = THREE.AdditiveBlending; s.add(ring);
+  // le K, avec un reflet qui passe dessus
+  const kh = 1.42, k = new THREE.Mesh(new THREE.PlaneGeometry(kh * 330 / 398, kh), shader(`uniform sampler2D uK; void main(){ vec4 t=texture2D(uK,vU);
+    float x=vU.x+vU.y*.45-mod(uT*1.6,1.6)+.3; float sh=exp(-x*x*90.)*.9; gl_FragColor=vec4(t.rgb+sh*t.a,t.a); }`, { uK: { value: KTEX } }));
+  k.position.set(CX, -.02, .02); s.add(k);
+  // traits de lumière horizontaux qui glissent, très discrets
+  const streaks = [];
+  for (let i = 0; i < 5; i++) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6 + hash(i, 3) * 2, .012 + hash(i, 4) * .01), shader(`uniform vec3 uC; void main(){ float a=sin(vU.x*3.14159)*.4; gl_FragColor=vec4(uC,a); }`, { uC: { value: new THREE.Color(i % 2 ? 0xff7a2e : 0x4d86ff) } }));
+    m.material.blending = THREE.AdditiveBlending; m.position.set(0, -1.3 + i * .62 + hash(i, 5) * .2, -1 - hash(i, 6)); s.add(m); streaks.push([m, hash(i, 7), 1 + (i % 2)]);
+  }
+  return t => {
+    ring.material.uniforms.uT.value = t; k.material.uniforms.uT.value = t; k.rotation.y = .14 * Math.sin(t * TAU);
+    streaks.forEach(([m, ph, sp]) => { m.position.x = -6 + ((t * sp + ph) % 1) * 12; });
+  };
+});
+
+// CEO (@val, @dugg) — un gros diamant taille brillant qui tourne sous un projecteur, deux autres dans le noir, des éclats
+function brilliantB(rad) {
+  const pts = [[0, -rad * .86], [rad, 0], [rad * .98, rad * .05], [rad * .56, rad * .32], [0, rad * .32]].map(([x, y]) => new THREE.Vector2(x, y));
+  const g = new THREE.LatheGeometry(pts, 16).toNonIndexed(); g.computeVertexNormals(); return g;
+}
+add("b_ceo", "CEO", 1.15, (s, cam) => {
+  cam.position.set(0, 0, 5); cam.lookAt(0, 0, 0);
+  const dia = phys({ color: 0xffffff, metalness: .55, roughness: 0, ior: 2.42, iridescence: .45, iridescenceIOR: 2.2, iridescenceThicknessRange: [200, 700], clearcoat: 1, clearcoatRoughness: 0, envMapIntensity: 3.2, flatShading: true });
+  const gems = [[2.05, .05, 0, .95, 1], [3.4, -.95, -1.6, .45, -1], [.85, 1.05, -2.4, .32, 2]].map(([x, y, z, rad, sp]) => {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.x = .42; g.rotation.z = -.12; g.add(new THREE.Mesh(brilliantB(rad), dia)); s.add(g); return [g, sp];
+  });
+  // projecteur : un cône de lumière très doux qui tombe sur le diamant
+  const beam = new THREE.Mesh(new THREE.PlaneGeometry(3, 4.4), shader(`void main(){ float w=mix(.06,.42,1.-vU.y), x=(vU.x-.5)/w; float a=exp(-x*x*2.)*(.1+.2*(1.-vU.y))*smoothstep(0.,.25,vU.y); gl_FragColor=vec4(.92,.95,1.,a); }`));
+  beam.position.set(2.05, 1.5, -.8); beam.material.blending = THREE.AdditiveBlending; s.add(beam);
+  // poussière de lumière qui scintille
+  const N = 160, pos = new Float32Array(N * 3), ph = new Float32Array(N);
+  for (let i = 0; i < N; i++) { pos.set([(hash(i, 1) - .3) * 8, (hash(i, 2) - .5) * 3.6, -1 - hash(i, 3) * 3], i * 3); ph[i] = hash(i, 4); }
+  const pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.BufferAttribute(pos, 3)); pg.setAttribute("ph", new THREE.BufferAttribute(ph, 1));
+  const dust = new THREE.Points(pg, new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uS: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute float ph; uniform float uT,uS; varying float vA; void main(){ vA=pow(.5+.5*sin(uT*6.2831853*2.+ph*40.),6.); gl_PointSize=(2.+ph*4.)*uS; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `varying float vA; void main(){ vec2 q=gl_PointCoord-.5; float a=exp(-abs(q.x)*18.)*exp(-abs(q.y)*3.)+exp(-abs(q.y)*18.)*exp(-abs(q.x)*3.); gl_FragColor=vec4(1.,1.,1.,a*vA); }` }));
+  s.add(dust);
+  // éclat sur le gros diamant
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.6), shader(`void main(){ vec2 d=(vU-.5)*1.6; float p=pow(.5+.5*sin(uT*TAU*2.+1.),8.); float g=(exp(-abs(d.x)*30.)*exp(-abs(d.y)*3.5)+exp(-abs(d.y)*30.)*exp(-abs(d.x)*3.5)+exp(-dot(d,d)*400.))*p; gl_FragColor=vec4(1.,1.,1.,clamp(g,0.,1.)); }`));
+  fl.position.set(2.35, .45, 1); fl.material.blending = THREE.AdditiveBlending; s.add(fl);
+  return t => {
+    gems.forEach(([g, sp]) => { g.rotation.y = t * TAU / 8 * sp; });
+    gems[0][0].position.y = .05 + .05 * Math.sin(t * TAU);
+    dust.material.uniforms.uT.value = t; fl.material.uniforms.uT.value = t;
+  };
+});
+
 /* ---------- scènes et rendu ---------- */
 for (const it of ITEMS) { const s = new THREE.Scene(); s.environment = ENV; s.background = new THREE.Color(BG); const cam = new THREE.PerspectiveCamera(36, W / Hh, .05, 80); it.scene = s; it.cam = cam; it.update = it.build(s, cam); }
 function draw(it, t) { it.update(t); r.toneMappingExposure = it.exposure; r.render(it.scene, it.cam); }

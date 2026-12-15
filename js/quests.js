@@ -3,7 +3,7 @@
    Les récompenses sont données par la base (supabase/04-objectifs-boosts-cosmetiques.sql), jamais par l'appli. */
 "use strict";
 
-const RAR = { rare: ["Rare", "#5ab0ff"], epique: ["Épique", "#a970ff"], legendaire: ["Légendaire", "#ff8a2a"] };
+const RAR = { rare: ["Rare", "#5ab0ff"], epique: ["Épique", "#a970ff"], legendaire: ["Légendaire", "#ff8a2a"], unique: ["Unique", "#f4f4f5"] };
 const BOOST_H = { rare: 1, epique: 6, legendaire: 24 };
 const ITEMS = {
   boost_rare: { type: "boost", r: "rare", name: "Boost rare", desc: "Ton clip remonte dans « Pour toi » pendant 1 h" },
@@ -65,6 +65,15 @@ const ITEMS = {
   n_or: { type: "color", r: "legendaire", name: "Or" },
   n_chrome: { type: "color", r: "legendaire", name: "Chrome" },
   n_prisme: { type: "color", r: "legendaire", name: "Prisme" },
+  // uniques : jamais à gagner, donnés en SQL (supabase/10-cosmetiques-uniques.sql). Officiel = @klutchy, CEO = les fondateurs
+  f_officiel: { type: "frame", r: "unique", name: "Officiel" },
+  t_officiel: { type: "title", r: "unique", name: "Officiel" },
+  b_officiel: { type: "banner", r: "unique", name: "Officiel" },
+  n_officiel: { type: "color", r: "unique", name: "Officiel" },
+  f_ceo: { type: "frame", r: "unique", name: "CEO" },
+  t_ceo: { type: "title", r: "unique", name: "CEO" },
+  b_ceo: { type: "banner", r: "unique", name: "CEO" },
+  n_ceo: { type: "color", r: "unique", name: "Diamant" },
 };
 const COS_TYPES = [["frame", "Cadres d'avatar"], ["title", "Titres"], ["banner", "Bannières de profil"], ["color", "Couleurs de pseudo"]];
 const TYPE_NAME = { boost: "Boost", frame: "Cadre", title: "Titre", banner: "Bannière", color: "Couleur de pseudo" };
@@ -75,7 +84,7 @@ function levelOf(xp = 0) { let lv = 1, need = 100, left = xp; while (left >= nee
 /* ---- petits rendus réutilisés par le reste de l'appli (profil, fil, commentaires) ---- */
 window.cosFrame = u => u?.cos?.frame && ITEMS[u.cos.frame] ? " fr-" + u.cos.frame : "";
 window.cosName = u => u?.cos?.color && ITEMS[u.cos.color] ? ` data-nc="${u.cos.color}"` : "";
-window.cosTitle = u => { const t = u?.cos?.title && ITEMS[u.cos.title]; return t ? `<span class="ptitle" data-r="${t.r}" style="--rc:${RAR[t.r][1]}">${esc(t.name)}</span>` : ""; };
+window.cosTitle = u => { const t = u?.cos?.title && ITEMS[u.cos.title]; return t ? `<span class="ptitle" data-r="${t.r}" data-t="${u.cos.title}" style="--rc:${RAR[t.r][1]}">${esc(t.name)}</span>` : ""; };
 window.cosBanner = u => u?.cos?.banner && ITEMS[u.cos.banner] ? " bn-" + u.cos.banner : "";
 // la bannière animée : une courte vidéo en boucle (rien si « Réduire les animations » est activé : l'image fixe suffit)
 window.cosBannerVid = u => {
@@ -180,7 +189,7 @@ function renderQuests() {
     <p class="note" style="margin-top:14px">Gagne des boosts en terminant les objectifs du jour et de la semaine. Le boost s'ajoute au temps restant si le clip est déjà boosté.</p></div>`;
   } else {
     body = COS_TYPES.map(([type, title]) => {
-      const items = Object.entries(ITEMS).filter(([, it]) => it.type === type);
+      const items = Object.entries(ITEMS).filter(([id, it]) => it.type === type && (it.r !== "unique" || (Q.inv[id] || 0) > 0)); // les uniques : seulement chez ceux qui les ont
       return `<div class="q-sec"><h4>${title}</h4><div class="cos-grid">${items.map(([id, it]) => {
         const own = (Q.inv[id] || 0) > 0, on = u.cos?.[type] === id, q = Q.list.find(x => x.item === id), eq = window.canEquip ? canEquip(type) : true;
         return `<button class="cos${own ? "" : " locked"}${on ? " on" : ""}" style="--rc:${RAR[it.r][1]}" ${own && eq ? `data-equip="${type}:${id}"` : `data-preview="${id}"`}>
@@ -201,7 +210,7 @@ function renderQuests() {
 function cosPreview(id, u) {
   const it = ITEMS[id], x = window.extraCos?.(id, u); if (x) return x;
   if (it.type === "frame") return avatar({ ...u, cos: { frame: id } }, 40);
-  if (it.type === "title") return `<span class="ptitle" data-r="${it.r}" style="--rc:${RAR[it.r][1]}">${esc(it.name)}</span>`;
+  if (it.type === "title") return `<span class="ptitle" data-r="${it.r}" data-t="${id}" style="--rc:${RAR[it.r][1]}">${esc(it.name)}</span>`;
   if (it.type === "banner") return `<i class="ic-banner big bn-${id}"></i>`;
   return `<span class="cname" data-nc="${id}">@${esc(u.handle)}</span>`;
 }
