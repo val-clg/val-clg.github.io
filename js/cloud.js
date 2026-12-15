@@ -40,11 +40,37 @@ export function createCloud(cfg) {
       ok(await sb.from("profiles").update({ handle: p.handle, name: p.name, bio: p.bio, avatar_url, tags: p.tags }).eq("id", uid));
       return avatar_url;
     },
-    async deleteAccount() { ok(await sb.rpc("delete_my_account")); await sb.auth.signOut(); },
+    // supprimer son compte : d'abord ses fichiers (vidéos, photos), puis tout le reste côté serveur
+    async deleteAccount(uid) {
+      for (const bucket of ["clips", "images"]) {
+        try {
+          const { data } = await sb.storage.from(bucket).list(uid, { limit: 1000 });
+          const paths = (data || []).filter(f => f.name).map(f => `${uid}/${f.name}`);
+          if (paths.length) await sb.storage.from(bucket).remove(paths);
+        } catch (e) { console.warn(e); }
+      }
+      ok(await sb.rpc("delete_my_account")); await sb.auth.signOut({ scope: "local" });
+    },
+
+    /* ---- modération ---- */
+    report: (kind, target, reason, note) => sb.from("reports").insert({ kind, target, reason, note: note || "" }).then(ok),
+    block: (blocked, on) => on ? sb.from("blocks").insert({ blocked }).then(ok) : sb.from("blocks").delete().eq("blocked", blocked).then(ok),
+    contact: m => sb.from("contact_messages").insert({ email: m.email || "", subject: m.subject || "autre", t: m.t }).then(ok),
+    savePrivate: (uid, p) => sb.from("profile_private").upsert({ id: uid, ...p }).then(ok),
+    deleteComment: id => sb.from("comments").delete().eq("id", id).then(ok),
+    modQueue: () => sb.rpc("mod_queue").then(ok),
+    async modAct(kind, target, action) {
+      const path = ok(await sb.rpc("mod_act", { p_kind: kind, p_target: target, p_action: action }));
+      if (path) await sb.storage.from("clips").remove([path]).catch(() => {});
+    },
+    modUnban: uid => sb.rpc("mod_unban", { p_uid: uid }).then(ok),
+    banned: () => sb.from("profiles").select("id,handle,name").eq("banned", true).then(ok),
+    contacts: () => sb.from("contact_messages").select("*").eq("done", false).order("created_at").then(ok),
+    contactDone: id => sb.from("contact_messages").update({ done: true }).eq("id", id).then(ok),
 
     // Everything the app needs, loaded in one go (fine for a young network; paginate later).
     async loadAll(uid) {
-      const [profiles, games, clips, likes, hypes, comments, cmlikes, saves, follows, notifs, convos, members, messages] = await Promise.all([
+      const [profiles, games, clips, likes, hypes, comments, cmlikes, saves, follows, notifs, convos, members, messages, blocks, priv] = await Promise.all([
         all(sb.from("profiles").select("*")),
         all(sb.from("games").select("*").order("created_at", { ascending: false })),
         all(sb.from("clips").select("*").order("created_at", { ascending: false }).limit(500)),
@@ -58,18 +84,22 @@ export function createCloud(cfg) {
         all(sb.from("convos").select("*")),
         all(sb.from("convo_members").select("*")),
         all(sb.from("messages").select("*").order("created_at", { ascending: true }).limit(3000)),
+        sb.from("blocks").select("uid,blocked").then(r => r.data || []), // tolérant : la table peut manquer sur une vieille base
+        sb.from("profile_private").select("*").eq("id", uid).maybeSingle().then(r => r.error ? { missing: true } : r.data),
       ]);
       const cmLikes = {}; cmlikes.forEach(l => (cmLikes[l.comment_id] ||= []).push(l.uid));
       const byClip = (rows, map) => { const o = {}; rows.forEach(r => (o[r.clip_id] ||= []).push(map(r))); return o; };
       const L = byClip(likes, r => r.uid), H = byClip(hypes, r => ({ u: r.uid, at: ms(r.created_at) })),
-        CM = byClip(comments, r => ({ id: r.id, u: r.uid, t: r.t, at: ms(r.created_at), likes: cmLikes[r.id] || [] }));
+        CM = byClip(comments, r => ({ id: r.id, u: r.uid, t: r.t, hidden: !!r.hidden, at: ms(r.created_at), likes: cmLikes[r.id] || [] }));
       const mem = {}, read = {}; members.forEach(m => { (mem[m.convo_id] ||= []).push(m.uid); (read[m.convo_id] ||= {})[m.uid] = ms(m.read_at); });
       const msgs = {}; messages.forEach(m => (msgs[m.convo_id] ||= []).push({ id: m.id, u: m.uid, t: m.t, at: ms(m.created_at), clipId: m.clip_id || undefined, sys: m.sys }));
       return {
-        users: profiles.map(p => ({ id: p.id, handle: p.handle, name: p.name, bio: p.bio, avatar: p.avatar_url, tags: p.tags || {}, verified: !!p.verified, created: ms(p.created_at), xp: p.xp || 0, cos: p.cosmetics || {} })),
+        users: profiles.map(p => ({ id: p.id, handle: p.handle, name: p.name, bio: p.bio, avatar: p.avatar_url, tags: p.tags || {}, verified: !!p.verified, mod: !!p.is_mod, banned: !!p.banned, created: ms(p.created_at), xp: p.xp || 0, cos: p.cosmetics || {} })),
         games: games.map(g => ({ id: g.id, name: g.name, genre: g.genre, cover: g.cover_url, custom: true, by: g.created_by })),
-        clips: clips.map(c => ({ id: c.id, uid: c.uid, game: c.game, cat: c.cat, cap: c.cap, music: c.music || null, created: ms(c.created_at), src: c.video_url, path: c.video_path, poster: c.poster_url || "", views: c.views || 0, likes: L[c.id] || [], hypes: H[c.id] || [], cm: CM[c.id] || [] })),
+        clips: clips.map(c => ({ id: c.id, uid: c.uid, game: c.game, cat: c.cat, cap: c.cap, music: c.music || null, created: ms(c.created_at), src: c.video_url, path: c.video_path, poster: c.poster_url || "", hidden: !!c.hidden, views: c.views || 0, likes: L[c.id] || [], hypes: H[c.id] || [], cm: CM[c.id] || [] })),
         saved: saves.map(s => s.clip_id),
+        blocks: blocks.filter(b => b.uid === uid).map(b => b.blocked), blockedBy: blocks.filter(b => b.blocked === uid).map(b => b.uid),
+        priv,
         follows: follows.map(f => ({ from: f.from_id, to: f.to_id, at: ms(f.created_at) })),
         notifs: notifs.map(n => ({ id: n.id, to: n.to_id, from: n.from_id, type: n.type, clipId: n.clip_id, text: n.text, at: ms(n.created_at), read: n.read })),
         convos: convos.filter(c => (mem[c.id] || []).includes(uid)).map(c => ({ id: c.id, group: c.is_group, name: c.name, by: c.created_by, members: mem[c.id] || [], read: read[c.id] || {}, msgs: msgs[c.id] || [], last: ms(c.last_at) })),

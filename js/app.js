@@ -20,6 +20,14 @@ const CLOUD = !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
 let cloud = null;
 function errMsg(e) {
   const m = String(e?.message || e || "");
+  if (m.includes("reports_once")) return "Tu as déjà signalé ce contenu, on s'en occupe";
+  if (m.includes("compte_suspendu")) return "Ton compte est suspendu : tu ne peux plus publier";
+  if (m.includes("bloque")) return "Impossible : l'un de vous a bloqué l'autre";
+  if (m.includes("trop_jeune")) return "Il faut avoir au moins 13 ans pour utiliser Klutchy";
+  if (m.includes("accord_parent")) return "Avant 15 ans, il faut l'accord d'un parent";
+  if (m.includes("contenu_introuvable")) return "Ce contenu n'existe plus";
+  if (m.includes("pas_soi_meme")) return "Tu ne peux pas te signaler toi-même";
+  if (m.includes("reserve_moderateurs")) return "Réservé aux modérateurs";
   if (m.includes("hype_limit")) return "Plus de Hype aujourd'hui. Tu en récupères 3 demain";
   if (m.includes("own_clip")) return "Tu ne peux pas hyper ton propre clip";
   if (m.includes("profiles_handle_key") || m.includes("duplicate key")) return "Ce nom d'utilisateur est déjà pris";
@@ -364,6 +372,7 @@ function clipHTML(c) {
           <button data-hype class="${hyped ? "hyped" : ""}" aria-label="Hype"><span class="ic">${icon("bolt")}</span></button>
           <button class="x ${mySaved().has(c.id) ? "saved" : ""}" data-save aria-label="Garder"><span class="ic">${icon("save")}</span></button>
           <button class="x" data-share aria-label="Partager"><span class="ic">${icon("share")}</span></button>
+          ${mine || c.demo || !cloud ? "" : `<button class="x" data-report aria-label="Signaler ce clip"><span class="ic">${icon("flag")}</span></button>`}
           ${mine && cloud ? `<button class="x" data-boost aria-label="Booster">${"<span class=\"ic\">" + icon("rocket") + "</span>"}</button>` : ""}
           ${mine ? `<button class="x" data-del aria-label="Supprimer"><span class="ic">${icon("trash")}</span></button>` : ""}
           <button data-more aria-label="Plus d'actions"><span class="ic">${icon("dots")}</span></button>
@@ -486,6 +495,7 @@ let fillAt = 0;
 function swipeClose(panel, onClose, scroller = panel) {
   let y0 = null, dy = 0, t0 = 0, live = false;
   panel.addEventListener("touchstart", e => {
+    if (panel.closest(".scrim.locked")) return;
     const r = panel.getBoundingClientRect(), y = e.touches[0].clientY, fromTop = y - r.top < 60;
     const sc = e.target.closest(".cmlist") || scroller;
     if (!fromTop && (sc.scrollTop > 2 || e.target.closest("input,textarea,select,.covers,.chips,.coverpick,video"))) return;
@@ -564,6 +574,7 @@ $("#feed").addEventListener("click", e => {
   if (e.target.closest("[data-share]")) return openShare(c);
   if (e.target.closest("[data-game]")) { const id = e.target.closest("[data-game]").dataset.game; S.filter = { games: [id], cats: [] }; S.ex = { games: [id], cats: [] }; return setView("results"); }
   if ((b = e.target.closest("[data-more]"))) return b.closest(".acts").classList.toggle("more");
+  if (e.target.closest("[data-report]")) return Mod.report("clip", c.id, `le clip de @${userById(c.uid).handle}`, c.uid);
   if (e.target.closest("[data-del]")) { if (!confirm("Supprimer ce clip ? Il sera effacé pour tout le monde.")) return; deleteClip(c); renderFeed(); return toast("Clip supprimé"); }
   if (e.target.closest(".acts,.meta,.ctop,[data-seek]")) return;
   if (v.paused) { v.play().catch(() => {}); pl.classList.remove("is-paused"); } else { v.pause(); pl.classList.add("is-paused"); }
@@ -587,11 +598,18 @@ function openComments(c) {
   cmClip = c; c.cm ||= [];
   $("#cTitle").textContent = c.cm.length ? `${c.cm.length} commentaire${c.cm.length > 1 ? "s" : ""}` : "Commentaires";
   $("#cmlist").innerHTML = c.cm.length ? c.cm.map(m => { const u = userById(m.u), on = (m.likes || []).includes(S.session);
-    return `<div class="cm">${avatar(u, 32).replace('class="av"', `class="av" data-user="${u.id}"`)}<div class="body"><b data-user="${u.id}">${esc(u.name)}${vb(u)}${m.u === c.uid ? "<em>Auteur</em>" : ""}</b><p>${esc(m.t)}</p><time>${ago(m.at)}</time></div><button class="cl ${on ? "on" : ""}" data-cmlike="${m.id}" aria-label="J'aime">${icon("heart")}${(m.likes || []).length || ""}</button></div>`; }).join("")
+    return `<div class="cm">${avatar(u, 32).replace('class="av"', `class="av" data-user="${u.id}"`)}<div class="body"><b data-user="${u.id}">${esc(u.name)}${vb(u)}${m.u === c.uid ? "<em>Auteur</em>" : ""}</b><p>${esc(m.t)}</p><span class="cmt"><time>${ago(m.at)}</time>${cloud && !c.demo && m.u !== S.session ? `<button class="cmx" data-cmrep="${m.id}">Signaler</button>` : ""}${cloud && !c.demo && (m.u === S.session || c.uid === S.session) ? `<button class="cmx" data-cmdel="${m.id}">Supprimer</button>` : ""}${m.hidden ? `<em class="cmh">En vérification</em>` : ""}</span></div><button class="cl ${on ? "on" : ""}" data-cmlike="${m.id}" aria-label="J'aime">${icon("heart")}${(m.likes || []).length || ""}</button></div>`; }).join("")
     : `<p class="none">Aucun commentaire. Lance la discussion.</p>`;
   open("comments"); setTimeout(() => $("#cinput").focus(), 250);
 }
 $("#cmlist").addEventListener("click", e => {
+  let x;
+  if ((x = e.target.closest("[data-cmrep]")) && cmClip) { const m = cmClip.cm.find(y => y.id === x.dataset.cmrep); return m && Mod.report("comment", m.id, `le commentaire de @${userById(m.u).handle}`, m.u); }
+  if ((x = e.target.closest("[data-cmdel]")) && cmClip) {
+    const c = cmClip, m = c.cm.find(y => y.id === x.dataset.cmdel); if (!m || !confirm("Supprimer ce commentaire ?")) return;
+    c.cm = c.cm.filter(y => y !== m); openComments(c); refreshClip?.(c);
+    return remote(cloud.deleteComment(m.id).then(() => toast("Commentaire supprimé")), () => { c.cm.push(m); openComments(c); });
+  }
   const b = e.target.closest("[data-cmlike]"); if (!b || !cmClip) return;
   const m = cmClip.cm.find(x => x.id === b.dataset.cmlike); m.likes ||= [];
   const on = !m.likes.includes(S.session); on ? m.likes.push(S.session) : m.likes.splice(m.likes.indexOf(S.session), 1);
@@ -727,7 +745,7 @@ document.addEventListener("click", e => {
     if (a === "editprof") { close("account"); return openEditProfile(); } if (a === "newchat") return openNewChat();
   }
   if ((t = e.target.closest("[data-close]"))) return close(t.dataset.close);
-  if (e.target.classList.contains("scrim")) close(e.target.id);
+  if (e.target.classList.contains("scrim") && !e.target.classList.contains("locked")) close(e.target.id);
 });
 document.addEventListener("keydown", e => { if (e.key !== "Escape") return; close("comments"); for (const id of ["sounds", "loot", "boostpick", "groupinfo", "newchat", "share", "addgame", "editprof", "account", "upload"]) if ($("#" + id).classList.contains("open")) return close(id); });
 
@@ -850,24 +868,28 @@ function renderProfile() {
   let list = clips;
   if (S.profileTab === "saved") { const s = mySaved(); list = S.clips.filter(c => s.has(c.id)); }
   if (S.profileTab === "hyped") list = S.clips.filter(c => (c.hypes || []).some(h => h.u === u.id));
-  const tile = c => `<button data-open="${c.id}">${thumbMedia(c)}${(c.hypes || []).length ? `<span class="ghype">Hypé ×${c.hypes.length}</span>` : ""}<span class="gstat">${icon("play")}${fmt(c.views || 0)}</span></button>`;
+  const tile = c => `<button data-open="${c.id}">${thumbMedia(c)}${(c.hypes || []).length ? `<span class="ghype">Hypé ×${c.hypes.length}</span>` : ""}<span class="gstat">${icon("play")}${fmt(c.views || 0)}</span>${c.hidden ? `<span class="ghidden">En vérification</span>` : ""}</button>`;
   const emptyTxt = { clips: mine ? `Tu n'as encore rien publié. <button class="link" data-action="upload">Publier un clip</button>` : "Aucun clip pour l'instant.", saved: "Les clips que tu gardes apparaîtront ici.", hyped: mine ? "Les clips que tu hypes apparaîtront ici." : "Aucun clip hypé pour l'instant." }[S.profileTab];
   $("#profile").innerHTML = `${NAV.stack.length ? `<button class="iconbtn ghost pback" data-pback aria-label="Retour">${icon("back")}</button>` : ""}
     <div class="prof-head${window.cosBanner?.(u) || ""}">${window.cosBannerVid?.(u) || ""}<span class="pav">${avatar(u, 96)}${cloud && u !== GONE && !u.demo ? `<span class="pav-lvl" title="Niveau">${window.lvlOf?.(u) || 1}</span>` : ""}</span><div style="min-width:0"><h2${window.cosName?.(u) || ""}>${esc(u.name)}${vb(u)}</h2>${mine && cloud ? `<button class="handle acc-btn" data-action="accounts" aria-label="Changer de compte">@${esc(u.handle)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button> ${window.lvlChip?.(u) || ""}` : `<div class="handle">@${esc(u.handle)} ${window.lvlChip?.(u) || ""}</div>`}${window.cosTitle?.(u) || ""}
       <div class="prof-actions">${mine ? `<button class="btn sec" data-action="editprof">Modifier le profil</button><button class="btn sec" data-action="account" aria-label="Compte">${"Compte"}</button><button class="btn sec" data-view="quests">Objectifs</button>${cloud ? `<button class="btn sec" data-card="${u.id}">Carte</button>` : ""}`
-        : u === GONE ? "" : `<button class="btn ${isFollowing(S.session, u.id) ? "sec" : "primary"}" data-follow="${u.id}">${isFollowing(S.session, u.id) ? "Abonné" : "Suivre"}</button>${u.demo ? "" : `<button class="btn sec" id="pMsg">Message</button><button class="btn sec" data-card="${u.id}" aria-label="Carte de joueur">Carte</button>`}`}</div></div></div>
+        : u === GONE ? "" : `<button class="btn ${isFollowing(S.session, u.id) ? "sec" : "primary"}" data-follow="${u.id}">${isFollowing(S.session, u.id) ? "Abonné" : "Suivre"}</button>${u.demo ? "" : `<button class="btn sec" id="pMsg">Message</button><button class="btn sec" data-card="${u.id}" aria-label="Carte de joueur">Carte</button>${cloud ? `<button class="btn sec pmore" data-pmore="${u.id}" aria-label="Plus d'options">${icon("dots")}</button>` : ""}`}`}</div></div></div>
     ${u.bio ? `<p class="bio">${esc(u.bio)}</p>` : mine ? `<p class="bio" style="color:var(--muted)">Ajoute une bio pour dire à quoi tu joues.</p>` : ""}
     ${tags.length ? `<div class="gtags">${tags.map(p => `<button class="gtag" data-copy="${esc(u.tags[p.k])}" title="Copier"><b style="--pc:${p.c}">${p.label}</b>${esc(u.tags[p.k])}</button>`).join("")}</div>` : ""}
     <div class="stats"><span><b>${fmt(followers(u.id))}</b>abonnés</span><span><b>${fmt(followingCount(u.id))}</b>abonnements</span><span><b>${fmt(likes)}</b>j'aime</span><span><b>${fmt(hypes)}</b>hypes reçus</span></div>
     ${window.vitrineHTML?.(u, mine) || ""}
     <div class="ptabs">${tabs.map(([k, l]) => `<button data-ptab="${k}" class="${S.profileTab === k ? "on" : ""}">${l}</button>`).join("")}</div>
-    ${list.length ? `<div class="grid">${list.map(tile).join("")}</div>` : `<p class="none">${emptyTxt}</p>`}`;
+    ${S.blocks?.has(u.id) ? `<p class="none">Tu as bloqué @${esc(u.handle)}. Vous ne voyez plus vos contenus et vous ne pouvez plus vous écrire. <button class="link" data-unblock="${u.id}">Débloquer</button></p>`
+      : S.blockedBy?.has(u.id) ? `<p class="none">Ce profil n'est pas disponible.</p>`
+      : list.length ? `<div class="grid">${list.map(tile).join("")}</div>` : `<p class="none">${emptyTxt}</p>`}`;
   $("#pMsg")?.addEventListener("click", () => openConv(getOrCreateDM(u.id).id));
 }
 $("#profile").addEventListener("click", e => {
   let t;
   if (e.target.closest("[data-pback]")) return goBack();
   if ((t = e.target.closest("[data-ptab]"))) { S.profileTab = t.dataset.ptab; return renderProfile(); }
+  if ((t = e.target.closest("[data-pmore]"))) return Mod.userMenu(t.dataset.pmore);
+  if ((t = e.target.closest("[data-unblock]"))) return Mod.block(t.dataset.unblock, false);
   if ((t = e.target.closest("[data-open]"))) {
     S.back = "profile"; const u = userById(S.profileUid), h = `<b>@${esc(u.handle)}</b>`;
     const label = S.profileTab === "saved" ? "Tes clips gardés" : S.profileTab === "hyped" ? `Hypés par ${h}` : `Clips de ${h}`;
@@ -971,7 +993,7 @@ $("#acLogout").onclick = async () => {
 $("#acDelete").onclick = async () => {
   if (!confirm("Supprimer ton compte ? Tes clips, abonnements et messages seront effacés. C'est définitif.")) return;
   if (cloud) {
-    try { await cloud.deleteAccount(); } catch (e) { return toast(errMsg(e)); }
+    try { await cloud.deleteAccount(S.session); } catch (e) { return toast(errMsg(e)); }
     ACC.drop(S.session); stopLive(); S.session = null; close("account");
     const next = ACC.list()[0]; if (next) return enterAccount(next);
     showAuth(); return toast("Compte supprimé");
@@ -1068,7 +1090,7 @@ function renderThread() {
     let body = window.emotify ? emotify(esc(m.t), u) : esc(m.t);
     if (m.clipId) { const cl = clipById(m.clipId), g = cl ? gameById(cl.game) : null;
       body = cl ? `<span class="shared" data-clip="${cl.id}"><span class="thumb">${thumbMedia(cl)}</span><span>Clip de @${esc(userById(cl.uid).handle)}<small>${esc(g.name)}${cl.cap ? " · " + esc(cl.cap.slice(0, 40)) : ""}</small></span></span>` : `<em style="opacity:.7">Clip supprimé</em>`; }
-    html += `<div class="bub ${mine ? "me" : ""} ${cont ? "cont" : ""}">${mine ? "" : avatar(u, 26)}<div class="in">${c.group && !mine && !cont ? `<i>${esc(u.name)}</i>` : ""}${body}</div></div>`;
+    html += `<div class="bub ${mine ? "me" : ""} ${cont ? "cont" : ""}"${mine || !cloud ? "" : ` data-mid="${m.id}" data-mk="message" data-mu="${m.u}"`}>${mine ? "" : avatar(u, 26)}<div class="in">${c.group && !mine && !cont ? `<i>${esc(u.name)}</i>` : ""}${body}</div></div>`;
   });
   $("#thread").innerHTML = `<div class="head"><button class="iconbtn ghost back" id="thBack" aria-label="Retour">${icon("back")}</button>${convAvatar(c, 40)}<div class="t"><b>${esc(convTitle(c))}</b><small>${esc(sub)}</small></div>
       <button class="iconbtn ghost" id="thInfo" aria-label="Infos">${icon("dots")}</button></div>
@@ -1263,7 +1285,7 @@ function showAuth(mode) {
     $("#authList").innerHTML = real.map(u => `<button class="urow" data-login="${u.id}">${avatar(u, 44)}<span class="t">${esc(u.name)}${vb(u)}<small>@${esc(u.handle)}</small></span></button>`).join("");
     $("#authAccounts").classList.remove("hidden");
   } else {
-    suAvatar = ""; $("#suName").value = ""; $("#suHandle").value = ""; suRender();
+    suAvatar = ""; $("#suName").value = ""; $("#suHandle").value = ""; $("#suAge").innerHTML = cloud ? Mod.ageFields("su") : ""; $("#suAge").oninput = $("#suAge").onchange = () => suRender(); suRender();
     $("#toLoginWrap").classList.toggle("hidden", cloud ? true : !real.length); $("#signup1").classList.remove("hidden");
   }
 }
@@ -1274,18 +1296,20 @@ function suRender() {
   $("#suAvBtn").textContent = suAvatar ? "Changer la photo" : "Ajouter une photo";
   const h = $("#suHandle").value.trim().toLowerCase(), [st, msg] = handleState(h);
   $("#suHint").className = "hint " + st; $("#suHint").textContent = msg || "Lettres, chiffres, point et tiret bas. 3 à 20 caractères.";
-  $("#su1Next").disabled = st !== "ok" || !$("#suName").value.trim();
+  $("#su1Next").disabled = st !== "ok" || !$("#suName").value.trim() || (cloud && !Mod.ageRead($("#suAge")).ok);
 }
 $("#suAvBtn").onclick = () => $("#suAvFile").click();
 $("#suName").addEventListener("input", () => { const h = $("#suHandle"); if (!h.dataset.touched) h.value = norm($("#suName").value).replace(/[^a-z0-9._]/g, "").slice(0, 20); suRender(); });
 $("#suHandle").addEventListener("input", e => { e.target.dataset.touched = 1; e.target.value = e.target.value.toLowerCase().replace(/\s/g, ""); suRender(); });
-$("#signup1").onsubmit = e => { e.preventDefault(); if ($("#su1Next").disabled) return; suPending = { name: $("#suName").value.trim(), handle: $("#suHandle").value.trim().toLowerCase(), avatar: suAvatar };
+$("#signup1").onsubmit = e => { e.preventDefault(); if ($("#su1Next").disabled) return; suPending = { name: $("#suName").value.trim(), handle: $("#suHandle").value.trim().toLowerCase(), avatar: suAvatar, age: cloud ? Mod.ageRead($("#suAge")) : null };
   $("#signup1").classList.add("hidden"); tagFields($("#suTags")); $("#signup2").classList.remove("hidden"); };
 async function finishSignup(tags) {
   if (cloud) {
     const b = $("#signup2 button[type=submit]"); b.disabled = true; b.textContent = "Création du profil…";
     try {
-      const avatar = await cloud.createProfile(S.session, { ...suPending, tags });
+      const { age, ...prof } = suPending;
+      const avatar = await cloud.createProfile(S.session, { ...prof, tags });
+      if (age?.ok) { const p = { birth_year: age.birth_year, parent_ok: age.parent_ok, terms_version: Mod.TERMS_V, terms_at: new Date().toISOString() }; await cloud.savePrivate(S.session, p); S.priv = { id: S.session, ...p }; }
       S.users.push({ id: S.session, ...suPending, avatar, bio: "", tags, created: Date.now() });
     } catch (e) { toast(errMsg(e)); if (errMsg(e).includes("déjà pris")) showAuth("profile"); return; }
     finally { b.disabled = false; b.textContent = "Terminer"; }
@@ -1326,15 +1350,25 @@ $("#loginForm").onsubmit = e => { e.preventDefault(); authSubmit("login"); };
 $("#liSignup").onclick = () => authSubmit("signup");
 
 /* ---- sync with the server ---- */
+const isBlocked = uid => !!uid && (S.blocks?.has(uid) || S.blockedBy?.has(uid));
+window.isBlocked = isBlocked;
 async function sync() {
   if (!cloud || !S.session) return;
   const d = await cloud.loadAll(S.session), prev = new Map(S.convos.map(c => [c.id, c]));
   Object.assign(S, { users: d.users.concat(DEMO.users), games: d.games, clips: d.clips.concat(DEMO.visible), follows: d.follows, notifs: d.notifs, saved: { [S.session]: d.saved } });
+  S.blocks = new Set(d.blocks || []); S.blockedBy = new Set(d.blockedBy || []); S.priv = d.priv;
+  // les comptes bloqués (dans un sens ou dans l'autre) disparaissent : clips, commentaires, notifications, messages
+  if (S.blocks.size || S.blockedBy.size) {
+    S.clips = S.clips.filter(c => !isBlocked(c.uid)); S.clips.forEach(c => { if (c.cm) c.cm = c.cm.filter(m => !isBlocked(m.u)); });
+    S.notifs = S.notifs.filter(n => !isBlocked(n.from)); d.convos.forEach(c => { c.msgs = c.msgs.filter(m => !isBlocked(m.u)); });
+  }
   S.convos = d.convos.map(c => { const p = prev.get(c.id); if (p) { c._ready = p._ready; c._q = p._q; } return c; });
   prev.forEach(p => { if (p._ready && !p._done && !S.convos.some(c => c.id === p.id)) S.convos.push(p); }); // still being created
 }
+window.afterSyncApp = () => afterSync();
 function afterSync() {
   if (!me()) return;
+  window.Mod?.afterSync();
   window.checkInvite?.();
   renderMe(); renderBadges(); renderSuggest(); renderTaste(); window.Quests?.poke();
   const v = S.view;
@@ -1357,7 +1391,7 @@ async function cloudEnter(uid) {
   S.session = uid;
   try { await sync(); } catch (e) { toast(errMsg(e)); return showAuth("login"); }
   if (!me()) return showAuth("profile"); // account exists but no profile yet
-  login(uid); startLive();
+  login(uid); startLive(); window.Mod?.afterSync();
 }
 
 /* ================= boot ================= */

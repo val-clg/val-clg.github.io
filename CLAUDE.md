@@ -50,6 +50,9 @@ Fichiers longs (`app.js` ~1300 lignes, `app.css` ~660) : lire la partie utile pl
   - un fichier : `supabase db query --remote=zlvogqqhmseedrnoemrg --yes -f supabase/xx.sql`
 - Sécurité par RLS : chaque table a ses règles. Les nouvelles colonnes sensibles sont protégées par des triggers (ex. `profiles.verified`, `clips.views`).
 - **Badge certifié** : ne se donne qu'en SQL (`update profiles set verified = true where handle = '…'`). Personne ne peut se l'attribuer depuis l'appli.
+- **Modération** (`supabase/08-moderation.sql`, `js/moderation.js`) : signaler (clip, commentaire, profil, message par appui long), bloquer, masquage automatique après 3 signalements, comptes suspendus (`profiles.banned`), formulaire « Nous contacter » (table `contact_messages`, aussi sans compte via `?web=1&contact=1`). Le rôle de modérateur ne se donne qu'en SQL (`update profiles set is_mod = true where handle = '…'`) ; un modérateur voit « Modération » dans Profil › Compte. Les stores exigent de traiter les signalements sous 24 h.
+- **Âge et conditions** : 13 ans minimum, accord parental avant 15 ans. Date de naissance demandée à l'inscription, seule l'année est gardée dans `profile_private` (jamais publique). Si les conditions changent, augmenter `TERMS_V` dans `js/moderation.js` : tout le monde devra les accepter à nouveau.
+- **Pages légales** : `cgu.html`, `confidentialite.html`, `mentions-legales.html`, `supprimer-compte.html` (style `css/legal.css`). L'éditeur est anonyme pour l'instant : y mettre le nom et le SIRET une fois la micro-entreprise créée.
 - **Vues** : comptées par la fonction `add_view(clip)` (après 2 s de visionnage, une fois par session, pas pour ses propres clips).
 - Compte officiel : `@klutchy` (certifié). QG officiel : « Klutchy », code d'invitation `klutchy`. Jeu officiel : `c_klutchy`.
 - Stockage : seaux `clips` (vidéos) et `images` (avatars, couvertures). Limite de 50 Mo par fichier (offre gratuite).
