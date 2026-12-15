@@ -68,6 +68,9 @@ Fichiers longs (`app.js` ~1300 lignes, `app.css` ~660) : lire la partie utile pl
 - « Pour toi » : nouveau mélange à chaque lancement et à chaque toucher sur « Pour toi », les vidéos déjà vues passent derrière pendant ~2 jours, et le fil apprend les jeux, catégories et genres aimés.
 - Gestes façon TikTok : glisser à gauche ou à droite change d'onglet (Abonnements ⇄ Explorer ⇄ Pour toi, QG ⇄ Messages ⇄ Notifs, onglets du profil et des objectifs). Depuis Pour toi, glisser vers la gauche sur un clip ouvre le profil du créateur, et glisser vers la droite revient en arrière (`swipeTabs` et `swipeBack` dans `app.js`).
 - Fil fluide : seuls le clip affiché, les deux suivants (préchargés) et le précédent ont leur vidéo chargée (`warm` dans `app.js`). Les autres libèrent la mémoire.
+- Qualité vidéo : la vidéo d'origine part telle quelle si elle est en H.264, 1080p au plus et sous 45 Mo. Sinon `js/compress.js` la recompresse en 1080p jusqu'à 5 Mbit/s (jamais plus de 45 Mo).
+- « Pour toi » : tirer vers le bas tout en haut du fil remélange et va chercher les nouveaux clips (`pullRefresh` dans `app.js`).
+- Plusieurs comptes sur le même téléphone (comme Instagram) : toucher son @ sur son profil, ou appui long sur Profil dans la manette, ouvre la fenêtre « Comptes ». Les sessions Supabase des comptes ajoutés sont gardées sur l'appareil (`rsp.accounts`), comme la session active. La déconnexion ne touche que cet appareil (`scope: "local"`).
 - Upload en arrière-plan (pastille de progression en haut), couverture au choix (image de la vidéo ou image importée), barre de progression déplaçable, fenêtres qui se ferment en glissant vers le bas.
 - Plus aucun faux contenu de démo : `demo: false`.
 - Noms internes hérités de Respawn (`RESPAWN_CONFIG`, clés de stockage `rsp.`, base locale `respawn-v2`) : les laisser tels quels, les changer ferait perdre les données des utilisateurs.

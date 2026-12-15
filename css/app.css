@@ -1401,3 +1401,33 @@ div.empty::before{content:"";width:96px;height:64px;margin-bottom:4px;background
 @keyframes i3play{from{background-position:-26px 0}to{background-position:-494px 0}}
 .tabbar.pad .pb.on .pi .i3{filter:drop-shadow(0 0 6px rgba(160,185,255,.35))}
 @media (prefers-reduced-motion:reduce){.tabbar.pad .i3.play{animation:none}}
+
+/* tirer pour actualiser « Pour toi » : la comète de lumière descend du haut */
+.ptr{position:fixed;left:50%;top:calc(54px + var(--top));z-index:7;width:34px;height:34px;margin-top:-34px;border-radius:50%;background:rgba(14,14,17,.85);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:grid;place-items:center;opacity:0;pointer-events:none;transform:translate(-50%,0);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.ptr .loader{width:20px;height:20px;margin:0;animation:none}
+.ptr.ready{box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),0 0 14px rgba(160,185,255,.45)}
+.ptr.spin .loader{animation:spin .8s linear infinite}
+
+/* plusieurs comptes : fenêtre « Comptes », @ cliquable sur son profil, écran de passage */
+.acc-btn{display:inline-flex;align-items:center;gap:3px;color:var(--muted);font:inherit;padding:2px 0}
+.acc-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.acc-list{display:flex;flex-direction:column;gap:4px;margin:14px 0 6px}
+.acc-row{display:flex;align-items:center;gap:12px;padding:10px;border-radius:16px;text-align:left;width:100%}
+.acc-row:active{background:var(--surface-2)}
+.acc-row.on{background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.acc-who{display:flex;flex-direction:column;min-width:0;flex:1}
+.acc-who b{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acc-who small{font:500 11px/1.5 var(--mono);letter-spacing:.06em;color:var(--muted)}
+.acc-on{width:22px;height:22px;border-radius:50%;background:#fff;flex:none;box-shadow:0 0 10px rgba(255,255,255,.5),0 0 18px rgba(160,185,255,.4);
+  -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='12'/></svg>");position:relative}
+.acc-on::after{content:"";position:absolute;inset:0;background:#0b0b0d;clip-path:polygon(27% 50%,42% 65%,74% 33%,79% 38%,42% 75%,22% 55%)}
+.acc-add{display:flex;align-items:center;gap:12px;width:100%;padding:10px;border-radius:16px;font-weight:600;font-size:15px}
+.acc-add:active{background:var(--surface-2)}
+.acc-plus{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1.5px dashed rgba(255,255,255,.3)}
+.acc-plus svg{width:20px;height:20px}
+.acc-switch{position:fixed;inset:0;z-index:200;background:#0b0b0d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;animation:fadeIn .25s ease both}
+.acc-switch.hidden{display:none}
+.acc-switch .pav{position:relative;isolation:isolate;margin-bottom:22px;animation:ruText .5s cubic-bezier(.22,1,.36,1) both}
+.acc-switch .pav::before{content:"";position:absolute;left:50%;top:50%;width:150%;height:42%;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 8px #ffb07a,0 0 22px rgba(255,138,61,.55),inset 0 0 8px rgba(91,140,255,.85),0 0 34px rgba(91,140,255,.3);transform:translate(-50%,-50%) rotate(-14deg);z-index:-1;animation:ruRing .8s cubic-bezier(.22,1,.36,1) both}
+.acc-switch small{font:500 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.acc-switch b{font-size:24px;font-weight:800;letter-spacing:-.02em}

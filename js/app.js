@@ -713,7 +713,7 @@ document.addEventListener("click", e => {
   if ((t = e.target.closest("[data-view]"))) { if (t.dataset.view === "feed") freshFeed(); return setView(t.dataset.view); }
   if ((t = e.target.closest("[data-action]"))) {
     const a = t.dataset.action;
-    if (a === "upload") return openUpload(); if (a === "addgame") return openAddGame(); if (a === "account") return open("account");
+    if (a === "upload") return openUpload(); if (a === "addgame") return openAddGame(); if (a === "account") return open("account"); if (a === "accounts") return openAccounts();
     if (a === "editprof") { close("account"); return openEditProfile(); } if (a === "newchat") return openNewChat();
   }
   if ((t = e.target.closest("[data-close]"))) return close(t.dataset.close);
@@ -843,7 +843,7 @@ function renderProfile() {
   const tile = c => `<button data-open="${c.id}">${thumbMedia(c)}${(c.hypes || []).length ? `<span class="ghype">Hypé ×${c.hypes.length}</span>` : ""}<span class="gstat">${icon("play")}${fmt(c.views || 0)}</span></button>`;
   const emptyTxt = { clips: mine ? `Tu n'as encore rien publié. <button class="link" data-action="upload">Publier un clip</button>` : "Aucun clip pour l'instant.", saved: "Les clips que tu gardes apparaîtront ici.", hyped: mine ? "Les clips que tu hypes apparaîtront ici." : "Aucun clip hypé pour l'instant." }[S.profileTab];
   $("#profile").innerHTML = `${NAV.stack.length ? `<button class="iconbtn ghost pback" data-pback aria-label="Retour">${icon("back")}</button>` : ""}
-    <div class="prof-head${window.cosBanner?.(u) || ""}"><span class="pav">${avatar(u, 96)}${cloud && u !== GONE && !u.demo ? `<span class="pav-lvl" title="Niveau">${window.lvlOf?.(u) || 1}</span>` : ""}</span><div style="min-width:0"><h2${window.cosName?.(u) || ""}>${esc(u.name)}${vb(u)}</h2><div class="handle">@${esc(u.handle)} ${window.lvlChip?.(u) || ""}</div>${window.cosTitle?.(u) || ""}
+    <div class="prof-head${window.cosBanner?.(u) || ""}"><span class="pav">${avatar(u, 96)}${cloud && u !== GONE && !u.demo ? `<span class="pav-lvl" title="Niveau">${window.lvlOf?.(u) || 1}</span>` : ""}</span><div style="min-width:0"><h2${window.cosName?.(u) || ""}>${esc(u.name)}${vb(u)}</h2>${mine && cloud ? `<button class="handle acc-btn" data-action="accounts" aria-label="Changer de compte">@${esc(u.handle)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button> ${window.lvlChip?.(u) || ""}` : `<div class="handle">@${esc(u.handle)} ${window.lvlChip?.(u) || ""}</div>`}${window.cosTitle?.(u) || ""}
       <div class="prof-actions">${mine ? `<button class="btn sec" data-action="editprof">Modifier le profil</button><button class="btn sec" data-action="account" aria-label="Compte">${"Compte"}</button><button class="btn sec" data-view="quests">Objectifs</button>${cloud ? `<button class="btn sec" data-card="${u.id}">Carte</button>` : ""}`
         : u === GONE ? "" : `<button class="btn ${isFollowing(S.session, u.id) ? "sec" : "primary"}" data-follow="${u.id}">${isFollowing(S.session, u.id) ? "Abonné" : "Suivre"}</button>${u.demo ? "" : `<button class="btn sec" id="pMsg">Message</button><button class="btn sec" data-card="${u.id}" aria-label="Carte de joueur">Carte</button>`}`}</div></div></div>
     ${u.bio ? `<p class="bio">${esc(u.bio)}</p>` : mine ? `<p class="bio" style="color:var(--muted)">Ajoute une bio pour dire à quoi tu joues.</p>` : ""}
@@ -895,14 +895,72 @@ $("#epSave").onclick = async () => {
   Object.assign(u, next); save.users(); close("editprof"); renderMe(); if (S.view === "profile") renderProfile(); toast("Profil mis à jour");
 };
 
+/* ---- plusieurs comptes sur le même téléphone (comme Instagram) ----
+   Chaque compte connecté garde sa session Supabase sur cet appareil, exactement comme la session active le fait déjà.
+   Changer de compte = reprendre la session de l'autre, puis relancer l'appli proprement. */
+const ACC = {
+  list: () => store.get("accounts", []),
+  save: l => store.set("accounts", l),
+  async remember() {
+    if (!cloud || !S.session) return; const u = me(), s = await cloud.fullSession().catch(() => null); if (!u || !s || s.user?.id !== u.id) return;
+    const l = ACC.list(), a = { uid: u.id, handle: u.handle, name: u.name, avatar: u.avatar || "", at: s.access_token, rt: s.refresh_token }, i = l.findIndex(x => x.uid === u.id);
+    if (i >= 0) l[i] = a; else l.push(a); ACC.save(l.slice(-5));
+  },
+  tokens(s) { const l = ACC.list(), a = l.find(x => x.uid === s?.user?.id); if (a) { a.at = s.access_token; a.rt = s.refresh_token; ACC.save(l); } },
+  drop: uid => ACC.save(ACC.list().filter(a => a.uid !== uid)),
+};
+async function openAccounts() {
+  close("account"); await ACC.remember();
+  $("#accList").innerHTML = ACC.list().map(a => `<button class="acc-row${a.uid === S.session ? " on" : ""}" data-acc="${esc(a.uid)}">${avatar({ id: a.uid, name: a.name, handle: a.handle, avatar: a.avatar }, 44)}<span class="acc-who"><b>${esc(a.name)}</b><small>@${esc(a.handle)}</small></span>${a.uid === S.session ? '<i class="acc-on" aria-label="Compte actuel"></i>' : ""}</button>`).join("");
+  open("accounts");
+}
+// l'écran de passage : l'avatar du compte dans l'anneau d'éclipse, puis l'appli repart sur ce compte
+async function enterAccount(a, back) {
+  const ov = $("#accSwitch");
+  ov.innerHTML = `<div class="pav">${avatar({ id: a.uid, name: a.name, handle: a.handle, avatar: a.avatar }, 84)}</div><small>Passage à</small><b>@${esc(a.handle)}</b>`;
+  ov.classList.remove("hidden"); close("accounts");
+  try { await cloud.useSession(a); }
+  catch (e) {
+    ACC.drop(a.uid); ov.classList.add("hidden");
+    if (back) await cloud.useSession(back).catch(() => {});
+    else { S.session = null; showAuth("login"); }
+    return toast(`La session de @${a.handle} a expiré : reconnecte-toi à ce compte`);
+  }
+  sessionStorage.removeItem("rsp.adding"); stopLive();
+  setTimeout(() => location.reload(), 420);
+}
+async function switchAccount(uid) {
+  if (uid === S.session) return close("accounts");
+  const a = ACC.list().find(x => x.uid === uid); if (!a) return;
+  await ACC.remember(); enterAccount(a, ACC.list().find(x => x.uid === S.session));
+}
+// ajouter un compte : on garde celui-ci de côté, on quitte la session sur cet appareil seulement, et l'écran de connexion s'ouvre
+async function addAccount() {
+  close("accounts"); await ACC.remember();
+  const prev = S.session; sessionStorage.setItem("rsp.adding", prev || "");
+  stopLive(); await cloud.signOut().catch(() => {}); // déconnexion de cet appareil seulement : la session gardée reste valable
+  S.session = null; showAuth("login");
+}
+$("#accList").onclick = e => { const b = e.target.closest("[data-acc]"); if (b) switchAccount(b.dataset.acc); };
+$("#accAdd").onclick = () => addAccount();
+$("#liBack").onclick = () => { const a = ACC.list().find(x => x.uid === sessionStorage.getItem("rsp.adding")); if (a) enterAccount(a); };
+
 /* ---- account ---- */
-$("#acSwitch").onclick = () => { close("account"); S.session = null; store.set("session", null); showAuth("list"); };
-$("#acLogout").onclick = async () => { close("account"); if (cloud) { await cloud.signOut().catch(() => {}); stopLive(); } S.session = null; store.set("session", null); showAuth(); };
+$("#acSwitch").onclick = () => { if (cloud) return openAccounts(); close("account"); S.session = null; store.set("session", null); showAuth("list"); };
+$("#acLogout").onclick = async () => {
+  close("account"); const was = S.session;
+  if (cloud) { ACC.drop(was); await cloud.signOut().catch(() => {}); stopLive(); }
+  S.session = null; store.set("session", null);
+  const next = cloud && ACC.list()[0]; if (next) return enterAccount(next); // un autre compte est enregistré : on y passe
+  showAuth();
+};
 $("#acDelete").onclick = async () => {
   if (!confirm("Supprimer ton compte ? Tes clips, abonnements et messages seront effacés. C'est définitif.")) return;
   if (cloud) {
     try { await cloud.deleteAccount(); } catch (e) { return toast(errMsg(e)); }
-    stopLive(); S.session = null; close("account"); showAuth(); return toast("Compte supprimé");
+    ACC.drop(S.session); stopLive(); S.session = null; close("account");
+    const next = ACC.list()[0]; if (next) return enterAccount(next);
+    showAuth(); return toast("Compte supprimé");
   }
   const id = S.session;
   S.clips.filter(c => c.uid === id).forEach(deleteClip);
@@ -1125,11 +1183,12 @@ $("#file").onchange = e => setFile(e.target.files[0]);
 ["dragover", "dragenter"].forEach(ev => $("#drop").addEventListener(ev, e => { e.preventDefault(); $("#drop").classList.add("over"); }));
 ["dragleave", "drop"].forEach(ev => $("#drop").addEventListener(ev, e => { e.preventDefault(); $("#drop").classList.remove("over"); }));
 $("#drop").addEventListener("drop", e => setFile(e.dataTransfer.files[0]));
-// Big or long videos are compressed on the device first (720p), so they fit under the server's 50 MB limit.
+// La vidéo d'origine part telle quelle si elle est déjà lisible partout (H.264, 1080p au plus, moins de 45 Mo) : aucune perte.
+// Sinon elle est recompressée sur le téléphone en 1080p à haut débit, pour tenir sous la limite de 50 Mo du serveur.
 async function prepareVideo(file, onProgress) {
-  if (file.size <= 25 * 1024 * 1024) return file;
   let mod; try { mod = await import("./compress.js"); } catch (e) { mod = null; }
   if (!mod || !mod.canCompress()) { if (file.size <= 45 * 1024 * 1024) return file; throw new Error("too_big"); }
+  if (await mod.keepOriginal(file)) return file;
   try { const r = await mod.compress(file, onProgress); if (r.droppedAudio) toast("Le son n'a pas pu être gardé sur ce navigateur"); return r.file; }
   catch (e) { if (e.message === "too_long") throw e; console.warn(e); if (file.size <= 45 * 1024 * 1024) return file; throw new Error("too_big"); }
 }
@@ -1178,7 +1237,12 @@ function showAuth(mode) {
   $("#boot")?.remove();
   $("#auth").classList.remove("hidden");
   ["authAccounts", "signup1", "signup2", "loginForm"].forEach(id => $("#" + id).classList.add("hidden"));
-  if (cloud && mode !== "profile") { $("#liPass").value = ""; $("#liMsg").textContent = ""; $("#loginForm").classList.remove("hidden"); return; }
+  if (cloud && mode !== "profile") {
+    $("#liPass").value = ""; $("#liMsg").textContent = ""; $("#loginForm").classList.remove("hidden");
+    const back = ACC.list().find(x => x.uid === sessionStorage.getItem("rsp.adding")), lb = $("#liBack");
+    lb.classList.toggle("hidden", !back); if (back) lb.textContent = `Revenir à @${back.handle}`;
+    return;
+  }
   $("#su1Step").textContent = cloud ? "Ton profil · étape 1 sur 2" : "Étape 1 sur 2";
   const real = S.users.filter(u => !u.demo);
   if (!cloud && (mode === "list" || !mode) && real.length) {
@@ -1226,6 +1290,7 @@ function login(id) {
   S.session = id; if (!cloud) store.set("session", id); $("#auth").classList.add("hidden");
   S.view = "feed"; S.filter = null; S.convId = null; S.ex = { games: [], cats: [] };
   renderMe(); renderTaste(); renderSuggest(); renderBadges(); setView("feed"); window.Quests?.load(true);
+  if (cloud) { sessionStorage.removeItem("rsp.adding"); ACC.remember(); }
 }
 
 /* ---- cloud login (email + password) ---- */
@@ -1290,7 +1355,7 @@ async function cloudEnter(uid) {
   cloud = cl;
   if (CLOUD && !cloud) toast("Impossible de joindre le serveur. Vérifie ta connexion.");
   if (cloud) {
-    $("#acSwitch").classList.add("hidden");
+    cloud.onTokens((ev, s) => { if (s && (ev === "TOKEN_REFRESHED" || ev === "SIGNED_IN")) ACC.tokens(s); });
     let uid = null; try { uid = await cloud.session(); } catch (e) {}
     return uid ? cloudEnter(uid) : showAuth("login");
   }
@@ -1535,6 +1600,48 @@ addEventListener("appinstalled", () => { if (GATED) $("#gateNote").textContent =
   new MutationObserver(ms => ms.forEach(m => { const b = m.target; if (b.classList.contains("on") && !(m.oldValue || "").split(" ").includes("on")) play(b.querySelector(".i3")); }))
     .observe(pad, { attributes: true, attributeFilter: ["class"], attributeOldValue: true, subtree: true });
   pad.addEventListener("pointerdown", e => { const b = e.target.closest(".pad-tray button,.plus"); if (b) play(b.querySelector(".i3")); });
+})();
+
+/* ---- en haut de « Pour toi », tirer vers le bas : une comète de lumière descend, on relâche, le fil se remélange ---- */
+(function pullRefresh() {
+  const feed = $("#feed"), ind = document.createElement("div");
+  ind.className = "ptr"; ind.setAttribute("aria-hidden", "true"); ind.innerHTML = '<i class="loader"></i>';
+  $("#app").appendChild(ind);
+  let g = null, busy = false;
+  const TRIG = 78;
+  const set = (d, anim) => { const p = Math.min(1, d / TRIG); ind.style.transition = anim ? "transform .3s var(--ease),opacity .3s" : "none"; ind.style.opacity = d > 4 ? Math.min(1, p * 1.3) : 0;
+    ind.style.transform = `translate(-50%, ${Math.min(d, TRIG + 30) * .9}px) rotate(${d * 3}deg) scale(${.6 + .4 * p})`; ind.classList.toggle("ready", d >= TRIG); };
+  feed.addEventListener("touchstart", e => {
+    g = null; if (busy || S.view !== "feed" || isDesk() || e.touches.length > 1 || feed.scrollTop > 2 || e.target.closest("[data-seek],.bar")) return;
+    g = { y: e.touches[0].clientY, x: e.touches[0].clientX, d: 0, live: false };
+  }, { passive: true });
+  feed.addEventListener("touchmove", e => {
+    if (!g) return; const dy = e.touches[0].clientY - g.y, dx = e.touches[0].clientX - g.x;
+    if (!g.live) { if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return; if (dy <= 0 || Math.abs(dx) > dy) { g = null; return; } g.live = true; g.y += 8; }
+    if (e.cancelable) e.preventDefault();
+    g.d = Math.max(0, e.touches[0].clientY - g.y) * .55; // le fil résiste un peu, comme un élastique
+    feed.style.transform = `translateY(${g.d * .55}px)`; set(g.d);
+  }, { passive: false });
+  const end = () => {
+    if (!g) return; const k = g; g = null; if (!k.live) return;
+    feed.style.transition = "transform .35s var(--ease)"; feed.style.transform = ""; setTimeout(() => feed.style.transition = "", 360);
+    if (k.d < TRIG) return set(0, true);
+    busy = true; ind.classList.add("spin"); set(TRIG, true);
+    try { navigator.vibrate?.(8); } catch (e) {}
+    const done = () => { freshFeed(); renderFeed(); ind.classList.remove("spin"); set(0, true); busy = false; };
+    // on va aussi chercher les nouveaux clips sur le serveur (une seconde au plus, sinon on remélange ce qu'on a)
+    Promise.race([cloud ? sync().catch(() => {}) : Promise.resolve(), new Promise(r => setTimeout(r, 1000))]).then(() => setTimeout(done, 250));
+  };
+  feed.addEventListener("touchend", end); feed.addEventListener("touchcancel", end);
+})();
+
+(function profileLongPress() {
+  const b = $('#pad .pb[data-view="me"]'), side = $("#meCard"); let t = null, fired = 0;
+  const start = () => { clearTimeout(t); t = setTimeout(() => { if (!cloud || !S.session) return; fired = Date.now(); try { navigator.vibrate?.(12); } catch (e) {} openAccounts(); }, 480); };
+  const stop = () => clearTimeout(t);
+  [b, side].forEach(el => { if (!el) return; el.addEventListener("pointerdown", start); ["pointerup", "pointerleave", "pointercancel"].forEach(ev => el.addEventListener(ev, stop));
+    el.addEventListener("click", e => { if (Date.now() - fired < 700) { e.stopPropagation(); e.preventDefault(); } }, true);
+    el.addEventListener("contextmenu", e => e.preventDefault()); });
 })();
 
 (function padMenu() {

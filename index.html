@@ -225,6 +225,7 @@
       <p class="hint" id="liMsg" style="margin-top:12px;font-size:13px;color:var(--hype);min-height:18px"></p>
       <button class="btn primary" type="submit" style="margin-top:10px">Se connecter</button>
       <button class="btn sec" type="button" id="liSignup" style="width:100%;margin-top:10px;padding:13px">Créer un compte</button>
+      <button class="btn ghost hidden" type="button" id="liBack" style="width:100%;margin-top:6px;padding:12px"></button>
     </form>
 
     <form id="signup1" class="hidden" autocomplete="off">
@@ -337,6 +338,16 @@
     </div>
   </div>
 </div>
+
+<div class="scrim" id="accounts">
+  <div class="sheet sm">
+    <h2>Comptes</h2>
+    <p class="sub">Passe d'un compte à l'autre sans te reconnecter.</p>
+    <div class="acc-list" id="accList"></div>
+    <button class="acc-add" id="accAdd"><span class="acc-plus"><svg><use href="#i-plus"/></svg></span>Ajouter un compte</button>
+  </div>
+</div>
+<div class="acc-switch hidden" id="accSwitch" aria-live="polite"></div>
 
 <div class="scrim" id="install">
   <div class="sheet sm">
