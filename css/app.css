@@ -1554,3 +1554,79 @@ video.bn-vid.on{opacity:1}
 [data-nc=n_ceo]{background-image:linear-gradient(100deg,#c9ced8 0,#fff 20%,#aab0bc 34%,#fff 44%,#e8f3ff 48%,#fff 52%,#9aa0ab 64%,#f4f6fa 82%,#c9ced8 100%);animation-duration:2.2s;filter:drop-shadow(0 0 7px rgba(220,235,255,.4))}
 .ic-banner.bn-b_officiel,.ic-banner.bn-b_ceo{--rc:#f4f4f5}
 @media (prefers-reduced-motion:reduce){.ptitle[data-r=unique],.ptitle[data-r=unique]::before,.ptitle[data-r=unique]::after,[data-nc=n_officiel],[data-nc=n_ceo]{animation:none}}
+
+/* ===================== Interface v2 : ce qui distingue Klutchy (rangs, niveau, manette) ===================== */
+/* emblème de rang en 3D (bandes de 24 images calculées avec Three.js : outils/recompenses-3d/rangs.html) et jauge vers le rang suivant */
+.tier{position:relative;overflow:hidden;gap:5px;padding:5px 10px 6px 5px}
+.tier i.rk{width:20px;height:20px;border-radius:0;transform:none;flex:none;background:url(../assets/ranks/rk_commun.webp?v=1) 0 0/2400% 100% no-repeat}
+.clip.t-rare .tier i.rk{background-image:url(../assets/ranks/rk_rare.webp?v=1)}
+.clip.t-epique .tier i.rk{background-image:url(../assets/ranks/rk_epique.webp?v=1)}
+.clip.t-legendaire .tier i.rk{background-image:url(../assets/ranks/rk_legendaire.webp?v=1)}
+.clip.on .tier i.rk{animation:rk3d 2.4s steps(24,jump-none) infinite}
+.clip.on .player.rankup .tier i.rk{animation-duration:.6s}
+@keyframes rk3d{to{background-position:100% 0}}
+.tier b{margin-left:0}
+.tier .tp{position:absolute;left:30px;right:10px;bottom:3px;height:2px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden}
+.tier .tp i{display:block;width:0;height:100%;border-radius:2px;background:var(--tier,#fff);transform:none;box-shadow:0 0 6px var(--tier,#fff);transition:width .6s cubic-bezier(.22,1,.36,1)}
+.clip.t-commun .tier .tp i{background:#d4d4d8;box-shadow:none}
+.clip.t-legendaire .tier .tp{display:none}
+.clip.t-legendaire .tier{padding-bottom:5px}
+
+/* haut de l'écran : un sélecteur en capsule (et non une rangée de mots), le niveau dans un anneau d'XP à gauche */
+@media (max-width:1023.98px){
+  .topbar{gap:0;padding-top:calc(10px + var(--top))}
+  .topbar>button:nth-child(-n+3){font-size:13.5px;font-weight:650;letter-spacing:-.005em;padding:9px 12px;text-shadow:none!important;
+    background:rgba(16,16,20,.55);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);border:1px solid rgba(255,255,255,.1);border-left:0;border-right:0}
+  .topbar>button:nth-child(1){border-left:1px solid rgba(255,255,255,.1);border-radius:999px 0 0 999px;padding-left:16px}
+  .topbar>button:nth-child(3){border-right:1px solid rgba(255,255,255,.1);border-radius:0 999px 999px 0;padding-right:16px}
+  .topbar>button:nth-child(-n+3)::after{left:12px;right:12px;bottom:4px}
+  .topbar>button:nth-child(1)::after{left:16px}.topbar>button:nth-child(3)::after{right:16px}
+  .app:has(#feed:not(.hidden)) .topbar>button:nth-child(-n+3):not(.on){color:rgba(255,255,255,.72)}
+}
+.top-quests.lv svg{display:none}
+.top-quests .lvring{position:relative;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(16,16,20,.55);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.1)}
+.top-quests .lvring[hidden]{display:none}
+.top-quests .lvring::before{content:"";position:absolute;inset:2px;border-radius:50%;
+  background:conic-gradient(#ff8a3d 0,#fff calc(var(--p,0)*.5%),#5b8cff calc(var(--p,0)*1%),rgba(255,255,255,.14) 0);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px))}
+.top-quests .lvring b{font:700 13px/1 var(--mono);color:#fff;letter-spacing:-.02em}
+
+/* manette : libellés toujours visibles, cibles de 44 pt et plus, un trait de lumière glisse sous l'onglet actif */
+.tabbar.pad{height:calc(58px + var(--bottom));padding-top:4px}
+.tabbar.pad .pb{width:100%;max-width:78px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#8e8e96}
+.tabbar.pad .pi{width:32px;height:32px}
+.tabbar.pad .pb.on .pi{background:none;box-shadow:none}
+.tabbar.pad .pb b,.tabbar.pad.open .pb b{position:static;transform:none;opacity:1;font-size:10px;font-weight:600;letter-spacing:.01em;color:inherit;transition:color .2s}
+.tabbar.pad .pb.on,.tabbar.pad.open .pb.on{color:#fff}
+.tabbar.pad .pb:not(.on) .i3{filter:brightness(1.75) contrast(1.05)}
+.tabbar.pad .badge{top:3px;right:calc(50% - 22px)}
+.pad-leds{display:none}
+.pad-sel{position:absolute;left:var(--selx,50%);bottom:calc(var(--bottom) + 2px);width:22px;height:3px;margin-left:-11px;border-radius:2px;z-index:3;pointer-events:none;
+  background:var(--trail);box-shadow:var(--trail-glow);transform:translateY(var(--lift));transition:left .42s cubic-bezier(.34,1.56,.64,1),transform .42s cubic-bezier(.34,1.56,.64,1),opacity .2s}
+.tabbar.pad.nosel .pad-sel{opacity:0}
+/* le bouton publier : un bouton de manette en chrome, cerclé de la traînée de lumière */
+.tabbar.pad .plus{width:52px;height:52px;margin-top:-30px;border:2px solid transparent;
+  background:radial-gradient(circle at 34% 26%,#fff 0,#f2f3f6 32%,#c8ccd4 78%,#9aa0ab 100%) padding-box,conic-gradient(from 210deg,#ff8a3d,#fff 30%,#5b8cff 62%,#ff8a3d) border-box;
+  box-shadow:0 0 0 5px #0b0b0d,0 8px 20px rgba(0,0,0,.65),0 0 18px rgba(255,170,120,.22),inset 0 -3px 6px rgba(0,0,0,.2),inset 0 2px 3px rgba(255,255,255,.9)}
+.tabbar.pad .plus:active{background:radial-gradient(circle at 34% 26%,#fff 0,#e8eaee 40%,#b8bdc6 100%) padding-box,conic-gradient(from 300deg,#ff8a3d,#fff 30%,#5b8cff 62%,#ff8a3d) border-box}
+@media (prefers-reduced-motion:reduce){.clip.on .tier i.rk{animation:none}.pad-sel{transition:none}}
+/* montée de rang : l'emblème 3D du nouveau rang surgit et tourne dans l'anneau */
+.rankup-fx .ru-rk{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px;background:0 0/2400% 100% no-repeat;
+  animation:ruPop .55s cubic-bezier(.34,1.56,.64,1) both,rk3d .8s steps(24,jump-none) 2}
+@keyframes ruPop{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.rankup-fx .ru-rk{animation:none}}
+/* profil sur téléphone : avatar à gauche, nom / pseudo / titre à droite, et les boutons sur toute la largeur en dessous (plus de colonne de boutons) */
+@media (max-width:1023.98px){
+  .prof-head{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;row-gap:3px;align-items:center}
+  .prof-head>.pav{grid-column:1;grid-row:1/span 3}
+  .prof-head>div{display:contents}
+  .prof-head>div>*{grid-column:2;justify-self:start}
+  .prof-head>div>h2{align-self:end}
+  .prof-head>div>.ptitle{align-self:start;margin-top:4px}
+  .prof-head .lvl{display:none} /* le niveau est déjà sur l'avatar */
+  .prof-head .prof-actions{grid-column:1/-1;justify-self:stretch;display:flex;gap:8px;margin-top:16px}
+  .prof-head .prof-actions>.btn{flex:1;min-width:0;padding-left:8px;padding-right:8px}
+  .prof-head .prof-actions>.pmore{flex:none}
+  .prof-head .prof-actions:has([data-action=editprof]){display:grid;grid-template-columns:1fr 1fr}
+}
