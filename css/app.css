@@ -1477,3 +1477,50 @@ video.bn-vid.on{opacity:1}
 .prof-head[class*=" bn-"]{padding:30px 20px}
 .q-hero[class*=" bn-"],.pv-card[class*=" bn-"]{padding:22px 20px}
 .prof-head .pav:has(.av[class*=" fr-"])::before,.prof-head .pav:has(.av[class*=" fr-"])::after{display:none}
+
+/* ===== modération : signaler, bloquer, contact, âge et conditions ===== */
+.menu .menu-a{display:flex;align-items:center;gap:12px;padding:13px 10px;border-radius:12px;font-size:15px;color:inherit;text-decoration:none}
+.menu .menu-a:active{background:var(--surface-2)}
+.menu .menu-a svg,.menu button svg{width:20px;height:20px;flex:none}
+.menu .badge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;font:600 11px/20px var(--mono);text-align:center}
+.menu .badge:empty{display:none}
+.menu .danger-row{color:#ff6b78}
+.field select{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;outline:none;font-size:16px;color:var(--text);appearance:none}
+.rep-reasons{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.rep-reasons button{display:flex;align-items:center;gap:12px;min-height:44px;padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font-size:15px;text-align:left;transition:border-color .15s,background .15s}
+.rep-reasons button::before{content:"";width:16px;height:16px;border-radius:50%;border:1.5px solid var(--muted);flex:none;transition:all .15s}
+.rep-reasons button[aria-checked=true]{border-color:#fff;background:color-mix(in srgb,#fff 6%,var(--surface-2))}
+.rep-reasons button[aria-checked=true]::before{border:5px solid #fff;box-shadow:0 0 8px rgba(255,255,255,.6)}
+.chk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:13.5px;line-height:1.45;color:var(--muted);cursor:pointer}
+.chk input{width:20px;height:20px;margin:0;flex:none;accent-color:#f4f4f5}
+.chk a{color:var(--text);text-decoration:underline}
+.age-msg{margin-top:8px;color:var(--hype);min-height:0}
+.age-msg:empty{display:none}
+.legal-links{margin-top:18px;font-size:12px;line-height:1.6;color:var(--muted);text-align:center}
+.legal-links a,.legal-links button{color:var(--text);text-decoration:underline;font-size:12px}
+.cm .cmt{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.cm .cmx{font-size:12px;color:var(--muted);padding:6px 0;min-height:32px}
+.cm .cmx:active{color:var(--text)}
+.cm .cmh{font:500 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--hype);font-style:normal}
+.ghidden{position:absolute;left:6px;top:6px;font:600 9.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:3px 6px;border-radius:6px;background:rgba(11,11,13,.8);color:var(--hype)}
+.prof-actions .pmore{padding-left:12px;padding-right:12px}
+.prof-actions .pmore svg{width:18px;height:18px}
+[data-mid]{-webkit-touch-callout:none}
+#modq .sheet{max-height:92%}
+#mqBody{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.mq-item{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line)}
+.mq-item.mq-row{flex-direction:row;align-items:center;justify-content:space-between}
+.mq-top{font-size:14px;line-height:1.4}
+.mq-top span{display:block;font:500 11px var(--mono);color:var(--muted);margin-top:2px}
+.mq-top .link,.mq-row .link{color:var(--text);text-decoration:underline}
+.mq-ex{font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word;padding:10px 12px;border-radius:10px;background:var(--bg)}
+.mq-mail a{font-size:13px;color:var(--text)}
+.mq-clip{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text)}
+.mq-clip img{width:54px;height:72px;object-fit:cover;border-radius:8px}
+.mq-tags{display:flex;flex-wrap:wrap;gap:6px}
+.mq-tags span{font:600 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+.mq-tags .hid{color:var(--hype);border-color:color-mix(in srgb,var(--hype) 40%,transparent)}
+.mq-notes{margin:0;padding-left:18px;font-size:13px;color:var(--muted)}
+.mq-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+/* contact et conditions doivent passer devant l'écran de connexion */
+#contact,#terms{z-index:90}

@@ -1,0 +1,24 @@
+/* pages légales : même ambiance que l'appli, lisibles sans rien charger d'autre */
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#0b0b0d;color:#e4e4e7;font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:720px;margin:0 auto;padding:28px 20px 80px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+header img{width:36px;height:36px}
+header a{color:#a1a1aa;font-size:14px;text-decoration:none;margin-left:auto;padding:10px 0}
+.eyebrow{font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:#8b8b93}
+h1{font-size:30px;line-height:1.15;letter-spacing:-.02em;margin:6px 0 6px;color:#f4f4f5}
+.maj{color:#8b8b93;font-size:14px;margin:0 0 28px}
+h2{font-size:19px;letter-spacing:-.01em;color:#f4f4f5;margin:34px 0 8px}
+p,li{color:#d4d4d8}
+ul{padding-left:20px}
+li{margin:4px 0}
+a{color:#f4f4f5}
+strong{color:#f4f4f5}
+.box{border:1px solid #1d1d22;background:#111114;border-radius:16px;padding:16px 18px;margin:18px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:999px;background:#f4f4f5;color:#0b0b0d;font-weight:600;text-decoration:none;margin-top:6px}
+nav.legal{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:48px;padding-top:20px;border-top:1px solid #1d1d22;font-size:14px}
+nav.legal a{color:#a1a1aa}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid #1d1d22}
+th{color:#f4f4f5;font-weight:600}

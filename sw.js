@@ -1,8 +1,8 @@
 // Service worker: lets Klutchy open like an installed app and work offline.
 // Bump VERSION whenever app files change so installed copies update.
-const VERSION = "klutchy-v48";
+const VERSION = "klutchy-v49";
 const SHELL = [
-  "./", "index.html", "css/app.css", "js/config.js", "js/app.js", "js/social.js", "js/quests.js", "js/rewards.js", "js/editor.js", "js/desktop.js", "js/cloud.js", "js/compress.js", "js/fx3d.js", "manifest.webmanifest",
+  "./", "index.html", "css/app.css", "js/config.js", "js/app.js", "js/social.js", "js/quests.js", "js/moderation.js", "js/rewards.js", "js/editor.js", "js/desktop.js", "js/cloud.js", "js/compress.js", "js/fx3d.js", "manifest.webmanifest",
   "assets/icons/klutchy-192.png?v=3", "assets/icons/klutchy-512.png?v=3", "assets/icons/klutchy-180.png?v=3", "assets/icons/klutchy-32.png?v=3",
   "assets/i3d/i3d-bell.webp?v=1", "assets/i3d/i3d-chats.webp?v=1", "assets/i3d/i3d-compass.webp?v=1", "assets/i3d/i3d-home.webp?v=1", "assets/i3d/i3d-msg.webp?v=1", "assets/i3d/i3d-plus.webp?v=1", "assets/i3d/i3d-search.webp?v=1", "assets/i3d/i3d-swords.webp?v=1", "assets/i3d/i3d-target.webp?v=1", "assets/i3d/i3d-user.webp?v=1",
   "assets/brand/lockup-blanc.png?v=1", "assets/brand/k-chrome.png?v=1", "assets/intro-logo.jpg?v=1",

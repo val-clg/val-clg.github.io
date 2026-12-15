@@ -118,11 +118,12 @@ async function renderChan() {
 function drawChat() {
   const box = $("#hchat"); if (!box) return;
   let html = "", last = null;
-  SOC.msgs.forEach(m => {
+  SOC.msgs.filter(m => !window.isBlocked?.(m.uid)).forEach(m => {
+    const mk = m.uid === S.session ? "" : ` data-mid="${m.id}" data-mk="hub_message" data-mu="${m.uid}"`;
     const at = new Date(m.created_at).getTime(), u = userById(m.uid), cont = last && last.uid === m.uid && at - last.at < 5 * 6e4;
     if (!last || new Date(last.at).toDateString() !== new Date(at).toDateString()) html += `<div class="tstamp">${new Date(at).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}</div>`;
-    html += cont ? `<div class="hmsg cont"><p>${emo(linkify(m.t), m.uid)}</p></div>`
-      : `<div class="hmsg">${avatar(u, 36).replace('<span class="av', `<span data-user="${u.id}" class="av`)}<div><b data-user="${u.id}">${esc(u.name)}</b><time>${hhmm(at)}</time><p>${emo(linkify(m.t), m.uid)}</p></div></div>`;
+    html += cont ? `<div class="hmsg cont"${mk}><p>${emo(linkify(m.t), m.uid)}</p></div>`
+      : `<div class="hmsg"${mk}>${avatar(u, 36).replace('<span class="av', `<span data-user="${u.id}" class="av`)}<div><b data-user="${u.id}">${esc(u.name)}</b><time>${hhmm(at)}</time><p>${emo(linkify(m.t), m.uid)}</p></div></div>`;
     last = { uid: m.uid, at };
   });
   box.innerHTML = html || `<div class="sys">C'est le début de ce salon. Dis bonjour !</div>`;
@@ -446,7 +447,7 @@ async function renderLobby() {
 }
 function drawLobbyChat() {
   const box = $("#lchat"); if (!box) return;
-  box.innerHTML = SOC.lmsgs.length ? SOC.lmsgs.map(m => { const u = userById(m.uid); return `<div class="hmsg">${avatar(u, 28)}<div><b>${esc(u.name)}</b><time>${hhmm(new Date(m.created_at))}</time><p>${emo(linkify(m.t), m.uid)}</p></div></div>`; }).join("")
+  box.innerHTML = SOC.lmsgs.length ? SOC.lmsgs.filter(m => !window.isBlocked?.(m.uid)).map(m => { const u = userById(m.uid); return `<div class="hmsg"${m.uid === S.session ? "" : ` data-mid="${m.id}" data-mk="lobby_message" data-mu="${m.uid}"`}>${avatar(u, 28)}<div><b>${esc(u.name)}</b><time>${hhmm(new Date(m.created_at))}</time><p>${emo(linkify(m.t), m.uid)}</p></div></div>`; }).join("")
     : `<div class="sys">Organisez-vous ici : qui invite qui, à quelle heure…</div>`;
   box.scrollTop = box.scrollHeight;
 }
