@@ -1,0 +1,292 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Cadres 3D</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<style>
+body{margin:0;background:#0b0b0d;color:#f4f4f5;font:500 12px ui-monospace,monospace}
+#grid{position:relative;display:grid;grid-template-columns:repeat(4,220px);gap:0;width:880px}
+.t{position:relative;width:220px;height:250px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;box-sizing:border-box;text-transform:uppercase;letter-spacing:.1em;color:#8b8b93}
+.t::before{content:"V";position:absolute;left:50%;top:110px;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;background:#262a33;display:grid;place-items:center;font:600 44px system-ui;color:#f4f4f5}
+canvas#v{position:absolute;left:0;top:0;pointer-events:none}
+</style></head><body>
+<div id="grid"></div>
+<script type="module">
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+const TAU = Math.PI * 2, P = Object.fromEntries(new URLSearchParams(location.search));
+
+/* ---------- rendu ---------- */
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.toneMapping = THREE.ACESFilmicToneMapping; r.outputColorSpace = THREE.SRGBColorSpace; r.setClearColor(0, 0);
+
+// studio de reflets Klutchy : bandes blanches, orange et bleues (le même que le K chrome)
+const ec = document.createElement("canvas"); ec.width = 2048; ec.height = 1024; const e = ec.getContext("2d");
+const vg = e.createLinearGradient(0, 0, 0, 1024);
+vg.addColorStop(0, "#0a0a0c"); vg.addColorStop(.1, "#ffffff"); vg.addColorStop(.28, "#dfe3f2"); vg.addColorStop(.38, "#1a1b23");
+vg.addColorStop(.44, "#3a3d4c"); vg.addColorStop(.5, "#b9bccb"); vg.addColorStop(.56, "#2a2c36"); vg.addColorStop(.7, "#08080b"); vg.addColorStop(1, "#000");
+e.fillStyle = vg; e.fillRect(0, 0, 2048, 1024);
+const band = (u, w, col, y0 = .05, y1 = .95) => { const x = u * 2048, g = e.createLinearGradient(x - w, 0, x + w, 0); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(.5, col); g.addColorStop(1, "rgba(0,0,0,0)"); e.fillStyle = g; e.fillRect(x - w, y0 * 1024, 2 * w, (y1 - y0) * 1024); };
+band(.12, 70, "#2f63ff"); band(.37, 40, "#ff6a1f"); band(.62, 60, "#3d7bff"); band(.87, 55, "#ff7a2e"); band(.25, 24, "#ffffff", .2, .8); band(.75, 24, "#ffffff", .2, .8);
+const et = new THREE.CanvasTexture(ec); et.mapping = THREE.EquirectangularReflectionMapping; et.colorSpace = THREE.SRGBColorSpace;
+const ENV = new THREE.PMREMGenerator(r).fromEquirectangular(et).texture;
+
+const H = 1.4, cam = new THREE.PerspectiveCamera(30, 1, .1, 50); cam.position.set(0, 0, H / Math.tan(15 * Math.PI / 180));
+const AV = .86; // rayon de la photo (60 % de l'image)
+const occGeo = new THREE.CircleGeometry(AV, 128), occMat = new THREE.MeshBasicMaterial({ colorWrite: false });
+
+/* ---------- petites aides ---------- */
+const hash = (i, s = 1) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
+function vnoise(x, y, z) { // bruit de valeur 3D déterministe
+  const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), fx = x - X, fy = y - Y, fz = z - Z, s = t => t * t * (3 - 2 * t);
+  const h = (a, b, c) => hash(a * 157 + b * 113 + c * 271, 7), u = s(fx), v = s(fy), w = s(fz), l = (a, b, t) => a + (b - a) * t;
+  return l(l(l(h(X, Y, Z), h(X + 1, Y, Z), u), l(h(X, Y + 1, Z), h(X + 1, Y + 1, Z), u), v), l(l(h(X, Y, Z + 1), h(X + 1, Y, Z + 1), u), l(h(X, Y + 1, Z + 1), h(X + 1, Y + 1, Z + 1), u), v), w);
+}
+// anneau dont le rayon du tube varie : f(θ, φ, t) → facteur
+function liquidRing(R, tube, seg, rad, f) {
+  const g = new THREE.TorusGeometry(R, tube, rad, seg), base = g.attributes.position.array.slice(), pos = g.attributes.position;
+  return { geo: g, update(t) {
+    for (let i = 0; i < pos.count; i++) {
+      const x = base[i * 3], y = base[i * 3 + 1], z = base[i * 3 + 2], th = Math.atan2(y, x), cx = R * Math.cos(th), cy = R * Math.sin(th);
+      const lx = x - cx, ly = y - cy, ph = Math.atan2(z, lx * Math.cos(th) + ly * Math.sin(th)), k = f(th, ph, t);
+      pos.setXYZ(i, cx + lx * k, cy + ly * k, z * k);
+    }
+    pos.needsUpdate = true; g.computeVertexNormals();
+  } };
+}
+const glowVert = `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`;
+function glowPlane(frag, uniforms = {}) {
+  const m = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, ...uniforms }, vertexShader: glowVert, fragmentShader: `uniform float uT; varying vec2 vP; const float TAU=6.2831853;\n` + frag, transparent: true, depthWrite: false });
+  return new THREE.Mesh(new THREE.PlaneGeometry(2 * H, 2 * H), m);
+}
+const star = (x, y, s) => { const a = (60 / s).toFixed(2), b = (7 / s).toFixed(2); return `(exp(-abs(${x})*${a})*exp(-abs(${y})*${b}) + exp(-abs(${y})*${a})*exp(-abs(${x})*${b}))`; };
+function physical(o) { return new THREE.MeshPhysicalMaterial(o); }
+
+/* ---------- les 12 cadres ---------- */
+const ITEMS = [];
+const add = (id, label, env, exposure, build) => ITEMS.push({ id, label, env, exposure, build });
+
+// NÉON — un vrai tube de verre, du gaz bleu dedans, une lueur qui court
+add("f_neon", "Néon", .3, 1.2, s => {
+  const core = new THREE.Mesh(new THREE.TorusGeometry(.95, .03, 16, 300), new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 } },
+    vertexShader: `varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `uniform float uT; varying vec3 vP; void main(){ float a=atan(vP.y,vP.x), d=mod(a-uT*6.2831853+3.14159,6.2831853)-3.14159; float h=exp(-d*d*3.); gl_FragColor=vec4(mix(vec3(.2,.6,1.),vec3(.85,.95,1.),h),1.); }` }));
+  const glass = new THREE.Mesh(new THREE.TorusGeometry(.95, .058, 48, 220), physical({ color: 0xffffff, roughness: .02, transmission: 1, thickness: .1, ior: 1.4, clearcoat: 1, envMapIntensity: .55 }));
+  const glow = glowPlane(`void main(){ float r=length(vP), a=atan(vP.y,vP.x), d=mod(a-uT*TAU+3.14159,TAU)-3.14159; float b=.85+.15*sin(uT*TAU*2.);
+    float g=(exp(-pow((r-.95)/.09,2.))*.55 + exp(-pow((r-.95)/.24,2.))*.28)*b*(1.+1.2*exp(-d*d*2.)); gl_FragColor=vec4(.35,.69,1.,clamp(g,0.,1.)); }`);
+  glow.position.z = -.12; s.add(glow, core, glass);
+  return t => { core.material.uniforms.uT.value = t; glow.material.uniforms.uT.value = t; };
+});
+
+// PIXEL — 40 cubes, un pixel allumé fait le tour et laisse une traînée
+add("f_pixel", "Pixel", .15, 1.3, s => {
+  const N = 40, geo = new RoundedBoxGeometry(.105, .105, .105, 2, .018), cubes = [];
+  for (let i = 0; i < N; i++) {
+    const a = i / N * TAU, m = new THREE.Mesh(geo, physical({ color: 0x1d3f66, roughness: .32, clearcoat: .8, clearcoatRoughness: .2, emissive: 0x5ab0ff, emissiveIntensity: 0 }));
+    m.position.set(.97 * Math.cos(a), .97 * Math.sin(a), 0); m.rotation.z = a; s.add(m); cubes.push(m);
+  }
+  return t => { const h = Math.floor(t * N); cubes.forEach((m, i) => { const d = (h - i + N) % N, l = Math.exp(-d / 4); m.material.emissiveIntensity = l * 2.2; m.position.z = .09 * l; m.scale.setScalar(1 + .18 * l); }); };
+});
+
+// POINTILLÉ — un collier de perles nacrées qui tourne, une vague les gonfle
+add("f_point", "Pointillé", .5, 1.5, s => {
+  const N = 27, g = new THREE.Group(), geo = new THREE.SphereGeometry(.064, 40, 20), pearls = [];
+  const mat = physical({ color: 0xffffff, roughness: .14, sheen: 1, sheenColor: 0x5ab0ff, sheenRoughness: .35, iridescence: .9, iridescenceIOR: 1.35, iridescenceThicknessRange: [250, 600], clearcoat: 1, clearcoatRoughness: .08, envMapIntensity: 1.4 });
+  for (let i = 0; i < N; i++) { const a = i / N * TAU, m = new THREE.Mesh(geo, mat); m.position.set(.97 * Math.cos(a), .97 * Math.sin(a), 0); g.add(m); pearls.push([m, a]); }
+  s.add(g);
+  return t => { g.rotation.z = -t * TAU * 2 / N; pearls.forEach(([m, a]) => m.scale.setScalar(1 + .35 * Math.pow(Math.max(0, Math.sin(a - t * TAU)), 8))); };
+});
+
+// GIVRE — de la vraie glace taillée, des éclats qui dépassent, des scintillements
+add("f_givre", "Givre", 1, 1.35, s => {
+  const ice = physical({ color: 0xe2f4ff, roughness: .1, transmission: .9, thickness: .35, ior: 1.31, attenuationColor: 0x7cc4ff, attenuationDistance: .6, flatShading: true, clearcoat: 1, envMapIntensity: 1.6 });
+  let geo = new THREE.TorusGeometry(.95, .072, 6, 44); geo = geo.toNonIndexed(); const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = vnoise(x * 5, y * 5, z * 5) - .5; p.setXYZ(i, x * (1 + n * .035), y * (1 + n * .035), z * (1 + n * .5)); }
+  geo.computeVertexNormals(); s.add(new THREE.Mesh(geo, ice));
+  const tips = [];
+  for (let i = 0; i < 14; i++) {
+    const a = hash(i, 3) * TAU, l = .14 + hash(i, 5) * .18, sh = new THREE.Mesh(new THREE.OctahedronGeometry(.05, 0), ice);
+    sh.scale.set(.7, l / .05 * .5, .7); sh.position.set((1.0 + l * .45) * Math.cos(a), (1.0 + l * .45) * Math.sin(a), 0); sh.rotation.z = a - Math.PI / 2 + (hash(i, 9) - .5) * .6; s.add(sh);
+    tips.push([(1.0 + l * .9) * Math.cos(a), (1.0 + l * .9) * Math.sin(a), hash(i, 11)]);
+  }
+  const tw = tips.slice(0, 5).map(([x, y, ph]) => `max(0.,sin(uT*TAU+${(ph * TAU).toFixed(3)}))*${star(`(vP.x-(${x.toFixed(3)}))`, `(vP.y-(${y.toFixed(3)}))`, .7)}`).join("+");
+  const sp = glowPlane(`void main(){ float g=${tw}; gl_FragColor=vec4(.9,.97,1.,clamp(g*1.3,0.,1.)); }`); sp.position.z = .2; s.add(sp);
+  return t => { sp.material.uniforms.uT.value = t; };
+});
+
+// PRISME — un anneau de verre à trois faces qui se vrille, il décompose la lumière
+add("f_prism", "Prisme", 1, 1.3, s => {
+  const R = .95, g = new THREE.TorusGeometry(R, .072, 3, 300).toNonIndexed(), base = g.attributes.position.array.slice(), pos = g.attributes.position;
+  const glass = new THREE.Mesh(g, physical({ color: 0xf3ecff, roughness: .03, transmission: 1, thickness: .22, ior: 1.5, dispersion: 4, iridescence: 1, iridescenceIOR: 1.8, iridescenceThicknessRange: [300, 900], clearcoat: 1, envMapIntensity: .7 }));
+  const core = new THREE.Mesh(new THREE.TorusGeometry(R, .034, 12, 300), new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 } },
+    vertexShader: `varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `uniform float uT; varying vec3 vP; void main(){ float a=atan(vP.y,vP.x)-uT*6.2831853; vec3 c=.55+.45*cos(a+vec3(0.,2.1,4.2)); gl_FragColor=vec4(c*1.1,1.); }` }));
+  s.add(core, glass);
+  return t => {
+    for (let i = 0; i < pos.count; i++) {
+      const x = base[i * 3], y = base[i * 3 + 1], z = base[i * 3 + 2], th = Math.atan2(y, x), c = Math.cos(th), sn = Math.sin(th);
+      const a = (x - R * c) * c + (y - R * sn) * sn, tw = th + t * TAU / 3, ra = a * Math.cos(tw) - z * Math.sin(tw), rz = a * Math.sin(tw) + z * Math.cos(tw);
+      pos.setXYZ(i, (R + ra) * c, (R + ra) * sn, rz);
+    }
+    pos.needsUpdate = true; g.computeVertexNormals(); core.material.uniforms.uT.value = t;
+  };
+});
+
+// CIRCUIT — une carte électronique en anneau, des impulsions courent sur les pistes
+add("f_circuit", "Circuit", .2, 1.4, s => {
+  const sh = new THREE.Shape(); sh.absarc(0, 0, 1.03, 0, TAU); const hole = new THREE.Path(); hole.absarc(0, 0, .87, 0, TAU, true); sh.holes.push(hole);
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: .04, bevelEnabled: true, bevelThickness: .012, bevelSize: .012, bevelSegments: 3, curveSegments: 160 });
+  const C = 1024, mk = () => { const c = document.createElement("canvas"); c.width = c.height = C; return c; }, base = mk(), em = mk();
+  const X = (rad, a) => [C / 2 + Math.cos(a) * rad / 2.06 * C, C / 2 - Math.sin(a) * rad / 2.06 * C];
+  const traces = []; // [rayon, a0, a1] arcs + barreaux radiaux
+  for (let k = 0; k < 3; k++) { const rad = .905 + k * .045; for (let j = 0; j < 7; j++) { const a0 = (j / 7 + hash(k * 9 + j, 2) * .05) * TAU, a1 = a0 + (.07 + hash(k * 9 + j, 4) * .06) * TAU; traces.push([rad, a0, a1]); } }
+  const bx = base.getContext("2d"); bx.fillStyle = "#15111c"; bx.fillRect(0, 0, C, C); bx.lineCap = "round";
+  const arc = (x, rad, a0, a1) => { x.beginPath(); const [cx, cy] = X(0, 0); x.arc(cx, cy, rad / 2.06 * C, -a1, -a0); x.stroke(); };
+  bx.strokeStyle = "#3b2d55"; bx.lineWidth = 5; traces.forEach(([rad, a0, a1]) => arc(bx, rad, a0, a1));
+  bx.fillStyle = "#d6a94a"; traces.forEach(([rad, a0, a1]) => [a0, a1].forEach(a => { const [x, y] = X(rad, a); bx.beginPath(); bx.arc(x, y, 9, 0, TAU); bx.fill(); }));
+  const map = new THREE.CanvasTexture(base), emap = new THREE.CanvasTexture(em); map.colorSpace = emap.colorSpace = THREE.SRGBColorSpace;
+  for (const tx of [map, emap]) { tx.repeat.set(1 / 2.06, 1 / 2.06); tx.offset.set(.5, .5); }
+  const m = new THREE.Mesh(geo, physical({ map, emissiveMap: emap, emissive: 0xffffff, emissiveIntensity: 1.6, roughness: .45, metalness: .35, clearcoat: .6, clearcoatRoughness: .3 })); m.position.z = -.03; s.add(m);
+  const ex = em.getContext("2d"); ex.lineCap = "round";
+  return t => {
+    ex.clearRect(0, 0, C, C); ex.fillStyle = "#000"; ex.fillRect(0, 0, C, C);
+    traces.forEach(([rad, a0, a1], i) => {
+      const sp = 1 + (i % 2), u = (t * sp + hash(i, 6)) % 1, a = a0 + (a1 - a0) * u, w = (a1 - a0) * .22;
+      ex.strokeStyle = "#a970ff"; ex.lineWidth = 5; ex.globalAlpha = .55; arc(ex, rad, a0, a1); ex.globalAlpha = 1;
+      ex.strokeStyle = "#f2e8ff"; ex.lineWidth = 8; ex.shadowColor = "#c9a8ff"; ex.shadowBlur = 18; arc(ex, rad, Math.max(a0, a - w), a); ex.shadowBlur = 0;
+      if (u > .9) { const [x, y] = X(rad, a1); ex.fillStyle = "#ffffff"; ex.beginPath(); ex.arc(x, y, 11, 0, TAU); ex.fill(); }
+    });
+    emap.needsUpdate = true;
+  };
+});
+
+// ORBITE — deux lunes en chrome font le tour et passent derrière ta photo
+add("f_orbit", "Orbite", .4, 1.3, s => {
+  const chrome = physical({ color: 0xe9dcff, metalness: 1, roughness: .06, clearcoat: 1, iridescence: .5, iridescenceIOR: 1.5 });
+  s.add(new THREE.Mesh(new THREE.TorusGeometry(.9, .026, 24, 220), chrome));
+  const orb = new THREE.Group(); orb.rotation.set(1.2, .0, -.45); s.add(orb);
+  orb.add(new THREE.Mesh(new THREE.TorusGeometry(1.16, .005, 8, 300), new THREE.MeshBasicMaterial({ color: 0xb79cff, transparent: true, opacity: .3 })));
+  const m1 = new THREE.Mesh(new THREE.SphereGeometry(.085, 48, 24), chrome), m2 = new THREE.Mesh(new THREE.SphereGeometry(.05, 32, 16), physical({ color: 0x2a1650, emissive: 0xa970ff, emissiveIntensity: 2.4 }));
+  orb.add(m1, m2);
+  const gl = glowPlane(`uniform vec2 uC; void main(){ vec2 d=vP-uC; float g=exp(-dot(d,d)/.012)*.8; gl_FragColor=vec4(.66,.44,1.,g); }`, { uC: { value: new THREE.Vector2() } }); s.add(gl);
+  const w = new THREE.Vector3();
+  return t => {
+    const a = t * TAU, b = a + Math.PI * .85; m1.position.set(1.16 * Math.cos(a), 1.16 * Math.sin(a), 0); m2.position.set(1.16 * Math.cos(b), 1.16 * Math.sin(b), 0);
+    orb.updateMatrixWorld(true); m2.getWorldPosition(w); gl.material.uniforms.uC.value.set(w.x, w.y); gl.position.z = w.z - .01; gl.material.uniforms.uT.value = t;
+  };
+});
+
+// ONDE — du métal liquide violet, des vagues font le tour
+add("f_onde", "Onde", 1, 1.3, s => {
+  const L = liquidRing(.94, .06, 320, 40, (th, ph, t) => 1 + .45 * Math.pow(.5 + .5 * Math.sin(3 * th - t * TAU), 3));
+  s.add(new THREE.Mesh(L.geo, physical({ color: 0xc8b0ff, metalness: 1, roughness: .1, clearcoat: 1, clearcoatRoughness: .05 })));
+  return L.update;
+});
+
+// LÉGENDE — chrome liquide, comme le K du logo, qui coule autour de toi
+add("f_legend", "Légende", 1, 1.5, s => {
+  const L = liquidRing(.95, .085, 360, 48, (th, ph, t) => 1 + .32 * Math.sin(3 * th + t * TAU) + .18 * Math.sin(7 * th - 2 * t * TAU + 1.3) + .12 * Math.sin(2 * ph + 5 * th - t * TAU));
+  s.add(new THREE.Mesh(L.geo, physical({ color: 0xffffff, metalness: 1, roughness: .04, clearcoat: 1, clearcoatRoughness: .02, iridescence: .4, iridescenceIOR: 1.7, iridescenceThicknessRange: [200, 500] })));
+  return L.update;
+});
+
+// ÉCLIPSE — ta photo devient la lune : couronne solaire, et le « diamant » qui s'allume
+add("f_eclipse", "Éclipse", 0, 1, s => {
+  const c = glowPlane(`void main(){ float r=length(vP), a=atan(vP.y,vP.x), R0=${AV.toFixed(3)};
+    float st=pow(.5+.5*sin(5.*a+.9*sin(3.*a-uT*TAU)),3.)*.7+pow(.5+.5*sin(9.*a-uT*TAU*2.+1.),4.)*.5;
+    float o=max(r-R0,0.), cor=exp(-o/(.045+.15*st))*step(R0-.004,r)*smoothstep(1.38,1.05,r), rim=exp(-pow((r-R0)/.014,2.));
+    vec3 col=mix(vec3(1.,.5,.16),vec3(1.,.93,.82),exp(-o/.07)); col=mix(col,vec3(.42,.68,1.),smoothstep(.12,.45,o)*.7);
+    vec2 d=vP-R0*vec2(.7071,.7071); float pu=.7+.3*sin(uT*TAU), bead=exp(-dot(d,d)/.0016), ray=${star("d.x", "d.y", 1)};
+    float I=cor*.95+rim*1.1+(bead*1.6+ray*.95)*pu; gl_FragColor=vec4(mix(col,vec3(1.),clamp(bead+rim*.6+ray*.5,0.,1.)),clamp(I,0.,1.)); }`);
+  c.position.z = -.05; s.add(c);
+  return t => { c.material.uniforms.uT.value = t; };
+});
+
+// BRAISE — de la roche volcanique, la lave pulse dans les fissures, des braises s'envolent
+add("f_braise", "Braise", .3, 1.2, s => {
+  const g = new THREE.TorusGeometry(.94, .088, 48, 260), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i), th = Math.atan2(v.y, v.x), c = new THREE.Vector3(.94 * Math.cos(th), .94 * Math.sin(th), 0), n = v.clone().sub(c).normalize();
+    v.addScaledVector(n, (vnoise(v.x * 7, v.y * 7, v.z * 7) - .5) * .05 + (vnoise(v.x * 18, v.y * 18, v.z * 18) - .5) * .02); p.setXYZ(i, v.x, v.y, v.z); }
+  g.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({ color: 0x120a08, roughness: .95 }), U = { uT: { value: 0 } };
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uT = U.uT;
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vO;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvO=position;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+      varying vec3 vO; uniform float uT;
+      float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+      float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
+      .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+      float n=vn(vO*5.)*.7+vn(vO*13.)*.3, cr=1.-smoothstep(.0,.035,abs(n-.5));
+      float pl=.5+.5*sin(uT*6.2831853+vn(vO*3.)*12.), h=cr*(.35+.65*pl);
+      totalEmissiveRadiance+=mix(vec3(1.,.22,.02),vec3(1.,.78,.32),h)*h*4. + vec3(.5,.08,0.)*pow(1.-n,6.)*pl;`);
+  };
+  s.add(new THREE.Mesh(g, mat));
+  const heat = glowPlane(`void main(){ float r=length(vP), pl=.75+.25*sin(uT*TAU); float g=exp(-pow((r-.95)/.16,2.))*.4*pl; gl_FragColor=vec4(1.,.35,.05,g); }`); heat.position.z = -.15; s.add(heat); U.heat = heat;
+  const N = 34, ph = new Float32Array(N), an = new Float32Array(N), sz = new Float32Array(N);
+  for (let i = 0; i < N; i++) { ph[i] = hash(i, 13); an[i] = (.12 + .76 * hash(i, 17)) * Math.PI; sz[i] = 3 + hash(i, 19) * 5; }
+  const pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N * 3), 3)); pg.setAttribute("ph", new THREE.BufferAttribute(ph, 1)); pg.setAttribute("an", new THREE.BufferAttribute(an, 1)); pg.setAttribute("sz", new THREE.BufferAttribute(sz, 1));
+  const pts = new THREE.Points(pg, new THREE.ShaderMaterial({ uniforms: { uT: U.uT, uS: { value: 1 } }, transparent: true, depthWrite: false,
+    vertexShader: `attribute float ph,an,sz; uniform float uT,uS; varying float vA; void main(){ float u=fract(uT*2.+ph); vec3 p=vec3(cos(an)*1.,sin(an)*1.,.12); p.y+=u*.42; p.x+=sin(u*9.+ph*20.)*.04; vA=sin(3.14159*u); gl_PointSize=sz*uS*(1.-u*.6); gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
+    fragmentShader: `varying float vA; void main(){ float d=length(gl_PointCoord-.5); float a=smoothstep(.5,0.,d)*vA; gl_FragColor=vec4(mix(vec3(1.,.42,.06),vec3(1.,.88,.55),smoothstep(.3,0.,d)),a); }` }));
+  s.add(pts); ITEMS.at(-1).pts = pts;
+  return t => { U.uT.value = t; U.heat.material.uniforms.uT.value = t; };
+});
+
+// COURONNE — un anneau d'or ciselé, une couronne en or et pierres qui tourne au-dessus
+add("f_couronne", "Couronne", .5, 1.6, s => {
+  const gold = physical({ color: 0xffd27a, metalness: 1, roughness: .12, clearcoat: .6, clearcoatRoughness: .1 });
+  s.add(new THREE.Mesh(new THREE.TorusGeometry(.95, .045, 32, 220), gold));
+  for (const rr of [.885, 1.015]) s.add(new THREE.Mesh(new THREE.TorusGeometry(rr, .014, 16, 220), gold));
+  for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, b = new THREE.Mesh(new THREE.SphereGeometry(.017, 16, 8), gold); b.position.set(.95 * Math.cos(a), .95 * Math.sin(a), .042); s.add(b); }
+  const cr = new THREE.Group(); cr.position.set(0, .93, .25); cr.scale.setScalar(1.2); s.add(cr);
+  const bandG = new THREE.CylinderGeometry(.25, .22, .11, 64, 1, true); cr.add(new THREE.Mesh(bandG, physical({ color: 0xffc35a, metalness: 1, roughness: .16, side: THREE.DoubleSide })));
+  const gems = [0xff2d55, 0x4da3ff];
+  for (let i = 0; i < 5; i++) {
+    const a = i / 5 * TAU, sp = new THREE.Mesh(new THREE.ConeGeometry(.045, .17, 24), gold); sp.position.set(.245 * Math.sin(a), .135, .245 * Math.cos(a)); cr.add(sp);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(.026, 24, 12), gold); ball.position.set(.245 * Math.sin(a), .23, .245 * Math.cos(a)); cr.add(ball);
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.032), physical({ color: gems[i % 2], roughness: 0, metalness: 0, transmission: .6, thickness: .1, ior: 2.4, clearcoat: 1, emissive: gems[i % 2], emissiveIntensity: .35 }));
+    gem.position.set(.236 * Math.sin(a + TAU / 10), 0, .236 * Math.cos(a + TAU / 10)); gem.rotation.y = a; cr.add(gem);
+  }
+  return t => { cr.rotation.set(.32, t * TAU / 5, -.08 + .05 * Math.sin(t * TAU)); cr.position.y = .93 + .02 * Math.sin(t * TAU); };
+});
+
+/* ---------- scènes ---------- */
+for (const it of ITEMS) {
+  const s = new THREE.Scene(); s.environment = ENV; const occ = new THREE.Mesh(occGeo, occMat); occ.renderOrder = -1; s.add(occ);
+  it.scene = s; it.update = it.build(s);
+}
+function draw(it, t) { it.update(t); it.scene.environmentRotation.set(0, it.env * t * TAU, 0); r.toneMappingExposure = it.exposure; r.render(it.scene, cam); }
+
+/* ---------- export : ?export=1 → images PNG par cadre dans out/<id>/ ---------- */
+if (P.export) {
+  const E = +(P.size || 256), F = +(P.frames || 40), only = P.only ? P.only.split(",") : null;
+  r.setPixelRatio(1); r.setSize(E, E, false); cam.aspect = 1; cam.updateProjectionMatrix();
+  for (const it of ITEMS) {
+    if (only && !only.includes(it.id)) continue;
+    if (it.pts) it.pts.material.uniforms.uS.value = E / 220;
+    // bande d'images côte à côte (même principe que les icônes 3D de la manette), en WebP avec transparence
+    const strip = document.createElement("canvas"); strip.width = E * F; strip.height = E; const sx = strip.getContext("2d");
+    for (let i = 0; i < F; i++) { draw(it, i / F); sx.drawImage(r.domElement, i * E, 0); }
+    const b = await new Promise(res => strip.toBlob(res, "image/webp", +(P.q || .86))); await fetch(`/save/strips/${it.id}.webp`, { method: "POST", body: b });
+  }
+  window.done = true; document.body.textContent = "fini";
+} else {
+  const grid = document.getElementById("grid"), T = 220;
+  ITEMS.forEach(it => { const d = document.createElement("div"); d.className = "t"; d.textContent = it.label; grid.appendChild(d); });
+  r.setPixelRatio(2); r.setSize(4 * T, 3 * 250); r.domElement.id = "v"; grid.appendChild(r.domElement); r.setScissorTest(true);
+  ITEMS.forEach(it => it.pts && (it.pts.material.uniforms.uS.value = 2));
+  const D = 3.2, freeze = P.t != null ? +P.t : null;
+  const loop = now => {
+    const t = freeze ?? (now / 1000 / D) % 1;
+    r.setClearColor(0, 0); r.setScissor(0, 0, 4 * T, 750); r.clear();
+    ITEMS.forEach((it, i) => { const x = (i % 4) * T, y = 750 - (Math.floor(i / 4) + 1) * 250 + 30; r.setViewport(x, y, T, T); r.setScissor(x, y, T, T); draw(it, t); });
+    if (freeze == null) requestAnimationFrame(loop); else window.done = true;
+  };
+  window.sheet = async (name = "sheet") => {
+    const c = document.createElement("canvas"), k = 2; c.width = 4 * T * k; c.height = 750 * k; const x = c.getContext("2d");
+    x.fillStyle = "#0b0b0d"; x.fillRect(0, 0, c.width, c.height);
+    ITEMS.forEach((it, i) => { const cx = ((i % 4) * T + 110) * k, cy = (Math.floor(i / 4) * 250 + 110) * k; x.fillStyle = "#262a33"; x.beginPath(); x.arc(cx, cy, 66 * k, 0, TAU); x.fill(); });
+    x.drawImage(r.domElement, 0, 0);
+    const b = await new Promise(res => c.toBlob(res, "image/png")); await fetch(`/save/sheet/${name}.png`, { method: "POST", body: b });
+  };
+  requestAnimationFrame(loop);
+}
+</script></body></html>
