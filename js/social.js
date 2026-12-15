@@ -202,6 +202,7 @@ const Voice = {
     if (!window.isSecureContext) return toast("Le vocal a besoin d'une adresse sécurisée (https) : essaie-le sur le site en ligne ou sur l'ordinateur");
     if (!navigator.mediaDevices?.getUserMedia) return toast("Ton navigateur ne permet pas le vocal");
     if (this.joining) return; this.joining = true; setTimeout(() => this.joining = false, 4000);
+    if (window.Perm && !(await Perm.micAsk())) return;
     try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }); }
     catch (e) { return toast("Autorise le micro pour rejoindre le vocal"); }
     this.chan = chan; this.hub = hub; this.muted = false; this.deaf = false;

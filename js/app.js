@@ -985,7 +985,7 @@ $("#liBack").onclick = () => { const a = ACC.list().find(x => x.uid === sessionS
 $("#acSwitch").onclick = () => { if (cloud) return openAccounts(); close("account"); S.session = null; store.set("session", null); showAuth("list"); };
 $("#acLogout").onclick = async () => {
   close("account"); const was = S.session;
-  if (cloud) { ACC.drop(was); await cloud.signOut().catch(() => {}); stopLive(); }
+  if (cloud) { ACC.drop(was); await window.Perm?.pushForget(); await cloud.signOut().catch(() => {}); stopLive(); }
   S.session = null; store.set("session", null);
   const next = cloud && ACC.list()[0]; if (next) return enterAccount(next); // un autre compte est enregistré : on y passe
   showAuth();
@@ -1025,7 +1025,7 @@ function renderActivity() {
       <span class="txt"><b>${esc(u.name)}</b> ${txt}${n.text ? ` <q>${esc(n.text)}</q>` : ""}<time>${ago(n.at)}</time></span>${right}</div>`;
   };
   const fresh = list.filter(n => Date.now() - n.at < DAY), older = list.filter(n => Date.now() - n.at >= DAY);
-  $("#activity").innerHTML = `<div class="chips" id="actChips">${filters.map(([k, l]) => `<button class="chip ${S.actFilter === k ? "on" : ""}" data-af="${k}">${l}</button>`).join("")}</div>` +
+  $("#activity").innerHTML = (window.Perm?.pushCard() || "") + `<div class="chips" id="actChips">${filters.map(([k, l]) => `<button class="chip ${S.actFilter === k ? "on" : ""}" data-af="${k}">${l}</button>`).join("")}</div>` +
     (list.length ? (fresh.length ? `<h3 class="label" style="margin-top:18px">Aujourd'hui</h3>${fresh.map(row).join("")}` : "") + (older.length ? `<h3 class="label" style="margin-top:18px">Plus tôt</h3>${older.map(row).join("")}` : "")
       : `<div class="empty" style="min-height:50vh"><h2>Rien de neuf</h2><p>Quand quelqu'un aimera, commentera, hypera tes clips ou s'abonnera à toi, ça s'affichera ici.</p></div>`);
   let changed = false; S.notifs.forEach(n => { if (n.to === S.session && !n.read) { n.read = true; changed = true; } }); if (changed) { save.notifs(); setTimeout(renderBadges, 0); remote(cloud?.markNotifsRead(S.session)); }
@@ -1391,7 +1391,7 @@ async function cloudEnter(uid) {
   S.session = uid;
   try { await sync(); } catch (e) { toast(errMsg(e)); return showAuth("login"); }
   if (!me()) return showAuth("profile"); // account exists but no profile yet
-  login(uid); startLive(); window.Mod?.afterSync();
+  login(uid); startLive(); window.Mod?.afterSync(); window.Perm?.afterLogin();
 }
 
 /* ================= boot ================= */

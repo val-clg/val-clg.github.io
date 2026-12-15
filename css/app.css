@@ -1524,3 +1524,18 @@ video.bn-vid.on{opacity:1}
 .mq-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
 /* contact et conditions doivent passer devant l'écran de connexion */
 #contact,#terms{z-index:90}
+
+/* autorisations : on explique avant que le téléphone demande */
+.perm-ask{text-align:center;display:flex;flex-direction:column;align-items:center}
+.perm-ask .sub{margin-bottom:18px}
+.perm-ic{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;margin-bottom:12px;background:var(--surface-2);border:1px solid var(--line);color:#fff;box-shadow:0 0 22px -6px rgba(255,255,255,.45)}
+.perm-ic svg{width:28px;height:28px}
+.perm-ic.sm{width:40px;height:40px;border-radius:13px;margin:0;flex:none}
+.perm-ic.sm svg{width:20px;height:20px}
+.perm-card{display:flex;align-items:center;gap:12px;padding:12px 8px 12px 12px;margin-bottom:14px;border-radius:16px;background:var(--surface);border:1px solid var(--line);animation:ruText .5s cubic-bezier(.22,1,.36,1) both}
+.perm-card > div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.perm-card b{font-size:14.5px}
+.perm-card small{font-size:12.5px;line-height:1.35;color:var(--muted)}
+.perm-x{width:36px;height:36px;display:grid;place-items:center;color:var(--muted);flex:none}
+.perm-x svg{width:16px;height:16px}
+@media (prefers-reduced-motion:reduce){.perm-card{animation:none}}
