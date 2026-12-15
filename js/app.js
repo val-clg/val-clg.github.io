@@ -328,7 +328,11 @@ function renderMe() {
 /* ================= feed ================= */
 function feedList() {
   const all = S.clips;
-  if (S.view === "single") { const c = clipById(S.single); return c ? [c] : []; }
+  if (S.view === "single") {
+    const l = (S.singleList || []).map(clipById).filter(Boolean);
+    if (l.some(c => c.id === S.single)) return l;
+    const c = clipById(S.single); return c ? [c] : [];
+  }
   if (S.view === "following") return all.filter(c => isFollowing(S.session, c.uid)).sort((a, b) => b.created - a.created);
   if (S.view === "results") { const f = S.filter; return all.filter(c => (!f.games.length || f.games.includes(c.game)) && (!f.cats.length || f.cats.includes(c.cat))).sort((a, b) => b.created - a.created); }
   return forYou(all).slice(0, 90);
@@ -652,9 +656,15 @@ function setView(v, opts = {}) {
   if (isInbox) renderInbox(v, opts);
   if (v === "results") { const f = S.filter, parts = [...f.games.map(id => gameById(id).name), ...f.cats.map(id => catById(id).name)]; $("#filterText").innerHTML = `Filtré : <b>${esc(parts.join(" · "))}</b>`; $("#filterEdit").classList.remove("hidden"); }
   window.Social?.render(v); window.Quests?.render(v); window.Desktop?.layout(v);
-  if (v === "single") { const c = clipById(S.single); $("#filterText").innerHTML = c ? `Clip de <b>@${esc(userById(c.uid).handle)}</b>` : "Clip"; $("#filterEdit").classList.add("hidden"); }
+  if (v === "single") {
+    const c = clipById(S.single); $("#filterText").innerHTML = S.singleLabel && (S.singleList || []).includes(S.single) ? S.singleLabel : c ? `Clip de <b>@${esc(userById(c.uid).handle)}</b>` : "Clip"; $("#filterEdit").classList.add("hidden");
+    // on arrive directement sur le clip touché ; les autres sont au-dessus et en dessous, à portée de swipe
+    const el = !opts.keep && [...$$("#feed .clip")].find(x => x.dataset.id === S.single); if (el) $("#feed").scrollTop = el.offsetTop;
+  }
 }
-function openClip(id) { S.single = id; setView("single"); }
+// list : les clips de la grille d'où on vient (dans l'ordre), pour pouvoir passer de l'un à l'autre en swipant
+function openClip(id, list = null, label = "") { S.single = id; S.singleList = list; S.singleLabel = label; setView("single"); }
+const gridIds = (t, attr) => [...t.closest(".grid,.cgrid,section,div").querySelectorAll(`[${attr}]`)].map(x => x.getAttribute(attr));
 function viewEl(v) { return FEEDS.includes(v) ? $("#feed") : v === "explore" ? $("#explore") : v === "profile" ? $("#profile") : v === "search" ? $("#search") : $("#p-" + v) || $("#inbox"); }
 function openProfile(uid) {
   if (S.view === "profile" && S.profileUid === uid) return;
@@ -785,7 +795,7 @@ $("#search").addEventListener("click", e => {
   if ((t = e.target.closest("[data-recent]"))) { S.sq = t.dataset.recent; return renderSearch(); }
   if ((t = e.target.closest("[data-stab]"))) { S.stab = t.dataset.stab; $("#search").scrollTop = 0; return renderSearch(); }
   if (e.target.closest("[data-user],[data-follow]")) { addRecent(S.sq); return; }
-  if ((t = e.target.closest("[data-sclip]"))) { addRecent(S.sq); S.back = "search"; return openClip(t.dataset.sclip); }
+  if ((t = e.target.closest("[data-sclip]"))) { addRecent(S.sq); S.back = "search"; return openClip(t.dataset.sclip, gridIds(t, "data-sclip"), `Résultats pour <b>${esc(S.sq || "")}</b>`); }
   if ((t = e.target.closest("[data-sgame],.cover[data-id]"))) { addRecent(S.sq); const id = t.dataset.sgame || t.dataset.id; S.filter = { games: [id], cats: [] }; S.ex = { games: [id], cats: [] }; return setView("results"); }
 });
 document.addEventListener("keydown", e => { if (e.key === "/" && me() && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && !$$(".scrim.open").length) { e.preventDefault(); setView("search"); } });
@@ -858,7 +868,11 @@ $("#profile").addEventListener("click", e => {
   let t;
   if (e.target.closest("[data-pback]")) return goBack();
   if ((t = e.target.closest("[data-ptab]"))) { S.profileTab = t.dataset.ptab; return renderProfile(); }
-  if ((t = e.target.closest("[data-open]"))) { S.back = "profile"; return openClip(t.dataset.open); }
+  if ((t = e.target.closest("[data-open]"))) {
+    S.back = "profile"; const u = userById(S.profileUid), h = `<b>@${esc(u.handle)}</b>`;
+    const label = S.profileTab === "saved" ? "Tes clips gardés" : S.profileTab === "hyped" ? `Hypés par ${h}` : `Clips de ${h}`;
+    return openClip(t.dataset.open, gridIds(t, "data-open"), label);
+  }
   if ((t = e.target.closest("[data-copy]"))) { navigator.clipboard?.writeText(t.dataset.copy).catch(() => {}); return toast("Pseudo copié"); }
 });
 
@@ -1209,7 +1223,7 @@ function renderUpPill() {
 $("#upPill").onclick = () => {
   const j = UPJOBS[UPJOBS.length - 1]; if (!j) return;
   if (j.state === "err") return runUpload(j);
-  if (j.state === "ok") { UPJOBS.pop(); renderUpPill(); S.single = j.meta.id; setView("single"); }
+  if (j.state === "ok") { UPJOBS.pop(); renderUpPill(); openClip(j.meta.id); }
 };
 async function runUpload(job) {
   job.state = "run"; job.p = 0; job.stage = "Préparation"; renderUpPill();
