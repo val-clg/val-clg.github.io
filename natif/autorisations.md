@@ -13,7 +13,7 @@ Dans l'appli web, le micro a déjà sa fenêtre d'explication avant la question 
 | `NSPhotoLibraryUsageDescription` | Klutchy accède à tes photos et vidéos quand tu choisis un clip à publier, une couverture ou ta photo de profil. |
 | `NSPhotoLibraryAddUsageDescription` | Klutchy enregistre dans ta galerie les clips et cartes de joueur que tu choisis de télécharger. |
 
-Les notifications n'ont pas de texte dans `Info.plist` : la question est posée par `PushNotifications.requestPermissions()`, à appeler seulement depuis le bouton « Activer » (carte en haut d'Activité ou Profil › Compte), jamais au lancement.
+Les notifications n'ont pas de texte dans `Info.plist` : la question est posée par `PushNotifications.requestPermissions()`, à appeler seulement depuis le bouton « Activer » (carte en haut d'Activité ou Profil › Paramètres), jamais au lancement.
 
 Pour l'App Store en anglais, mettre aussi ces textes dans `en.lproj/InfoPlist.strings` :
 

@@ -224,7 +224,7 @@
     termsCheck();
     const mod = !!me().mod; $("#acMod").classList.toggle("hidden", !mod);
     if (mod) cloud.modQueue().then(q => { $("#acModN").textContent = q.length || ""; }).catch(() => {});
-    if (me().banned && !warned) { warned = true; toast("Ton compte est suspendu pour non-respect des règles. Écris-nous depuis Compte › Nous contacter"); }
+    if (me().banned && !warned) { warned = true; toast("Ton compte est suspendu pour non-respect des règles. Écris-nous depuis Paramètres › Nous contacter"); }
   }
 
   window.Mod = { report, block, userMenu, ageFields, ageRead, TERMS_V, afterSync: modAfterSync, contact };
