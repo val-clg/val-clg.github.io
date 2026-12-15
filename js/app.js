@@ -356,7 +356,8 @@ function clipHTML(c) {
       <canvas class="fill" width="48" height="27" aria-hidden="true"></canvas>
       ${c.demo ? `<video data-src="${c.src}" poster="${c.poster}" ${S.muted ? "muted" : ""} loop playsinline preload="none"></video>` : `<video data-src="${c.src}" ${c.poster ? `poster="${c.poster}"` : ""} ${S.muted ? "muted" : ""} loop playsinline preload="none"></video>`}
       <div class="shade"></div>
-      <div class="ctop"><span class="tier" title="La Hype fait monter le clip de rang">${TIERS.map((x, i) => `<i class="${i <= TIERS.indexOf(t) ? "on" : ""}"></i>`).join("")}<b>${t[1]}</b></span>${(() => { const b = window.activeBoost?.(c); return b ? `<span class="boostchip bt-${b.tier}" title="Clip boosté">${icon("rocket")}Boosté</span>` : ""; })()}<button class="gchip" data-game="${g.id}"><span class="mini">${art(g)}</span><span class="gn">${esc(g.name)}</span></button></div>
+      <div class="ctop">${(() => { const ti = TIERS.indexOf(t), nx = TIERS[ti + 1], p = nx ? Math.max(0, Math.min(1, (hc - t[2]) / (nx[2] - t[2]))) : 1;
+        return `<span class="tier" title="${nx ? `${hc} / ${nx[2]} Hypes pour passer ${nx[1]}` : "Rang maximum"}"><i class="rk" aria-hidden="true"></i><b>${t[1]}</b><span class="tp" aria-hidden="true"><i style="width:${Math.round(p * 100)}%"></i></span></span>`; })()}${(() => { const b = window.activeBoost?.(c); return b ? `<span class="boostchip bt-${b.tier}" title="Clip boosté">${icon("rocket")}Boosté</span>` : ""; })()}<button class="gchip" data-game="${g.id}"><span class="mini">${art(g)}</span><span class="gn">${esc(g.name)}</span></button></div>
       <button class="sound" data-sound aria-label="Son">${icon(S.muted ? "muted" : "sound")}</button>
       <span class="paused-ic">${icon("play")}</span>
       <div class="cbot">
@@ -1648,6 +1649,18 @@ addEventListener("appinstalled", () => { if (GATED) $("#gateNote").textContent =
   new MutationObserver(ms => ms.forEach(m => { const b = m.target; if (b.classList.contains("on") && !(m.oldValue || "").split(" ").includes("on")) play(b.querySelector(".i3")); }))
     .observe(pad, { attributes: true, attributeFilter: ["class"], attributeOldValue: true, subtree: true });
   pad.addEventListener("pointerdown", e => { const b = e.target.closest(".pad-tray button,.plus"); if (b) play(b.querySelector(".i3")); });
+})();
+
+/* ---- manette : un trait de lumière glisse sous l'onglet actif (le même que celui des onglets du haut) ---- */
+(function padSel() {
+  const pad = $("#pad"); if (!pad) return;
+  const place = () => {
+    const b = pad.querySelector(".pb.on"); pad.classList.toggle("nosel", !b); if (!b) return;
+    const r = b.getBoundingClientRect(), pr = pad.getBoundingClientRect(); if (!r.width) return;
+    pad.style.setProperty("--selx", `${r.left + r.width / 2 - pr.left}px`);
+  };
+  new MutationObserver(place).observe(pad, { attributes: true, attributeFilter: ["class"], subtree: true });
+  new ResizeObserver(place).observe(pad); // aussi quand la manette apparaît (taille nulle au chargement)
 })();
 
 /* ---- en haut de « Pour toi », tirer vers le bas : une comète de lumière descend, on relâche, le fil se remélange ---- */

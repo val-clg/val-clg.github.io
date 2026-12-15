@@ -76,6 +76,11 @@ Fichiers longs (`app.js` ~1300 lignes, `app.css` ~660) : lire la partie utile pl
 - Fil fluide : seuls le clip affiché, les deux suivants (préchargés) et le précédent ont leur vidéo chargée (`warm` dans `app.js`). Les autres libèrent la mémoire.
 - Qualité vidéo : la vidéo d'origine part telle quelle si elle est en H.264, 1080p au plus et sous 45 Mo. Sinon `js/compress.js` la recompresse en 1080p jusqu'à 5 Mbit/s (jamais plus de 45 Mo).
 - « Pour toi » : tirer vers le bas tout en haut du fil remélange et va chercher les nouveaux clips (`pullRefresh` dans `app.js`).
+- **Interface v2** : ce qui distingue Klutchy de TikTok, c'est le jeu (rangs, Hype, niveau, manette).
+  - En haut : sélecteur en capsule « Suivis · Explorer · Pour toi » (et non une rangée de mots), et ton niveau dans un anneau d'XP à gauche (`topLevel` dans `js/quests.js`).
+  - Sur chaque clip : emblème de rang en 3D qui tourne (`assets/ranks/rk_*.webp`, calculés par `outils/recompenses-3d/rangs.html`) et jauge de Hype vers le rang suivant. Le même emblème surgit à la montée de rang.
+  - Manette : libellés toujours visibles, et un trait de lumière glisse sous l'onglet actif (`padSel` dans `app.js`). Le bouton + est en chrome, cerclé de la traînée de lumière.
+  - Profil sur téléphone : boutons sur toute la largeur sous l'avatar.
 - Plusieurs comptes sur le même téléphone (comme Instagram) : toucher son @ sur son profil, ou appui long sur Profil dans la manette, ouvre la fenêtre « Comptes ». Les sessions Supabase des comptes ajoutés sont gardées sur l'appareil (`rsp.accounts`), comme la session active. La déconnexion ne touche que cet appareil (`scope: "local"`).
 - Upload en arrière-plan (pastille de progression en haut), couverture au choix (image de la vidéo ou image importée), barre de progression déplaçable, fenêtres qui se ferment en glissant vers le bas.
 - Plus aucun faux contenu de démo : `demo: false`.

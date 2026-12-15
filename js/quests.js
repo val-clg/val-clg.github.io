@@ -116,7 +116,16 @@ async function loadQuests(silent) {
   } catch (e) { console.warn(e); if (/quests|my_quests|42P01|PGRST/.test(e?.message || "")) Q.missing = true; if (S.view === "quests") renderQuests(); }
 }
 const poke = () => { clearTimeout(poke.t); poke.t = setTimeout(() => loadQuests(), 1800); };
-function qBadges() { const n = claimable().length; $$('[data-badge="quests"]').forEach(b => b.textContent = n || ""); window.afterQuests?.(); }
+// en haut à gauche : ton niveau dans un anneau qui se remplit avec l'XP (à la place de la cible)
+function topLevel() {
+  const b = $(".top-quests"), r = b?.querySelector(".lvring"), u = me(); if (!r) return;
+  if (!cloud || !u || u.demo) { r.hidden = true; b.classList.remove("lv"); return; }
+  const L = levelOf(u.xp || 0); r.hidden = false; b.classList.add("lv");
+  r.style.setProperty("--p", Math.round(L.cur / L.need * 100)); r.querySelector("b").textContent = L.lv;
+  b.setAttribute("aria-label", `Objectifs, niveau ${L.lv}, ${L.cur} sur ${L.need} XP`);
+}
+window.topLevel = topLevel;
+function qBadges() { topLevel(); const n = claimable().length; $$('[data-badge="quests"]').forEach(b => b.textContent = n || ""); window.afterQuests?.(); }
 
 /* ================= écran Objectifs ================= */
 const resetIn = p => {

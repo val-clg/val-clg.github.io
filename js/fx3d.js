@@ -122,7 +122,8 @@ function rankUp(name, color) {
   const host = cv?.parentElement || document.body;
   const el = document.createElement("div"); el.className = "rankup-fx"; el.setAttribute("role", "status");
   el.style.setProperty("--rc", color || "#ffb020");
-  el.innerHTML = `<div class="ru-stage"><i class="ru-ring"></i><i class="ru-star"></i></div><small>Clip passé</small><b></b>`;
+  const rk = { "Rare": "rare", "Épique": "epique", "Légendaire": "legendaire" }[name]; // l'emblème 3D du nouveau rang tourne au centre de l'anneau
+  el.innerHTML = `<div class="ru-stage"><i class="ru-ring"></i>${rk ? `<i class="ru-rk" style="background-image:url(assets/ranks/rk_${rk}.webp?v=1)"></i>` : ""}<i class="ru-star"></i></div><small>Clip passé</small><b></b>`;
   el.querySelector("b").textContent = name;
   host.appendChild(el);
   const r = el.querySelector(".ru-stage").getBoundingClientRect();

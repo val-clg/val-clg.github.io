@@ -94,10 +94,10 @@
 
   <main class="main">
     <div class="topbar" id="topbar">
-      <button data-view="following">Abonnements</button>
+      <button data-view="following">Suivis</button>
       <button data-view="explore">Explorer</button>
       <button data-view="feed" class="on">Pour toi</button>
-      <button class="top-quests" data-view="quests" aria-label="Objectifs"><svg><use href="#i-target"/></svg><span class="badge" data-badge="quests"></span></button>
+      <button class="top-quests" data-view="quests" aria-label="Objectifs"><svg><use href="#i-target"/></svg><span class="lvring" hidden><b></b></span><span class="badge" data-badge="quests"></span></button>
       <button class="top-search" data-view="search" aria-label="Rechercher"><svg><use href="#i-search"/></svg></button>
     </div>
     <button class="new-pill" id="newPill"></button>
@@ -181,6 +181,7 @@
       <path class="pp pp-prisme" d="M0 130 V40 C0 18 12 8 34 8 H120 C138 8 146 22 166 22 H234 C254 22 262 8 280 8 H366 C388 8 400 18 400 40 V130 Z" fill="url(#padRainbow)"/>
       <path d="M0 40 C0 18 12 8 34 8 H120 C138 8 146 22 166 22 H234 C254 22 262 8 280 8 H366 C388 8 400 18 400 40" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="1" vector-effect="non-scaling-stroke"/>
     </svg>
+    <i class="pad-sel" aria-hidden="true"></i>
     <span class="pad-leds" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></span>
     <button class="pb on" aria-label="Accueil" data-view="feed" style="--i:0"><span class="pi"><svg><use href="#i-home"/></svg></span><b>Accueil</b></button>
     <button class="pb" aria-label="Lobbies" data-view="lobbies" data-also="lobby" style="--i:1"><span class="pi"><svg><use href="#i-swords"/></svg></span><b>Lobbies</b></button>
