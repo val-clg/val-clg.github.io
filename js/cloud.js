@@ -24,7 +24,12 @@ export function createCloud(cfg) {
       const d = ok(await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.href.split("#")[0] } }));
       return { uid: d.session ? d.user.id : null, needsConfirm: !d.session };
     },
-    async signOut() { await sb.auth.signOut(); },
+    // déconnexion de cet appareil seulement (les autres appareils du même compte restent connectés)
+    async signOut() { await sb.auth.signOut({ scope: "local" }); },
+    // plusieurs comptes : on garde la session de chacun et on passe de l'une à l'autre
+    async fullSession() { const { data } = await sb.auth.getSession(); return data.session || null; },
+    async useSession(a) { return ok(await sb.auth.setSession({ access_token: a.at, refresh_token: a.rt })).user.id; },
+    onTokens(cb) { sb.auth.onAuthStateChange((ev, s) => cb(ev, s)); },
     async createProfile(uid, p) {
       const avatar_url = await uploadImage(uid, p.avatar, "avatar");
       ok(await sb.from("profiles").insert({ id: uid, handle: p.handle, name: p.name, avatar_url, tags: p.tags || {} }));

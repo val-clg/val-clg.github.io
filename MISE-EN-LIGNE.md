@@ -18,7 +18,7 @@ Les deux fichiers peuvent être relancés sans risque.
 
 ## Bon à savoir
 
-- **Vidéos :** compressées sur le téléphone avant l'envoi (720p, 7 minutes maximum, limite de 50 Mo par fichier sur l'offre gratuite de Supabase).
+- **Vidéos :** envoyées telles quelles si elles sont déjà en H.264, 1080p au plus et sous 45 Mo ; sinon recompressées sur le téléphone en 1080p jusqu'à 5 Mbit/s (7 minutes maximum, limite de 50 Mo par fichier sur l'offre gratuite de Supabase). Plus de qualité = fichiers plus lourds : le stockage et la bande passante gratuits se remplissent plus vite.
 - **Vocal :** le son passe directement entre les appareils (WebRTC), 8 personnes maximum par salon vocal. Pour des salons bien plus grands, ou pour les réseaux très fermés (certains réseaux d'entreprise ou d'école), il faudra un service audio dédié comme LiveKit.
 - **Démo :** `demo: true` dans `js/config.js` affiche les comptes et clips de démo (extraits de bandes-annonces officielles Steam). Mets `false` pour le vrai lancement.
 - **Offre gratuite de Supabase :** 500 Mo de base de données, 1 Go de fichiers, 5 Go de bande passante par mois.
