@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/arene.css">
 <link rel="stylesheet" href="css/finitions.css">
+<link rel="stylesheet" href="css/social.css">
 <script src="js/ecran.js"></script>
 </head>
 <body>
@@ -165,8 +166,7 @@
     <div class="page spage hidden" id="p-lobbies">
       <h2 class="title soc-title">Social</h2>
       <div class="seg seg-lob"><button data-view="hubs">QG</button><button data-view="messages">Messages<span class="badge" data-badge="msg"></span></button><button data-view="activity">Activité<span class="badge" data-badge="notif"></span></button><button data-view="lobbies" data-also="lobby">Lobbies</button></div>
-      <div class="lob-head"><h2 class="title">Lobbies</h2><button class="btn primary sm" data-soc="newlobby"><svg width="16" height="16"><use href="#i-plus"/></svg>Créer</button></div>
-      <p class="sub">Trouve des joueurs pour une partie : rejoins un lobby ou crée le tien.</p>
+      <div class="lob-head"><p class="sub">Trouve des joueurs pour ta prochaine partie.</p><button class="btn primary sm" data-soc="newlobby"><svg width="16" height="16"><use href="#i-plus"/></svg>Créer</button></div>
       <label class="search"><svg><use href="#i-search"/></svg><input id="lobbySearch" placeholder="Chercher un jeu, un mode…" autocomplete="off"></label>
       <div class="chips scroll" id="lobbyChips" style="margin-top:12px"></div>
       <div id="lobbyList" class="lobby-list"></div>

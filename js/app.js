@@ -1109,7 +1109,7 @@ function renderActivity() {
     const u = userById(n.from), [ic, col, txt] = NTYPES[n.type] || ["bell", "var(--accent)", ""], c = n.clipId ? clipById(n.clipId) : null;
     const right = n.type === "follow" ? (u === GONE ? "" : `<button class="btn ${isFollowing(S.session, u.id) ? "sec" : "primary"} sm" data-follow="${u.id}">${isFollowing(S.session, u.id) ? "Abonné" : "Suivre en retour"}</button>`)
       : c ? `<span class="thumb">${thumbMedia(c)}</span>` : "";
-    return `<div class="nrow ${n.read ? "" : "unread"}" data-n="${n.id}"><span class="avw">${avatar(u, 44)}<span class="ico" style="background:${col}"><svg style="fill:#fff;stroke:#fff"><use href="#i-${ic}"/></svg></span></span>
+    return `<div class="nrow t-${n.type} ${n.read ? "" : "unread"}" data-n="${n.id}"><span class="avw">${avatar(u, 44)}<span class="ico" style="background:${col}"><svg style="fill:#fff;stroke:#fff"><use href="#i-${ic}"/></svg></span></span>
       <span class="txt"><b>${esc(u.name)}</b> ${txt}${n.text ? ` <q>${esc(n.text)}</q>` : ""}<time>${ago(n.at)}</time></span>${right}</div>`;
   };
   const fresh = list.filter(n => Date.now() - n.at < DAY), older = list.filter(n => Date.now() - n.at >= DAY);
@@ -1157,7 +1157,7 @@ function renderConvs() {
   $("#convs").innerHTML = list.length ? list.map(c => {
     const l = c.msgs[c.msgs.length - 1], unr = convUnread(c);
     const prev = !l ? "Nouvelle conversation" : l.sys ? l.t : (l.u === S.session ? "Toi : " : c.group ? userById(l.u).name + " : " : "") + (l.clipId ? "a partagé un clip" : l.t);
-    return `<button class="crow ${c.id === S.convId ? "on" : ""} ${unr ? "unr" : ""}" data-conv="${c.id}">${convAvatar(c)}<span class="t"><b>${esc(convTitle(c))}</b><span>${esc(prev)}${l ? " · " + ago(l.at) : ""}</span></span>${unr ? '<span class="dot"></span>' : ""}</button>`;
+    return `<button class="crow ${c.id === S.convId ? "on" : ""} ${unr ? "unr" : ""}" data-conv="${c.id}">${convAvatar(c, 52)}<span class="t"><b>${esc(convTitle(c))}</b><span>${esc(prev)}</span></span><span class="cside">${l ? `<time>${ago(l.at)}</time>` : ""}${unr ? '<span class="dot"></span>' : ""}</span></button>`;
   }).join("") : `<p class="none" style="padding:16px 8px">Aucune conversation. Lance-en une avec le bouton crayon.</p>`;
 }
 $("#convs").onclick = e => { const b = e.target.closest("[data-conv]"); if (b) { S.convId = b.dataset.conv; renderConvs(); renderThread(); renderBadges(); } };

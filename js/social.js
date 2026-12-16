@@ -44,11 +44,14 @@ async function renderHubs() {
   const mine = myHubs(), qtxt = norm($("#hubSearch")?.value || "");
   const discover = SOC.hubs.filter(h => h.is_public && !mine.includes(h) && (!qtxt || norm(h.name + " " + h.about).includes(qtxt)))
     .sort((a, b) => (b.official - a.official) || hubCount(b.id) - hubCount(a.id));
-  const card = h => `<button class="hub-row" data-hub="${h.id}">${hubIcon(h)}<span class="t"><b>${esc(h.name)}${h.official ? ' <i class="ok">Officiel</i>' : ""}</b><small>${fmt(hubCount(h.id))} membre${hubCount(h.id) > 1 ? "s" : ""}${h.about ? " · " + esc(h.about) : ""}</small></span>${icon("back")}</button>`;
+  const members = h => `${fmt(hubCount(h.id))} membre${hubCount(h.id) > 1 ? "s" : ""}`;
+  const card = h => `<button class="hub-row" data-hub="${h.id}">${hubIcon(h, 46)}<span class="t"><b>${esc(h.name)}${h.official ? ' <i class="ok">Officiel</i>' : ""}</b>${h.about ? `<small class="hr-about">${esc(h.about)}</small>` : ""}<small class="hr-meta">${members(h)}</small></span>${icon("back")}</button>`;
+  // tes QG : des tuiles aux couleurs du QG
+  const tile = h => `<button class="hub-tile" data-hub="${h.id}" style="--c:${h.color || "#3f3f46"}">${hubIcon(h, 44)}<b>${esc(h.name)}</b><small>${members(h)}${h.official ? ' · <i class="ok">Officiel</i>' : ""}</small></button>`;
   el.innerHTML = `
-    <div class="hub-actions"><button class="btn primary" data-soc="newhub">${icon("plus")}Créer un QG</button><button class="btn sec" data-soc="joincode">Rejoindre avec un code</button></div>
+    <div class="hub-actions"><button class="btn primary" data-soc="newhub">${icon("plus")}Créer un QG</button><button class="btn sec" data-soc="joincode">J'ai un code</button></div>
     <h4 class="label">Tes QG</h4>
-    ${mine.length ? `<div class="hub-list">${mine.map(card).join("")}</div>` : `<p class="none">Tu n'es dans aucun QG. Crée le tien ou rejoins-en un ci-dessous.</p>`}
+    ${mine.length ? `<div class="hub-grid">${mine.map(tile).join("")}</div>` : `<p class="none">Tu n'es dans aucun QG. Crée le tien ou rejoins-en un ci-dessous.</p>`}
     <h4 class="label">Découvrir</h4>
     <label class="search small"><svg><use href="#i-search"/></svg><input id="hubSearch" placeholder="Chercher un QG" autocomplete="off" value="${esc($("#hubSearch")?.value || "")}"></label>
     ${discover.length ? `<div class="hub-list">${discover.map(card).join("")}</div>` : `<p class="none">Aucun QG public pour l'instant.</p>`}`;
@@ -67,6 +70,7 @@ async function renderHub() {
   } catch (e) { return needServer(el, "QG"); }
   const member = !!myRole(h.id), role = myRole(h.id), text = SOC.channels.filter(c => c.kind === "text"), voice = SOC.channels.filter(c => c.kind === "voice");
   const memberIds = SOC.members.filter(m => m.hub_id === h.id);
+  el.style.setProperty("--c", SOC.hub.color || "#9146ff"); // teinte le haut de la page aux couleurs du QG
   el.innerHTML = `
     <div class="phead"><button class="iconbtn ghost" data-view="hubs" aria-label="Retour">${icon("back")}</button>${hubIcon(SOC.hub, 40)}
       <div class="t"><b>${esc(SOC.hub.name)}</b><small>${fmt(memberIds.length)} membre${memberIds.length > 1 ? "s" : ""}${SOC.hub.is_public ? "" : " · privé"}</small></div>
