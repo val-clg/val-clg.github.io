@@ -31,6 +31,7 @@ Deux personnes travaillent sur ce projet, chacune avec son propre Claude. Ce fic
 - `js/cloud.js` (module) : tout l'accès à Supabase (auth, clips, upload avec progression, vues, temps réel).
 - `js/compress.js` (module) : compression vidéo sur le téléphone avant l'envoi (WebCodecs via mediabunny).
 - `js/fx3d.js` (module) : effets en 2D (like, double toucher, Hype, montée de rang). Plus de Three.js dans l'appli.
+- `js/smooth.js` (module) : défilement doux **sur ordinateur seulement** avec Lenis (pages `.page` et `.activity`). Jamais sur le fil « Pour toi » (scroll-snap) ni sur téléphone (défilement natif).
 - `sw.js` : service worker (cache hors ligne).
 - `assets/icons/klutchy-*.png` : icônes de l'appli (l'écusson de face). `assets/brand/` : `lockup-blanc.png` (logo complet écusson + LUTCHY blanc, fond transparent) et `k-chrome.png` (l'écusson seul, fond transparent, carré). `assets/intro-logo.mp4` (+ `.jpg`) : intro 3D jouée au lancement, une fois par session. `assets/manette-3d.mp4` : manette 3D de l'écran de connexion et de la page d'installation.
 - `assets/i3d/i3d-*.webp` : anciennes icônes 3D de la manette (plus utilisées depuis Arène) (bandes de 20 images : graphite → tour en 3D → chrome). Calculées avec Three.js par `outils/icones-3d/anim3d.html` : lancer `python3 serve.py` dans ce dossier, ouvrir http://127.0.0.1:5188/anim3d.html, les bandes arrivent dans `out/` (à renommer en `.webp`). Si une icône change, augmenter le `?v=N` dans `js/app.js` et `sw.js`.

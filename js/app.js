@@ -498,25 +498,43 @@ let fillAt = 0;
 
 /* ---- pull a sheet down from its handle (or from the top when it is scrolled to the top) to close it ---- */
 function swipeClose(panel, onClose, scroller = panel) {
-  let y0 = null, dy = 0, t0 = 0, live = false;
+  // façon iOS : la fenêtre suit le doigt 1:1, résiste en douceur vers le haut, et à la sortie on projette l'élan
+  // du geste (vitesse des dernières ~80 ms) pour décider de fermer ; l'animation repart à la vitesse du doigt
+  let y0 = null, dy = 0, live = false, hist = [], exiting = false;
+  const band = (o, d) => (o * d * .55) / (d + .55 * Math.abs(o)); // élastique au-delà du bord
   panel.addEventListener("touchstart", e => {
-    if (panel.closest(".scrim.locked")) return;
+    if (exiting || panel.closest(".scrim.locked")) return;
     const r = panel.getBoundingClientRect(), y = e.touches[0].clientY, fromTop = y - r.top < 60;
     const sc = e.target.closest(".cmlist") || scroller;
     if (!fromTop && (sc.scrollTop > 2 || e.target.closest("input,textarea,select,.covers,.chips,.coverpick,video"))) return;
-    y0 = y; dy = 0; t0 = Date.now(); live = false;
+    // on rattrape la fenêtre en plein retour : on part de sa position à l'écran, sans saut
+    const snap = panel.getAnimations().filter(a => a.id === "snap"), cur = snap.length ? Math.max(0, new DOMMatrix(getComputedStyle(panel).transform).m42) : 0;
+    snap.forEach(a => a.cancel()); if (cur) { panel.style.transition = "none"; panel.style.transform = `translateY(${cur}px)`; }
+    y0 = y - cur; dy = cur; live = cur > 0; hist = [];
   }, { passive: true });
   panel.addEventListener("touchmove", e => {
     if (y0 == null) return; dy = e.touches[0].clientY - y0;
     if (!live && dy < 6) { if (dy < -6) y0 = null; return; }
-    live = true; panel.style.transition = "none"; panel.style.transform = `translateY(${Math.max(0, dy)}px)`; if (e.cancelable) e.preventDefault();
+    live = true; panel.style.transition = "none";
+    const now = performance.now(); hist.push([now, dy]); while (hist.length > 2 && now - hist[0][0] > 80) hist.shift();
+    panel.style.transform = `translateY(${dy >= 0 ? dy : band(dy, panel.offsetHeight)}px)`; if (e.cancelable) e.preventDefault();
   }, { passive: false });
   const end = () => {
-    if (y0 == null) return; y0 = null; if (!live) return; live = false; panel.style.transition = "";
-    if (dy > Math.min(160, panel.offsetHeight * .25) || (dy > 50 && dy / (Date.now() - t0) > .6)) {
-      panel.style.transform = "translateY(110%)"; const sc = panel.parentElement?.classList.contains("scrim") ? panel.parentElement : null;
-      setTimeout(() => { sc?.classList.add("swiped"); onClose(); setTimeout(() => { panel.style.transform = ""; }, sc ? 300 : 0); }, 230);
-    } else panel.style.transform = "";
+    if (y0 == null) return; y0 = null; if (!live) return; live = false;
+    const a = hist[0], b = hist[hist.length - 1], v = a && b && b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0; // px/ms
+    const from = dy >= 0 ? dy : band(dy, panel.offsetHeight), h = panel.offsetHeight;
+    const projected = from + v * 499; // projection d'Apple : (v/1000)·d/(1−d) avec v en px/s et d = 0,998
+    const ease = "cubic-bezier(.2,.64,.3,1)", slope = 3.2; // pente de départ de la courbe, pour partir à la vitesse du doigt
+    if (projected > Math.min(h * .5, 280) || dy > Math.min(160, h * .25)) {
+      const dist = h * 1.1 - from, dur = Math.max(160, Math.min(380, v > .05 ? slope * dist / v : 300));
+      const sc = panel.parentElement?.classList.contains("scrim") ? panel.parentElement : null;
+      const anim = panel.animate([{ transform: `translateY(${from}px)` }, { transform: "translateY(110%)" }], { duration: dur, easing: ease, fill: "forwards" });
+      panel.style.transform = "translateY(110%)"; panel.style.transition = ""; exiting = true;
+      setTimeout(() => { sc?.classList.add("swiped"); onClose(); setTimeout(() => { anim.cancel(); panel.style.transform = ""; exiting = false; }, sc ? 300 : 0); }, dur);
+    } else {
+      panel.style.transform = ""; panel.style.transition = "";
+      panel.animate([{ transform: `translateY(${from}px)` }, { transform: "none" }], { id: "snap", duration: 420, easing: "cubic-bezier(.32,.72,0,1)" });
+    }
   };
   panel.addEventListener("touchend", end); panel.addEventListener("touchcancel", end);
 }
@@ -658,7 +676,7 @@ function setView(v, opts = {}) {
   if (!opts.push && !opts.pop && !opts.keepStack && v !== "single") NAV.stack.length = 0;
   if (v === "me") { S.profileUid = S.session; S.profileTab = "clips"; v = "profile"; }
   if (!["results", "single"].includes(v) && FEEDS.concat("explore").includes(v)) S.prev = v;
-  S.view = v;
+  S.view = v; window.smoothScroll?.reset();
   const tab = v === "results" ? "explore" : v === "single" ? S.prev : v === "profile" && S.profileUid === S.session ? "me" : v;
   $$("[data-view]").forEach(b => { if (b.closest(".nav,.tabbar,.topbar,.seg")) b.classList.toggle("on", b.dataset.view === tab || (b.dataset.also || "").split(",").includes(tab)); });
   const isFeed = FEEDS.includes(v), isInbox = ["activity", "messages", "hubs"].includes(v);
@@ -885,7 +903,7 @@ function topGenres() {
 }
 function updateExCta() {
   const f = S.ex, n = S.clips.filter(c => (!f.games.length || f.games.includes(c.game)) && (!f.cats.length || f.cats.includes(c.cat))).length, none = !f.games.length && !f.cats.length;
-  $("#exGo").textContent = none ? "Choisis au moins un jeu ou un type" : `Voir ${n} clip${n > 1 ? "s" : ""}`; $("#exGo").disabled = none;
+  $("#exGo").textContent = none ? "Choisis un jeu ou un type" : `Voir ${n} clip${n > 1 ? "s" : ""}`; $("#exGo").disabled = none;
 }
 $("#exReset").onclick = () => { S.ex = { games: [], cats: [] }; $("#exSearch").value = ""; renderExplore(); };
 $("#exGo").onclick = () => { S.filter = { games: [...S.ex.games], cats: [...S.ex.cats] }; setView("results"); };
@@ -909,7 +927,7 @@ function renderProfile() {
         : u === GONE ? "" : `<button class="btn ${isFollowing(S.session, u.id) ? "sec" : "primary"}" data-follow="${u.id}">${isFollowing(S.session, u.id) ? "Abonné" : "Suivre"}</button>${u.demo ? "" : `<button class="btn sec" id="pMsg">Message</button><button class="btn sec" data-card="${u.id}" aria-label="Carte de joueur">Carte</button>${cloud ? `<button class="btn sec pmore" data-pmore="${u.id}" aria-label="Plus d'options">${icon("dots")}</button>` : ""}`}`}</div></div></div>
     ${u.bio ? `<p class="bio">${esc(u.bio)}</p>` : mine ? `<p class="bio" style="color:var(--muted)">Ajoute une bio pour dire à quoi tu joues.</p>` : ""}
     ${tags.length ? `<div class="gtags">${tags.map(p => `<button class="gtag" data-copy="${esc(u.tags[p.k])}" title="Copier"><b style="--pc:${p.c}">${p.label}</b>${esc(u.tags[p.k])}</button>`).join("")}</div>` : ""}
-    <div class="stats"><span><b>${fmt(followers(u.id))}</b>abonnés</span><span><b>${fmt(followingCount(u.id))}</b>abonnements</span><span><b>${fmt(likes)}</b>j'aime</span><span><b>${fmt(hypes)}</b>hypes reçus</span></div>
+    <div class="stats"><span><b>${fmt(followers(u.id))}</b>abonnés</span><span><b>${fmt(followingCount(u.id))}</b>suivis</span><span><b>${fmt(likes)}</b>j'aime</span><span><b>${fmt(hypes)}</b>hypes</span></div>
     ${window.vitrineHTML?.(u, mine) || ""}
     <div class="ptabs">${tabs.map(([k, l]) => `<button data-ptab="${k}" class="${S.profileTab === k ? "on" : ""}">${l}</button>`).join("")}</div>
     ${S.blocks?.has(u.id) ? `<p class="none">Tu as bloqué @${esc(u.handle)}. Vous ne voyez plus vos contenus et vous ne pouvez plus vous écrire. <button class="link" data-unblock="${u.id}">Débloquer</button></p>`

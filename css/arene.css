@@ -150,17 +150,17 @@ mark{background:rgba(145,70,255,.3)}
 .rankup-fx b{font-family:var(--display);font-stretch:112%;font-style:italic;font-weight:900;text-transform:uppercase;font-size:40px;color:var(--rc);text-shadow:none;letter-spacing:-.005em}
 
 /* ---------- barre d'onglets du bas : Accueil, Classement, +, Social, Profil ---------- */
-.tabbar.dock{--dock-a:#1b1922;--dock-b:#121117;--dock-hi:#2a2733;height:auto;margin:2px 10px calc(4px + var(--bottom));padding:2px 4px;border-radius:18px;border:1px solid rgba(255,255,255,.08);
+.tabbar.dock{--dock-a:#1b1922;--dock-b:#121117;--dock-hi:#2a2733;height:auto;margin:0 8px max(6px,calc(var(--bottom) - 14px));padding:1px 4px;border-radius:16px;border:1px solid rgba(255,255,255,.08);
   background:linear-gradient(180deg,var(--dock-a),var(--dock-b));box-shadow:0 10px 30px rgba(0,0,0,.45);display:flex;justify-content:space-around;align-items:center;z-index:8}
-.tabbar.dock .pb{position:relative;flex:1;max-width:76px;min-width:0;height:44px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#8c889b;font-size:10px;font-weight:600}
+.tabbar.dock .pb{position:relative;flex:1;max-width:76px;min-width:0;height:38px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#8c889b;font-size:9.5px;line-height:1;font-weight:600;letter-spacing:.01em}
 .tabbar.dock .pb b{font-weight:600;white-space:nowrap}
-.tabbar.dock .pb svg{width:21px;height:21px;transition:transform .12s var(--press),color .2s}
+.tabbar.dock .pb svg{width:20px;height:20px;transition:transform .12s var(--press),color .2s}
 .tabbar.dock .pb.on{color:#fff}
 .tabbar.dock .pb.on svg{color:var(--accent-hi)}
 .tabbar.dock .pb:active{transform:none}
 .tabbar.dock .pb:active svg{transform:scale(.86)}
-.tabbar.dock .plus{flex:none;width:40px;height:40px;padding:0;border-radius:13px;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px -4px rgba(145,70,255,.6);margin:0 4px}
-.tabbar.dock .plus svg{width:20px;height:20px;stroke-width:2.4}
+.tabbar.dock .plus{flex:none;width:34px;height:34px;padding:0;border-radius:11px;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px -4px rgba(145,70,255,.6);margin:0 4px}
+.tabbar.dock .plus svg{width:18px;height:18px;stroke-width:2.4}
 .tabbar.dock .plus:active{transform:scale(.92);background:#8338f5}
 .tabbar.dock .badge{position:absolute;top:2px;right:calc(50% - 22px)}
 #pad.dock[data-pad=p_glacier] .pb,#pad.dock[data-pad=p_or] .pb{color:#4b4858}
@@ -182,9 +182,9 @@ mark{background:rgba(145,70,255,.3)}
 .nrow.unread{background:rgba(145,70,255,.08)}
 
 /* ---------- Profil ---------- */
-.prof-head h2{font-family:var(--display);font-stretch:112%;font-weight:800;letter-spacing:-.01em;font-size:25px}
+.prof-head h2{font-family:var(--display);font-stretch:112%;font-weight:800;letter-spacing:-.01em;font-size:clamp(19px,6vw,25px);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #profile .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-top:18px;font:500 11.5px/1.3 var(--font);letter-spacing:0;text-transform:none;color:var(--muted)}
-#profile .stats span{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:11px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+#profile .stats span{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:11px 10px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
 #profile .stats b{font:800 20px/1 var(--display);font-stretch:112%;color:var(--text)}
 .ptabs button.on{color:var(--text);border-color:transparent}
 .ptabs button::after{content:"";position:absolute;left:18%;right:18%;bottom:-1px;height:2.5px;border-radius:2px;background:var(--accent);transform:scaleX(0);transition:transform .25s var(--spring)}
@@ -267,3 +267,27 @@ mark{background:rgba(145,70,255,.3)}
   .clip.on .cbot,.acts .pop .ic,.acts .hyp.pop,.player.rankup,.clip:has(.player.rankup) .rk-badge,.clip.on.t-legendaire .rk-badge .rk-ic,.anim .podium>*,.anim .rk-list>*{animation:none!important}
   .tabbar.dock .pb svg,.ptabs button::after{transition:none}
 }
+
+/* ---------- textes homogènes : les libellés courts tiennent sur une ligne (« … » si trop longs), les titres et paragraphes se coupent proprement ---------- */
+.btn,.chip,.follow-btn,.acts .n,.tabbar.dock .pb b,.handle,.wn>span,.wn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.seg>button,.seg-lob>button,.ptabs button,.rk-tabs button,[role=tab],.topbar button,.gchip{white-space:nowrap}
+.btn{max-width:100%}
+.wn{min-width:0;overflow:hidden}
+h1,h2,h3,h4,.empty b{text-wrap:balance}
+p,.cap,.empty,.empty p{text-wrap:pretty;overflow-wrap:anywhere}
+.ex-cta .btn{flex:none}.ex-cta .btn.primary{flex:1 1 auto}
+
+/* ---------- fluidité, façon Apple ----------
+   - réponse dès que le doigt se pose : léger enfoncement (propriété scale, qui ne touche pas aux transform existants)
+   - plus de délai de 300 ms au toucher (touch-action:manipulation), pas de flash gris
+   - chaque page garde son défilement pour elle (pas d'entraînement de la page derrière) */
+:where(button,.btn,[role=button],a){touch-action:manipulation}
+:where(button,.btn,[role=button]){transition:scale .28s var(--spring)}
+:where(button,.btn,[role=button]):active{scale:.97;transition-duration:.08s}
+:where(.tabbar.dock .pb,.tabbar.dock .plus,.feed .clip button,.acts button):active{scale:1}
+.page,.activity,.convs,.tbody,.hchat,.cmlist,.vgrid{overscroll-behavior-y:contain}
+/* Lenis (défilement doux sur ordinateur, js/smooth.js) */
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+.lenis.lenis-smooth iframe{pointer-events:none}
+.lenis.lenis-stopped{overflow:clip}
+@media (prefers-reduced-motion:reduce){:where(button,.btn,[role=button]):active{scale:1}}
