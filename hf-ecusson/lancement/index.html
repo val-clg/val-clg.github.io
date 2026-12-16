@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script type="importmap">
+      { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+    </script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0b0a0e; }
+      #root { position: relative; width: 1080px; height: 1920px; background: #0b0a0e; overflow: hidden; }
+      #halo { position: absolute; inset: 0; z-index: 0;
+        background: radial-gradient(circle at 50% 50%, rgba(145,70,255,0.55) 0%, rgba(145,70,255,0.16) 26%, rgba(145,70,255,0) 52%); }
+      #stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; display: block; z-index: 1; }
+      #onde { position: absolute; left: 540px; top: 960px; width: 0; height: 0; z-index: 2; }
+      #onde i { position: absolute; left: -300px; top: -300px; width: 600px; height: 600px; border-radius: 50%;
+        border: 10px solid rgba(214,190,255,0.9); box-shadow: 0 0 60px rgba(145,70,255,0.9), inset 0 0 40px rgba(145,70,255,0.6); }
+      #eclair { position: absolute; inset: 0; z-index: 3; background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.85), rgba(190,150,255,0.25) 30%, rgba(145,70,255,0) 60%); }
+      #mot { position: absolute; left: 300px; top: 960px; z-index: 4; }
+      #mot .fenetre { position: absolute; left: -7px; top: -120px; height: 240px; width: 745px; overflow: hidden; }
+      #mot span { position: absolute; left: 13px; top: 0; height: 240px; display: flex; align-items: center;
+        font-family: "Archivo Black", sans-serif; font-size: 154px; line-height: 1; letter-spacing: -3px; white-space: nowrap;
+        transform: skewX(-13deg);
+        color: #ffffff; filter: drop-shadow(0 3px 0 #0b0a0e) drop-shadow(0 0 16px rgba(255,255,255,0.22));
+         }
+      #mot .lueur { position: absolute; left: -40px; top: -150px; width: 820px; height: 300px;
+        background: radial-gradient(ellipse at 50% 50%, rgba(255,255,255,0.10), rgba(255,255,255,0) 65%); }
+      #mot .reflet { position: absolute; left: 0; top: -120px; height: 240px; width: 720px; overflow: hidden; mix-blend-mode: screen; }
+      #mot .reflet b { position: absolute; top: -40px; left: -200px; width: 90px; height: 320px; transform: skewX(-24deg);
+        background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.75), rgba(255,255,255,0)); }
+    </style>
+  </head>
+  <body>
+    <!-- Animation de lancement de Klutchy : l'écusson arrive en tournant, le K s'abat, la trame s'allume,
+         puis l'écusson glisse à gauche et « LUTCHY » sort derrière lui pour former KLUTCHY. -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="4.4" data-width="1080" data-height="1920">
+      <div id="halo" class="clip" data-start="0" data-duration="4.4" data-track-index="0"></div>
+      <canvas id="stage" class="clip" data-start="0" data-duration="4.4" data-track-index="1" width="1080" height="1920"></canvas>
+      <div id="onde" class="clip" data-start="1.0" data-duration="0.7" data-track-index="2"><i></i></div>
+      <div id="eclair" class="clip" data-start="1.0" data-duration="0.5" data-track-index="3"></div>
+      <div id="mot" class="clip" data-start="2.2" data-duration="2.2" data-track-index="4">
+        <div class="lueur"></div>
+        <div class="fenetre"><span>LUTCHY</span></div>
+        <div class="reflet"><b></b></div>
+      </div>
+    </div>
+    <script>
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      window.__hf.buildReady.three = new Promise((r) => (window.__threeReady = r));
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      // halo : s'allume, puis respire une fois
+      tl.fromTo("#halo", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.9, ease: "power2.out" }, 0);
+      tl.to("#halo", { scale: 1.12, opacity: 0.85, duration: 0.5, ease: "sine.inOut" }, 1.0);
+      tl.to("#halo", { scale: 1, opacity: 1, duration: 0.6, ease: "sine.inOut" }, 1.5);
+      tl.to("#halo", { x: -341, duration: 0.7, ease: "expo.inOut" }, 1.85);
+      tl.to("#halo", { scale: 1.08, duration: 1.2, ease: "sine.inOut" }, 3.0);
+      // l'impact du K : onde de choc et éclair
+      tl.fromTo("#onde i", { scale: 0.35, opacity: 1 }, { scale: 2.3, opacity: 0, duration: 0.62, ease: "expo.out" }, 1.0);
+      tl.fromTo("#eclair", { opacity: 0.95 }, { opacity: 0, duration: 0.42, ease: "power2.out" }, 1.0);
+      // LUTCHY sort de derrière l'écusson
+      tl.fromTo("#mot span", { x: -620 }, { x: 0, duration: 0.8, ease: "expo.out" }, 2.25);
+      tl.fromTo("#mot .lueur", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power2.out" }, 2.3);
+      // un reflet qui traverse le mot
+      tl.fromTo("#mot .reflet b", { x: 0 }, { x: 1100, duration: 0.75, ease: "power2.inOut" }, 3.1);
+      window.__timelines["main"] = tl;
+    </script>
+    <script type="module">
+      import * as THREE from "three";
+      import { creerEcusson, lumieres } from "./assets/ecusson3d.js";
+      const W = 1080, H = 1920;
+      const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("stage"), antialias: true, preserveDrawingBuffer: true, alpha: true });
+      renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setClearColor(0x000000, 0);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+      const scene = new THREE.Scene();
+      lumieres(THREE, scene);
+      const e = creerEcusson(THREE, renderer);
+      scene.add(e.pivot);
+      const camera = new THREE.PerspectiveCamera(30, W / H, 0.05, 200);
+      const CAMZ = 13;
+
+      // ---------- courbes (tout est fonction du temps t : rendu identique à chaque image) ----------
+      const clamp = (x) => Math.min(1, Math.max(0, x));
+      const seg = (t, a, b) => clamp((t - a) / (b - a));
+      const outCubic = (x) => 1 - Math.pow(1 - x, 3);
+      const outExpo = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
+      const inQuad = (x) => x * x;
+      const inOutExpo = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? Math.pow(2, 20 * x - 10) / 2 : (2 - Math.pow(2, -20 * x + 10)) / 2);
+      const outBack = (x, s = 2.2) => 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2);
+      const mix = (a, b, x) => a + (b - a) * x;
+
+      // l'ordre d'allumage des billes : depuis le K vers les bords
+      const ordre = e.billes.map((b) => Math.hypot(b.position.x + 0.25, b.position.y - 0.05));
+      const dMin = Math.min(...ordre), dMax = Math.max(...ordre);
+      const ROT_FIN = [0, 0, 0];
+      const PX = H / (2 * CAMZ * Math.tan((15 * Math.PI) / 180)); // pixels par unité au plan du badge
+
+      function render(t) {
+        // 1. arrivée de l'écusson : du fond, en un tour et demi
+        const a = outCubic(seg(t, 0.1, 1.15));
+        const z = mix(-26, 0, a);
+        const tour = mix(-Math.PI * 3, 0, a);
+        // 4. puis il se range à gauche, plus petit, pour former KLUTCHY
+        const g = inOutExpo(seg(t, 1.85, 2.55));
+        const s = mix(1, 0.31, g);
+        const x = mix(0, -341 / PX, g);
+        e.pivot.position.set(x, 0, z);
+        e.pivot.scale.setScalar(s);
+        e.pivot.rotation.set(mix(0.7, ROT_FIN[0], a), ROT_FIN[1] + tour, mix(-0.4, ROT_FIN[2], a));
+
+        // 2. le K s'abat sur le badge (chute accélérée, petit rebond)
+        const chute = seg(t, 0.62, 1.0);
+        let kz = mix(2.0, 0, inQuad(chute));
+        const rebond = seg(t, 1.0, 1.22);
+        if (t > 1.0) kz = Math.sin(rebond * Math.PI) * 0.12 * (1 - rebond);
+        e.kGroupe.position.z = kz;
+        const kEch = mix(1.18, 1, inQuad(chute));
+        e.kGroupe.scale.set(kEch, kEch, 1);
+        e.kGroupe.visible = t >= 0.62;
+
+        // 3. la trame s'allume bille par bille, depuis le K
+        e.billes.forEach((b, i) => {
+          const debut = 1.08 + ((ordre[i] - dMin) / (dMax - dMin)) * 0.55;
+          const p = seg(t, debut, debut + 0.22);
+          const k = p <= 0 ? 0 : outBack(p);
+          const [sx, sy, sz] = b.userData.echelle;
+          b.scale.set(sx * k + 1e-4, sy * k + 1e-4, sz * k + 1e-4);
+        });
+
+        // les reflets balayent le chrome (on tourne l'environnement, pas l'objet)
+        const balayage = mix(-1.1, 0, outCubic(seg(t, 0.9, 2.2)));
+        e.miroir.envMapRotation.set(0.12, -0.3 + balayage, 0);
+        e.corps.envMapRotation.set(-0.05, 0.62 + balayage * 0.6, 0);
+        e.irise.envMapRotation.set(0.12, -0.3 + balayage * 2, 0);
+
+        // secousse de caméra à l'impact
+        const sec = seg(t, 1.0, 1.35);
+        const amp = t >= 1.0 ? 0.09 * (1 - sec) : 0;
+        camera.position.set(Math.sin(t * 90) * amp, 0.05 + Math.cos(t * 70) * amp, CAMZ);
+        camera.lookAt(camera.position.x * 0.5, camera.position.y * 0.5, 0);
+        renderer.render(scene, camera);
+      }
+      window.addEventListener("hf-seek", (ev) => render(ev.detail?.time ?? 0));
+      render(4.3);
+      await renderer.compileAsync(scene, camera);
+      render(0);
+      window.__threeReady();
+    </script>
+  </body>
+</html>

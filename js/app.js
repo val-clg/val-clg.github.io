@@ -1449,7 +1449,7 @@ function needGate() {
 }
 function renderGate() {
   const step = (txt, ic, pulse) => `<li><span class="n"></span><span>${txt}</span>${ic ? `<span class="ic ${pulse ? "pulse" : ""}">${ic}</span>` : ""}</li>`;
-  const appIcon = `<img src="assets/icons/klutchy-192.png?v=3" alt="" style="width:30px;height:30px;border-radius:8px">`;
+  const appIcon = `<img src="assets/icons/klutchy-192.png?v=4" alt="" style="width:30px;height:30px;border-radius:8px">`;
   let steps;
   if (inAppBrowser) steps = [step("Touche <b>⋯</b> ou <b>⋮</b> en haut de l'écran", icon("dots"), true), step(`Choisis « <b>Ouvrir dans ${isIOS ? "Safari" : "le navigateur"}</b> »`), step("Suis le guide qui s'affiche là-bas")];
   else if (isIOS) steps = [step(`Touche le bouton <b>Partager</b>${/CriOS|FxiOS|EdgiOS/.test(UA) ? " (en haut à droite)" : " en bas de l'écran"}`, icon("ios-share"), true),
@@ -1478,14 +1478,14 @@ addEventListener("appinstalled", () => { if (GATED) $("#gateNote").textContent =
   try { const q = qrcode(0, "M"); q.addData(url); q.make(); $("#qr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { $("#qr").classList.add("hidden"); }
 })();
 
-/* intro au lancement : le K chrome arrive en 3D (vidéo faite avec HyperFrames, hf-lancement), une fois par session ; un toucher la passe */
+/* intro au lancement : l'écusson arrive en 3D puis forme KLUTCHY (vidéo faite avec HyperFrames, hf-ecusson/lancement), une fois par session ; un toucher la passe */
 (function () {
   const sp = $("#splash"), v = $("#splashVid");
   let seen = false; try { seen = sessionStorage.getItem("rsp.splash") === "1"; sessionStorage.setItem("rsp.splash", "1"); } catch (e) {}
   const hide = () => { if (sp.classList.contains("out")) return; sp.classList.add("out"); setTimeout(() => sp.remove(), 600); };
   if (seen || GATED || matchMedia("(prefers-reduced-motion: reduce)").matches) { sp.remove(); return; }
   let still = setTimeout(() => { sp.classList.add("still"); setTimeout(hide, 1300); }, 1200); // vidéo pas prête (réseau lent, mode économie d'énergie) : on montre l'image finale
-  v.addEventListener("playing", () => { clearTimeout(still); setTimeout(hide, 4000); }, { once: true });
+  v.addEventListener("playing", () => { clearTimeout(still); setTimeout(hide, 4700); }, { once: true });
   v.addEventListener("ended", () => setTimeout(hide, 250));
   v.addEventListener("error", () => { clearTimeout(still); sp.classList.add("still"); setTimeout(hide, 1300); });
   const p = v.play(); if (p && p.catch) p.catch(() => {});
