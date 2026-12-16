@@ -3,21 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=3000, height=1000" />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:ital,wght@1,800&display=swap" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
     <script type="importmap">
       { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
     </script>
     <style>
       * { margin: 0; padding: 0; box-sizing: border-box; }
-      html, body { width: 3000px; height: 1000px; overflow: hidden; background: #0b0a0e; }
-      #root { position: relative; width: 3000px; height: 1000px; background: #0b0a0e; }
+      html, body { width: 3000px; height: 1000px; overflow: hidden; background: #0a0b0d; }
+      #root { position: relative; width: 3000px; height: 1000px; background: #0a0b0d; }
       #stage { position: absolute; left: 0; top: 0; width: 3000px; height: 1000px; display: block; }
       #mot { position: absolute; left: 783px; top: 0; height: 1000px; display: flex; align-items: center; z-index: 2; }
-      #mot span { font-family: "Archivo Black", sans-serif; font-size: 446px; line-height: 1; letter-spacing: -8px;
-        display: inline-block; transform: skewX(-13deg) translateY(10px);
+      #mot span { font-family: "Barlow Semi Condensed", sans-serif; font-weight: 800; font-style: italic; font-size: 520px; line-height: 1; letter-spacing: -4px;
+        display: inline-block; transform: skewX(-6deg) translateY(10px);
         color: #ffffff;
         
-        filter: drop-shadow(0 7px 0 #0b0a0e) drop-shadow(0 0 40px rgba(255,255,255,0.22)); }
+        filter: drop-shadow(0 7px 0 #0a0b0d); }
     </style>
   </head>
   <body>
@@ -56,6 +57,7 @@
       window.addEventListener("hf-seek", () => render());
       await renderer.compileAsync(scene, camera);
       render();
+      await document.fonts.load('italic 800 100px "Barlow Semi Condensed"'); // le mot LUTCHY doit être dans sa police avant la capture
       window.__threeReady();
     </script>
   </body>

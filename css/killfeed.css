@@ -1,0 +1,169 @@
+/* ===================== Killfeed (décembre 2026) =====================
+   L'appli parle la langue des interfaces de jeu, pour tous les jeux :
+   bords droits, pas de verre ni d'ombre, une seule couleur d'action, le jaune #FFD23F
+   (un seul bouton jaune par écran, coupé en biais). Titres et chiffres en Barlow Semi Condensed
+   (capitales penchées), texte en Barlow. Chargée en dernier : elle remplace l'habillage Arène
+   sans toucher à la structure. Maquettes : toile « Klutchy — nouvelles maquettes », pages Tour 2 et Killfeed. */
+
+:root{
+  --bg:#0a0b0d; --surface:#131417; --surface-2:#1b1d21; --surface-3:#25282d; --line:rgba(255,255,255,.12);
+  --text:#ffffff; --muted:#b4b6bc; --dim:#93969d;
+  --accent:#ffd23f; --accent-hi:#ffe27a; --accent-ink:#000000; --hype:#ffd23f;
+  --font:"Barlow",system-ui,-apple-system,sans-serif; --mono:"Barlow",system-ui,sans-serif;
+  --display:"Barlow Semi Condensed","Barlow",system-ui,sans-serif;
+  --kf-cut:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%);
+}
+body{font-feature-settings:"tnum"}
+
+/* ---------- titres : capitales penchées, sans élargissement ---------- */
+.page h2.title,.inbox h2.title,.ar-display,.feed-end h2,.rankup-fx b,.rp-head b{font-family:var(--display);font-stretch:100%;font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:-.01em}
+.page h4,.label,.aside h3,div.empty h4{font-family:var(--display);font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.prof-head h2{font-family:var(--display);font-stretch:100%;font-weight:800;font-style:italic;text-transform:uppercase;font-size:clamp(24px,7.5vw,32px);line-height:1}
+
+/* ---------- bords droits partout ---------- */
+.btn,.chip,.search,.sheet,.toast,.iconbtn,.follow-btn,.cover .art,.grid button,.pod-c,.rk-th,.up-draft,.offline-bar,.inst-card,.inst-card img,.rk-pop,.rp-ladder li,.bub .in,.sk-card i,.field input,.field textarea,input[type=text],input[type=search],textarea,select{border-radius:0!important}
+.sheet{border-radius:0!important;background:#0f1013;border-top:2px solid var(--line)}
+.toast,.offline-bar,.inst-card,.rk-pop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#16171b!important;box-shadow:none!important;border:1px solid var(--line)!important}
+
+/* ---------- boutons : le principal en jaune coupé en biais, les autres en contour ---------- */
+.btn{font-family:var(--display);font-weight:800;text-transform:uppercase;letter-spacing:.02em;box-shadow:none}
+.btn.primary{background:var(--accent);color:#000;font-style:italic;clip-path:var(--kf-cut);box-shadow:none;padding-left:22px;padding-right:22px}
+.btn.primary:active:not(:disabled){background:#f2c21f;box-shadow:none}
+.btn.primary:disabled{background:#3a3b3f;color:#8a8c92}
+.btn.sec,.btn.ghost{background:transparent;border:1.5px solid rgba(255,255,255,.35);color:#fff}
+.follow-btn,.cbot .follow-btn{border-radius:0;border:1.5px solid #fff;font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:13px;height:32px}
+.follow-btn.on,.cbot .follow-btn.on{background:transparent;border-color:rgba(255,255,255,.3);color:var(--muted)}
+.chip{background:transparent;border:1.5px solid rgba(255,255,255,.28);color:#fff;font-family:var(--display);font-weight:700;text-transform:uppercase;font-size:13.5px}
+.chip.on{background:#fff;border-color:#fff;color:#000}
+.search{background:transparent;border:1.5px solid rgba(255,255,255,.25)}
+.search:focus-within{border-color:#fff;box-shadow:none}
+.iconbtn{background:transparent;border:1.5px solid #fff;color:#fff}
+.badge{background:#fff;color:#000;border-radius:0;font-family:var(--display);font-weight:800}
+.cover.on .art{outline-color:var(--accent)}
+.cover.on .ck{background:var(--accent);border-color:var(--accent)}
+.cover.on .ck::after{border-color:#000}
+.bub.me .in{background:#fff;color:#000}
+.crow .dot{background:#fff}
+mark{background:rgba(255,210,63,.35);color:#fff}
+.av{border-radius:0;clip-path:polygon(0 0,100% 0,100% 74%,74% 100%,0 100%)}
+.up-pill i,.q-xpbar i,.q-bar i{background:var(--accent)}
+.loader{background:conic-gradient(from 0deg,rgba(255,255,255,.08) 0 60%,#fff 100%)}
+:where(button,a,input,select,textarea,[tabindex="0"],.btn,.chip):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---------- haut du fil : trois mots, l'actif souligné de jaune ---------- */
+@media (max-width:1023.98px){
+  .topbar>button:nth-child(-n+3),html:where([data-pad]:not([data-pad=""])) .topbar>button:nth-child(-n+3){background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;
+    color:rgba(255,255,255,.62)!important;font-family:var(--display);font-size:16px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;padding:8px 9px!important;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+  .topbar>button:nth-child(-n+3).on,html:where([data-pad]:not([data-pad=""])) .topbar>button:nth-child(-n+3).on{color:#fff!important;background:none!important;box-shadow:inset 0 -3px 0 var(--accent)!important}
+}
+.top-quests .qemb{filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+
+/* ---------- Pour toi : la vidéo à bords droits, liseré fin de la couleur du rang ---------- */
+.feed .player{border-radius:0;border-width:0;box-shadow:inset 0 0 0 2px var(--tier)!important}
+.feed .clip.t-commun .player{box-shadow:none!important}
+.feed .sound,.rk-badge{border-radius:0;background:rgba(0,0,0,.55);-webkit-backdrop-filter:none;backdrop-filter:none}
+.cbot .who .wn>span{font-family:var(--display);font-size:18px;font-weight:800}
+.cbot .who .wn small{font-size:13px;color:rgba(255,255,255,.72)}
+.gline .gchip{border-radius:0;background:rgba(0,0,0,.55);border:0;font-family:var(--display);font-weight:700;text-transform:uppercase;font-size:13px}
+.gline .stats{font-family:var(--font);font-size:13px}
+.cbot .cap{font-size:15.5px;line-height:1.35}
+
+/* actions : J'aime et Commentaires sobres, la Hype en compteur jaune coupé en biais */
+.acts button{border-radius:0;background:rgba(0,0,0,.55);-webkit-backdrop-filter:none;backdrop-filter:none;font-family:var(--display);font-size:16px;font-weight:700}
+.acts svg{filter:none!important}
+.acts .hyp{flex:1.9;background:var(--accent);color:#000;box-shadow:none;clip-path:var(--kf-cut);font-style:italic;font-weight:800;text-transform:uppercase;font-size:17px;gap:8px}
+.acts .hyp svg{fill:#000!important;stroke:#000!important;--if:#000;--if2:#000}
+.acts .hyp .hcnt{display:inline-flex;align-items:baseline;font-size:21px;font-weight:800;line-height:1;padding-left:9px;margin-left:2px;border-left:1.5px solid rgba(0,0,0,.35)}
+.acts .hyp .hcnt small{font-size:13px;font-weight:700;opacity:.7}
+.acts .hyp.hyped{background:#fff;color:#000;box-shadow:none}
+.acts .hyp.hyped svg{fill:#000!important;stroke:#000!important}
+.acts .hyp.pop{animation:kfHype .45s cubic-bezier(.34,1.56,.64,1)}
+@keyframes kfHype{0%{transform:scale(1)}35%{transform:scale(1.05)}100%{transform:scale(1)}}
+.acts .liked svg{stroke:var(--like);fill:var(--like)}
+.cbot .acts .hyp{border:0!important}
+@media (min-width:1200px) and (min-height:560px){
+  .cbot .acts button{background:var(--surface);border:1px solid var(--line)!important}
+  .cbot .acts .hyp{background:var(--accent)}
+  .cbot .acts .hyp.hyped{background:#fff}
+}
+.rankup-fx{background:rgba(0,0,0,.72)}
+.rp-gauge i{border-radius:0;transform:skewX(-20deg)}
+.rp-gauge i.f{background:var(--accent)}
+
+/* ---------- barre du bas : noire, en mots, l'onglet actif marqué d'un trait jaune en haut ---------- */
+.tabbar.dock,#pad.dock[data-pad]{margin:0!important;padding:0 0 var(--bottom,0px)!important;border-radius:0!important;border:0!important;border-top:1px solid var(--line)!important;
+  background:#000!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;gap:0;align-items:stretch}
+.tabbar.dock .pb{height:56px;border-radius:0;flex:1 1 0;flex-direction:column;justify-content:center;gap:4px;padding:0 2px;color:rgba(255,255,255,.6)!important}
+.tabbar.dock .pb::before{display:none}
+.tabbar.dock .pb svg{width:20px;height:20px;color:inherit!important}
+.tabbar.dock .pb b{max-width:none!important;opacity:1!important;margin:0!important;font-family:var(--display);font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.03em}
+.tabbar.dock .pb.on{color:#fff!important;box-shadow:inset 0 3px 0 var(--accent)}
+.tabbar.dock .pb.on svg{color:#fff!important}
+.tabbar.dock .plus,#pad.dock[data-pad] .plus{align-self:center;width:46px;height:38px;margin:0 6px;border-radius:0!important;background:transparent!important;border:2px solid #fff;box-shadow:none!important;color:#fff!important}
+.tabbar.dock .badge{top:6px;right:calc(50% - 20px);box-shadow:0 0 0 2px #000}
+.tabbar.dock .pb.on .badge{left:auto;right:calc(50% - 20px)}
+
+/* ---------- onglets (Social, profil, Classement, objectifs) : soulignés de jaune, en capitales ---------- */
+.inbox>.seg button,.seg-lob button,.rk-tabs button,.ptabs button{font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:15px;letter-spacing:.02em}
+.inbox>.seg button.on::after,.seg-lob button.on::after,.rk-tabs button.on::after,.ptabs button.on::after{background:var(--accent)!important;border-radius:0;height:3px}
+.nrow.unread{background:rgba(255,255,255,.05)}
+
+/* ---------- Classement : tableau des scores ---------- */
+.pod-c{background:var(--surface)}
+.pod-c.n1{box-shadow:inset 0 0 0 2px var(--accent)}
+.pod-n,.rk-no{font-family:var(--display);font-stretch:100%;font-style:italic;font-weight:800}
+.pod-c.n1 .pod-n{color:var(--accent)}
+.pod-t small,.rk-hy{color:var(--accent);font-family:var(--display);font-weight:800}
+.rk-hy{font-size:18px;font-style:italic}
+.rk-row{min-height:64px;padding:0 6px}
+.rk-row:nth-child(odd){background:rgba(255,255,255,.03)}
+.rk-tx b{font-family:var(--display);font-size:16px;font-weight:700}
+
+/* ---------- Profil : carte de joueur ---------- */
+#profile .stats.pstats{border-radius:0;background:var(--surface);border:0;box-shadow:none;padding:14px 4px}
+#profile .stats.pstats span+span::before{background:rgba(255,255,255,.12)}
+#profile .stats.pstats b{font-family:var(--display);font-stretch:100%;font-style:italic;font-weight:800;font-size:26px}
+#profile .stats.pstats small{font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+#profile .stats.pstats .st-hype b{color:var(--accent)}
+.grid{gap:2px}
+.grid button{border-radius:0}
+
+/* ---------- objectifs : barres en segments ---------- */
+.q-xpbar,.q-bar{border-radius:0!important}
+.q-xpbar i,.q-bar i{border-radius:0!important}
+.quest.done .q-bar i{background:#fff}
+
+/* ---------- connexion et fin du fil ---------- */
+.oauth .oa{border-radius:0!important;font-family:var(--display);font-weight:800;text-transform:uppercase}
+.feed-end .fe-ic{filter:none}
+
+@media (prefers-contrast:more){.acts button{background:#000;border:1px solid #fff!important}}
+@media (prefers-reduced-motion:reduce){.acts .hyp.pop{animation:none}}
+
+/* le bouton Hype garde son mot entier : J'aime et Commentaires prennent juste leur place */
+.acts [data-like],.acts [data-comments]{flex:1 1 0;min-width:0}
+.acts .hyp{flex:2.2 1 0}
+.acts .hyp .n{overflow:visible;text-overflow:clip;flex:none}
+
+/* écrans de connexion et d'inscription : titre en capitales penchées */
+#loginForm h2,#signup2 h2,.gate h2{font-family:var(--display);font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:-.01em;font-size:30px;line-height:1}
+
+/* ---------- ordinateur : menu de gauche et onglets du haut dans le même langage ---------- */
+@media (min-width:1024px) and (min-height:560px){
+  .nav button{border-radius:0!important;font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+  .nav button.on{background:var(--surface-2);color:#fff;box-shadow:inset 3px 0 0 var(--accent)}
+  .nav button.on svg{color:#fff}
+  .nav .post-btn,.nav .post-btn:hover{background:var(--accent);color:#000;box-shadow:none;clip-path:var(--kf-cut);font-style:italic;font-weight:800}
+  .topbar>button:nth-child(-n+3){border-radius:0!important;background:none!important;color:rgba(255,255,255,.62)!important;font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:15px}
+  .topbar>button:nth-child(-n+3).on{background:none!important;color:#fff!important;box-shadow:inset 0 -3px 0 var(--accent)}
+}
+
+/* ---------- logo Killfeed (écusson jaune, K noir) : écusson des objectifs et lancement ---------- */
+.top-quests .qemb{filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+.top-quests .qe-body{stroke:rgba(0,0,0,.35)}
+.top-quests .qe-track{stroke:rgba(255,255,255,.22)}
+.top-quests .qe-xp{filter:none}
+.top-quests .qe-dots{fill:#000;opacity:.6}
+.top-quests.on .qe-body{stroke:#fff}
+.top-quests .qe-lv{background:#000;color:var(--accent);font-family:var(--display);font-stretch:100%;font-weight:800;border-radius:0;box-shadow:0 0 0 1.5px var(--accent)}
+#splashLogo img{filter:drop-shadow(0 22px 28px rgba(0,0,0,.9)) drop-shadow(0 6px 10px rgba(0,0,0,.7))}

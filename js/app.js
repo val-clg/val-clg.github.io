@@ -376,7 +376,7 @@ function clipHTML(c) {
       <div class="acts">
         <button data-like class="${liked ? "liked" : ""}" aria-label="J'aime"><span class="ic">${icon("heart")}</span><span class="n">${fmt(likeCount(c))}</span></button>
         <button data-comments aria-label="${nc} commentaire${nc > 1 ? "s" : ""}"><span class="ic">${icon("chat")}</span><span class="n">${fmt(nc)}</span></button>
-        <button data-hype class="hyp ${hyped ? "hyped" : ""}" aria-label="Hype"><span class="ic">${icon("bolt")}</span><span class="n">${hyped ? "Hypé" : "Hype"}</span></button>
+        <button data-hype class="hyp ${hyped ? "hyped" : ""}" aria-label="Hype"><span class="ic">${icon("bolt")}</span><span class="n">${hyped ? "Hypé" : "Hype"}</span><b class="hcnt" aria-label="${hc} Hype${hc > 1 ? "s" : ""}${nx ? ` sur ${nx[2]} pour passer ${nx[1]}` : ""}">${hc}${nx ? `<small>/${nx[2]}</small>` : ""}</b></button>
         <button class="x ${mySaved().has(c.id) ? "saved" : ""}" data-save aria-label="Garder"><span class="ic">${icon("save")}</span></button>
         <button class="x" data-share aria-label="Partager"><span class="ic">${icon("share")}</span></button>
         ${mine || c.demo || !cloud ? "" : `<button class="x" data-report aria-label="Signaler ce clip"><span class="ic">${icon("flag")}</span></button>`}
@@ -1701,7 +1701,7 @@ function needGate() {
 }
 function renderGate() {
   const step = (txt, ic, pulse) => `<li><span class="n"></span><span>${txt}</span>${ic ? `<span class="ic ${pulse ? "pulse" : ""}">${ic}</span>` : ""}</li>`;
-  const appIcon = `<img src="assets/icons/klutchy-192.png?v=4" alt="" style="width:30px;height:30px;border-radius:8px">`;
+  const appIcon = `<img src="assets/icons/klutchy-192.png?v=5" alt="" style="width:30px;height:30px;border-radius:8px">`;
   let steps;
   if (inAppBrowser) steps = [step("Touche <b>⋯</b> ou <b>⋮</b> en haut de l'écran", icon("dots"), true), step(`Choisis « <b>Ouvrir dans ${isIOS ? "Safari" : "le navigateur"}</b> »`), step("Suis le guide qui s'affiche là-bas")];
   else if (isIOS) steps = [step(`Touche le bouton <b>Partager</b>${/CriOS|FxiOS|EdgiOS/.test(UA) ? " (en haut à droite)" : " en bas de l'écran"}`, icon("ios-share"), true),

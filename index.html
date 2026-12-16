@@ -18,21 +18,22 @@
 <meta property="og:image:alt" content="Logo Klutchy : le réseau social des clips de jeux vidéo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://val-clg.github.io/assets/brand/apercu.jpg">
-<meta name="theme-color" content="#0b0a0e">
+<meta name="theme-color" content="#0a0b0d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Klutchy">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/klutchy-32.png?v=4">
-<link rel="apple-touch-icon" href="assets/icons/klutchy-180.png?v=4">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/klutchy-32.png?v=5">
+<link rel="apple-touch-icon" href="assets/icons/klutchy-180.png?v=5">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,600..900;1,62..125,800..900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,600..900;1,62..125,800..900&family=Inter:wght@400;500;600;700;800&family=Barlow+Semi+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/arene.css">
 <link rel="stylesheet" href="css/finitions.css">
 <link rel="stylesheet" href="css/social.css">
+<link rel="stylesheet" href="css/killfeed.css">
 <script src="js/ecran.js"></script>
 </head>
 <body>
@@ -109,7 +110,7 @@
 <div class="booting" id="boot" aria-label="Chargement"><div class="sk-card" aria-hidden="true"><i class="sk-tabs"></i><i class="sk-vid"></i><div class="sk-row"><i class="sk-av"></i><i class="sk-l" style="--w:38%"></i></div><i class="sk-l" style="--w:72%"></i><div class="sk-acts"><i></i><i></i><i class="w"></i><i></i></div></div></div>
 <div class="app" id="app">
   <aside class="side">
-    <div class="logo" id="logo"><img class="lockup" src="assets/brand/lockup-blanc.png?v=2" alt="Klutchy"></div>
+    <div class="logo" id="logo"><img class="lockup" src="assets/brand/lockup-blanc.png?v=3" alt="Klutchy"></div>
     <nav class="nav">
       <button data-view="feed" class="on"><svg><use href="#i-home"/></svg>Pour toi</button>
       <button data-view="search"><svg><use href="#i-search"/></svg>Rechercher</button>
@@ -134,9 +135,9 @@
       <button data-view="explore">Explorer</button>
       <button data-view="feed" class="on">Pour toi</button>
       <button class="top-quests" data-view="quests" aria-label="Objectifs"><svg class="qemb" viewBox="0 0 48 44" aria-hidden="true">
-        <defs><linearGradient id="qeFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b1b8f"/><stop offset=".55" stop-color="#1d0e4c"/><stop offset="1" stop-color="#0e0724"/></linearGradient>
-          <linearGradient id="qeChrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#e6dbff"/><stop offset="1" stop-color="#a989f0"/></linearGradient>
-          <linearGradient id="qeXp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b388ff"/><stop offset="1" stop-color="#9146ff"/></linearGradient></defs>
+        <defs><linearGradient id="qeFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffdc5c"/><stop offset=".55" stop-color="#ffd23f"/><stop offset="1" stop-color="#e8b300"/></linearGradient>
+          <linearGradient id="qeChrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a2c"/><stop offset=".55" stop-color="#0d0d0e"/><stop offset="1" stop-color="#000"/></linearGradient>
+          <linearGradient id="qeXp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>
         <path class="qe-body" d="M17 2.5H45.5L36.8 34 30.6 41.5H2.5L11 10Z"/>
         <path class="qe-track" d="M17 2.5H45.5L36.8 34 30.6 41.5H2.5L11 10Z" pathLength="100"/>
         <path class="qe-xp" d="M17 2.5H45.5L36.8 34 30.6 41.5H2.5L11 10Z" pathLength="100"/>
@@ -235,7 +236,7 @@
 <div class="auth hidden" id="auth">
   <div class="hero">
     <video src="assets/manette-3d.mp4?v=3" poster="assets/manette-3d.jpg?v=3" muted loop autoplay playsinline></video>
-    <div class="logo" style="pointer-events:none"><img class="lockup" src="assets/brand/lockup-blanc.png?v=2" alt="Klutchy"></div>
+    <div class="logo" style="pointer-events:none"><img class="lockup" src="assets/brand/lockup-blanc.png?v=3" alt="Klutchy"></div>
     <div class="tag-line"><h1>Tes meilleurs moments de jeu méritent un public.</h1><p>Clutchs, fails, astuces, records. Poste tes clips, découvre ceux des autres, hype ce qui le mérite.</p></div>
   </div>
   <div class="panel">
@@ -247,7 +248,7 @@
     </div>
 
     <form id="loginForm" class="hidden">
-      <img class="auth-k" src="assets/brand/k-chrome.png?v=2" alt="" aria-hidden="true">
+      <img class="auth-k" src="assets/brand/k-chrome.png?v=3" alt="" aria-hidden="true">
       <h2>Bienvenue sur Klutchy</h2>
       <p class="sub" id="liSub">Connecte-toi ou crée ton compte avec ton email.</p>
       <div class="oauth hidden" id="oauth"><button type="button" class="btn sec oa" data-oauth="apple"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.4 1.96-3.55 2.05-3.6-1.12-1.63-2.86-1.86-3.47-1.88-1.48-.15-2.88.87-3.63.87-.75 0-1.9-.85-3.13-.83-1.61.02-3.09.94-3.92 2.38-1.67 2.9-.43 7.19 1.2 9.54.8 1.15 1.75 2.44 2.99 2.39 1.2-.05 1.65-.77 3.1-.77s1.86.77 3.13.75c1.29-.02 2.11-1.17 2.9-2.33.91-1.33 1.29-2.62 1.31-2.69-.03-.01-2.51-.96-2.53-3.83zM14 5.55c.66-.8 1.1-1.91.98-3.02-.95.04-2.1.63-2.78 1.43-.61.7-1.15 1.84-1 2.92 1.06.08 2.14-.54 2.8-1.33z"/></svg>Continuer avec Apple</button><button type="button" class="btn sec oa" data-oauth="google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>Continuer avec Google</button><p class="or"><span>ou avec ton email</span></p></div>
@@ -642,7 +643,7 @@
 
 <!-- ============ Install guide (phones only, until Klutchy is on the home screen) ============ -->
 <div class="gate hidden" id="gate">
-  <div class="logo"><img class="lockup" src="assets/brand/lockup-blanc.png?v=2" alt="Klutchy"></div>
+  <div class="logo"><img class="lockup" src="assets/brand/lockup-blanc.png?v=3" alt="Klutchy"></div>
   <video class="gate-pad" src="assets/manette-3d.mp4?v=3" poster="assets/manette-3d.jpg?v=3" muted loop autoplay playsinline aria-hidden="true"></video>
   <h1>Installe Klutchy</h1>
   <p class="lead">Ajoute Klutchy à ton écran d'accueil : elle s'ouvre en plein écran, comme une app, et peut te prévenir quand on hype tes clips. Ça prend 10 secondes.</p>
@@ -653,7 +654,7 @@
   <div class="arrow hidden" id="gateArrow"><span>Partager</span><svg><use href="#i-back"/></svg></div>
 </div>
 <div class="inst-card hidden" id="instCard" role="dialog" aria-label="Installer Klutchy">
-  <img src="assets/icons/klutchy-192.png?v=4" alt="">
+  <img src="assets/icons/klutchy-192.png?v=5" alt="">
   <div class="ic-t"><b>Installe Klutchy</b><small>Plein écran, notifications, ouverture instantanée.</small></div>
   <button class="btn sec sm" id="instGo" type="button">Installer</button>
   <button class="inst-x" id="instX" type="button" aria-label="Plus tard"><svg><use href="#i-x"/></svg></button>
@@ -661,7 +662,7 @@
 <div class="offline-bar" id="offBar" role="status" aria-live="polite"><svg width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg><span>Pas de connexion. Les derniers clips restent là, les vidéos reviendront dès que tu seras en ligne.</span></div>
 <div class="toast" id="toast" role="status"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
-<div id="splash" aria-label="Klutchy"><video id="splashVid" src="assets/intro-logo.mp4?v=2" poster="assets/intro-logo.jpg?v=2" muted playsinline preload="none" aria-hidden="true"></video><div id="splashLogo" aria-hidden="true"><img src="assets/brand/k-chrome.png?v=2" alt="" decoding="async"></div></div>
+<div id="splash" aria-label="Klutchy"><video id="splashVid" src="assets/intro-logo.mp4?v=3" poster="assets/intro-logo.jpg?v=3" muted playsinline preload="none" aria-hidden="true"></video><div id="splashLogo" aria-hidden="true"><img src="assets/brand/k-chrome.png?v=3" alt="" decoding="async"></div></div>
 
 </div><!-- /phone -->
 

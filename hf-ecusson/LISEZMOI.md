@@ -1,10 +1,12 @@
 # Logo Klutchy : l'écusson 3D
 
+Couleurs Killfeed (16 décembre 2026) : écusson en émail jaune `#ffd23f`, K et billes en noir laqué, « LUTCHY » blanc en Barlow Semi Condensed ExtraBold penchée, fond `#0a0b0d`, plus de violet ni de lueur.
+
 Sources HyperFrames du logo (décembre 2026). L'écusson est commun à tous les dossiers : `assets/ecusson3d.js` (forme, K, billes, matières chrome). Si tu le modifies, recopie-le dans chaque dossier.
 
 | Dossier | Ce qu'il produit | Fichier de l'appli |
 | --- | --- | --- |
-| `icone/` | icône 1024 px, écusson de face sur fond `#0b0a0e` | `assets/icons/klutchy-{32,180,192,512,1024}.png` |
+| `icone/` | icône 1024 px, écusson de face sur fond `#0a0b0d` | `assets/icons/klutchy-{32,180,192,512,1024}.png` |
 | `icone-maskable/` | même icône avec plus de marge (Android découpe en cercle) | `assets/icons/klutchy-maskable-512.png` |
 | `ecusson-detoure/` | écusson seul sur fond transparent | `assets/brand/k-chrome.png` (carré 400 px) |
 | `logo/` | logo complet écusson + LUTCHY blanc, sur fond sombre | présentations |
@@ -19,7 +21,7 @@ Dans un dossier, `npx --yes hyperframes@0.10.23 snapshot --at 0.5` donne l'image
 # icônes (depuis l'image de icone/)
 for s in 32 180 192 512 1024; do ffmpeg -y -i icone.png -vf "scale=${s}:${s}:flags=lanczos" assets/icons/klutchy-${s}.png; done
 # logo détouré (image de logo-detoure/, 3000×1000)
-ffmpeg -y -i logo.png -vf "crop=2656:496:168:252,scale=1210:-1:flags=lanczos" assets/brand/lockup-blanc.png
+ffmpeg -y -i logo.png -vf "crop=2276:496:168:252,scale=1210:-1:flags=lanczos" assets/brand/lockup-blanc.png
 # écusson détouré (image de ecusson-detoure/, 1024×1024)
 ffmpeg -y -i ecusson.png -vf "crop=694:694:164:158,scale=400:400:flags=lanczos" assets/brand/k-chrome.png
 ```

@@ -3,30 +3,31 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=1080, height=1920" />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:ital,wght@1,800&display=swap" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
     <script type="importmap">
       { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
     </script>
     <style>
       * { margin: 0; padding: 0; box-sizing: border-box; }
-      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0b0a0e; }
-      #root { position: relative; width: 1080px; height: 1920px; background: #0b0a0e; overflow: hidden; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0a0b0d; }
+      #root { position: relative; width: 1080px; height: 1920px; background: #0a0b0d; overflow: hidden; }
       #halo { position: absolute; inset: 0; z-index: 0;
-        background: radial-gradient(circle at 50% 50%, rgba(145,70,255,0.55) 0%, rgba(145,70,255,0.16) 26%, rgba(145,70,255,0) 52%); }
+        background: radial-gradient(circle at 50% 50%, rgba(255,210,63,0.16) 0%, rgba(255,210,63,0.05) 26%, rgba(255,210,63,0) 52%); }
       #stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; display: block; z-index: 1; }
       #onde { position: absolute; left: 540px; top: 960px; width: 0; height: 0; z-index: 2; }
-      #onde i { position: absolute; left: -300px; top: -300px; width: 600px; height: 600px; border-radius: 50%;
-        border: 10px solid rgba(214,190,255,0.9); box-shadow: 0 0 60px rgba(145,70,255,0.9), inset 0 0 40px rgba(145,70,255,0.6); }
-      #eclair { position: absolute; inset: 0; z-index: 3; background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.85), rgba(190,150,255,0.25) 30%, rgba(145,70,255,0) 60%); }
+      #onde i { position: absolute; left: -300px; top: -300px; width: 600px; height: 600px;
+        border: 12px solid #ffd23f; transform: skewX(-16deg); }
+      #eclair { position: absolute; inset: 0; z-index: 3; background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.8), rgba(255,226,140,0.2) 30%, rgba(255,210,63,0) 60%); }
       #mot { position: absolute; left: 300px; top: 960px; z-index: 4; }
       #mot .fenetre { position: absolute; left: -7px; top: -120px; height: 240px; width: 745px; overflow: hidden; }
       #mot span { position: absolute; left: 13px; top: 0; height: 240px; display: flex; align-items: center;
-        font-family: "Archivo Black", sans-serif; font-size: 154px; line-height: 1; letter-spacing: -3px; white-space: nowrap;
-        transform: skewX(-13deg);
-        color: #ffffff; filter: drop-shadow(0 3px 0 #0b0a0e) drop-shadow(0 0 16px rgba(255,255,255,0.22));
+        font-family: "Barlow Semi Condensed", sans-serif; font-weight: 800; font-style: italic; font-size: 180px; line-height: 1; letter-spacing: -1px; white-space: nowrap;
+        transform: skewX(-6deg);
+        color: #ffffff; filter: drop-shadow(0 3px 0 #0a0b0d);
          }
       #mot .lueur { position: absolute; left: -40px; top: -150px; width: 820px; height: 300px;
-        background: radial-gradient(ellipse at 50% 50%, rgba(255,255,255,0.10), rgba(255,255,255,0) 65%); }
+        background: radial-gradient(ellipse at 50% 50%, rgba(255,255,255,0), rgba(255,255,255,0) 65%); }
       #mot .reflet { position: absolute; left: 0; top: -120px; height: 240px; width: 720px; overflow: hidden; mix-blend-mode: screen; }
       #mot .reflet b { position: absolute; top: -40px; left: -200px; width: 90px; height: 320px; transform: skewX(-24deg);
         background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.75), rgba(255,255,255,0)); }
@@ -148,6 +149,7 @@
       render(4.3);
       await renderer.compileAsync(scene, camera);
       render(0);
+      await document.fonts.load('italic 800 100px "Barlow Semi Condensed"'); // le mot LUTCHY doit être dans sa police avant la capture
       window.__threeReady();
     </script>
   </body>
