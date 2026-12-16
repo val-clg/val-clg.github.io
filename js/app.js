@@ -325,7 +325,7 @@ function renderTaste() {
 $("#tasteReset").onclick = () => { S.taste[S.session] = { games: {}, cats: {} }; save.taste(); renderTaste(); toast("Ton feed repart de zéro"); };
 function renderSuggest() {
   const others = S.users.filter(u => u.id !== S.session && !isFollowing(S.session, u.id)).sort((a, b) => followers(b.id) - followers(a.id)).slice(0, 5);
-  $("#suggest").innerHTML = others.length ? others.map(u => `<div class="urow" data-user="${u.id}" style="cursor:pointer">${avatar(u, 36)}<span class="t">${esc(u.name)}${vb(u)}<small>@${esc(u.handle)}</small></span><button class="btn sec sm" data-follow="${u.id}">Suivre</button></div>`).join("")
+  $("#suggest").innerHTML = others.length ? others.map(u => `<div class="urow" data-user="${u.id}" role="link" tabindex="0" style="cursor:pointer">${avatar(u, 36)}<span class="t">${esc(u.name)}${vb(u)}<small>@${esc(u.handle)}</small></span><button class="btn sec sm" data-follow="${u.id}">Suivre</button></div>`).join("")
     : `<p class="note">Personne d'autre pour l'instant. Les joueurs qui s'inscrivent apparaîtront ici.</p>`;
 }
 function renderMe() {
@@ -387,6 +387,24 @@ function clipHTML(c) {
     </div>
   </section>`;
 }
+/* au bout du fil : on le dit, et on propose de publier ou d'inviter quelqu'un plutôt qu'un fil qui s'arrête net */
+function endHTML() {
+  const txt = S.view === "following" ? "Plus de nouveaux clips de tes abonnements pour l'instant. Va voir ce qui se passe dans Pour toi."
+    : "Tu es arrivé au bout des clips du moment. Les prochains apparaissent ici dès qu'ils sont postés.";
+  return `<section class="feed-end" aria-label="Fin du fil"><div class="fe-in"><svg class="fe-ic" aria-hidden="true"><use href="#rk-legendaire"/></svg><h2>Tu as tout vu</h2><p>${txt}</p>
+    <button class="btn primary" data-action="upload">Publier ton clip</button><button class="btn sec" data-invite>${icon("share")}Inviter un ami</button><button class="link" data-top>Revoir depuis le début</button></div></section>`;
+}
+// clavier : Entrée ou Espace ouvre aussi un profil depuis une ligne de joueur ou un nom (lecteurs d'écran, clavier d'ordinateur)
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches?.('[role="link"][tabindex="0"]')) { e.preventDefault(); e.target.click(); } });
+function inviteFriend() {
+  const url = location.origin + location.pathname, text = "Viens poster tes meilleurs moments de jeu sur Klutchy";
+  if (navigator.share) return navigator.share({ title: "Klutchy", text, url }).catch(() => {});
+  navigator.clipboard?.writeText(`${text} : ${url}`).catch(() => {}); toast("Lien d'invitation copié");
+}
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-invite]")) return inviteFriend();
+  if (e.target.closest("[data-top]")) { const f = $("#feed"); f.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+});
 function emptyHTML() {
   if (S.view === "following") return `<div class="empty"><h2>Personne à suivre pour l'instant</h2><p>Abonne-toi à des joueurs depuis leurs clips ou leur profil, leurs clips arriveront ici.</p><button class="btn primary" data-view="explore">Trouver des joueurs</button></div>`;
   if (S.view === "results") return `<div class="empty"><h2>Aucun clip pour ce choix</h2><p>Personne n'a encore posté ce genre de moment. Lance-toi, ou élargis ta recherche.</p><div class="row" style="justify-content:center"><button class="btn ghost" data-view="explore">Modifier</button><button class="btn primary" data-action="upload">Publier un clip</button></div></div>`;
@@ -452,7 +470,7 @@ function renderFeed() {
   }
   if (active) leaveClip(active); io.disconnect(); active = null; ARMED.clear();
   feed.classList.toggle("filtered", S.view === "results" || S.view === "single");
-  feed.innerHTML = list.length ? list.map(clipHTML).join("") : emptyHTML();
+  feed.innerHTML = list.length ? list.map(clipHTML).join("") + (S.view === "feed" || S.view === "following" ? endHTML() : "") : emptyHTML();
   feed.scrollTop = 0;
   feed.querySelectorAll(".clip").forEach(el => {
     io.observe(el);
@@ -644,7 +662,7 @@ function openComments(c) {
   cmClip = c; c.cm ||= [];
   $("#cTitle").textContent = c.cm.length ? `${c.cm.length} commentaire${c.cm.length > 1 ? "s" : ""}` : "Commentaires";
   $("#cmlist").innerHTML = c.cm.length ? c.cm.map(m => { const u = userById(m.u), on = (m.likes || []).includes(S.session);
-    return `<div class="cm">${avatar(u, 32).replace('class="av"', `class="av" data-user="${u.id}"`)}<div class="body"><b data-user="${u.id}">${esc(u.name)}${vb(u)}${m.u === c.uid ? "<em>Auteur</em>" : ""}</b><p>${esc(m.t)}</p><span class="cmt"><time>${ago(m.at)}</time>${cloud && !c.demo && m.u !== S.session ? `<button class="cmx" data-cmrep="${m.id}">Signaler</button>` : ""}${cloud && !c.demo && (m.u === S.session || c.uid === S.session) ? `<button class="cmx" data-cmdel="${m.id}">Supprimer</button>` : ""}${m.hidden ? `<em class="cmh">En vérification</em>` : ""}</span></div><button class="cl ${on ? "on" : ""}" data-cmlike="${m.id}" aria-label="J'aime">${icon("heart")}${(m.likes || []).length || ""}</button></div>`; }).join("")
+    return `<div class="cm">${avatar(u, 32).replace('class="av"', `class="av" data-user="${u.id}"`)}<div class="body"><b data-user="${u.id}" role="link" tabindex="0">${esc(u.name)}${vb(u)}${m.u === c.uid ? "<em>Auteur</em>" : ""}</b><p>${esc(m.t)}</p><span class="cmt"><time>${ago(m.at)}</time>${cloud && !c.demo && m.u !== S.session ? `<button class="cmx" data-cmrep="${m.id}">Signaler</button>` : ""}${cloud && !c.demo && (m.u === S.session || c.uid === S.session) ? `<button class="cmx" data-cmdel="${m.id}">Supprimer</button>` : ""}${m.hidden ? `<em class="cmh">En vérification</em>` : ""}</span></div><button class="cl ${on ? "on" : ""}" data-cmlike="${m.id}" aria-label="J'aime">${icon("heart")}${(m.likes || []).length || ""}</button></div>`; }).join("")
     : `<p class="none">Aucun commentaire. Lance la discussion.</p>`;
   open("comments"); setTimeout(() => $("#cinput").focus(), 250);
 }
@@ -743,9 +761,25 @@ function openClip(id, list = null, label = "") { S.single = id; S.singleList = l
 
 /* ---- Classement (Arène) : les clips les plus hypés sur la période choisie, podium pour les trois premiers ---- */
 const RK_PER = [["jour", "Aujourd'hui", DAY], ["semaine", "Semaine", 7 * DAY], ["saison", "Saison", 0], ["jeux", "Mes jeux", 0]];
+/* Le Classement est calculé par la base (fonction « classement », supabase/12-classement.sql) : il compte tous les clips, même ceux
+   qui ne sont pas chargés sur le téléphone. En attendant la réponse, ou si la fonction n'existe pas, on le calcule sur les clips chargés. */
+S.rkSrv = {};
+const myRankGames = () => new Set([...Object.keys(myTaste().games || {}).filter(k => myTaste().games[k] > 0), ...S.clips.filter(c => c.uid === S.session).map(c => c.game)]);
+function fetchRanking(per) {
+  if (!cloud?.ranking) return; const k = S.rkSrv[per];
+  if (k && (k.loading || Date.now() - k.at < 60e3)) return;
+  const win = (RK_PER.find(p => p[0] === per) || RK_PER[1])[2], jeux = per === "jeux" ? [...myRankGames()] : null;
+  if (jeux && !jeux.length) return;
+  S.rkSrv[per] = { ...(k || {}), loading: true, at: k?.at || 0 };
+  cloud.ranking(win ? new Date(Date.now() - win).toISOString() : null, jeux)
+    .then(rows => { S.rkSrv[per] = { at: Date.now(), rows }; if (S.view === "classement" && (S.rkPer || "semaine") === per) renderRanking(); })
+    .catch(e => { console.warn(e); S.rkSrv[per] = { at: Date.now(), rows: null }; });
+}
 function rankingList(per) {
+  const srv = S.rkSrv[per]?.rows;
+  if (srv) return srv.map(r => ({ c: clipById(r.clip_id), hs: Number(r.hypes) })).filter(x => x.c && !x.c.hidden && !isBlocked(x.c.uid)).slice(0, 30);
   const now = Date.now(), win = (RK_PER.find(p => p[0] === per) || RK_PER[1])[2];
-  const mine = new Set([...Object.keys(myTaste().games || {}).filter(k => myTaste().games[k] > 0), ...S.clips.filter(c => c.uid === S.session).map(c => c.game)]);
+  const mine = myRankGames();
   return S.clips.filter(c => !c.demo && (per !== "jeux" || mine.has(c.game)))
     .map(c => { const hs = (c.hypes || []).filter(h => !win || now - (h.at || c.created || 0) < win).length; return { c, hs, fresh: !win || now - (c.created || 0) < win }; })
     .filter(x => x.hs > 0 || x.fresh)
@@ -754,7 +788,7 @@ function rankingList(per) {
 }
 function renderRanking() {
   const el = $("#p-classement"); if (!el) return;
-  const per = S.rkPer || "semaine", list = rankingList(per), ids = list.map(x => x.c.id);
+  const per = S.rkPer || "semaine", list = rankingList(per), ids = list.map(x => x.c.id); fetchRanking(per);
   const tabs = `<div class="rk-tabs" role="tablist">${RK_PER.map(p => `<button role="tab" data-rkper="${p[0]}" class="${p[0] === per ? "on" : ""}">${p[1]}</button>`).join("")}</div>`;
   const pod = (x, n) => { if (!x) return `<div class="pod-c empty n${n}"></div>`; const t = tierOf(x.c), u = userById(x.c.uid);
     return `<button class="pod-c n${n} t-${t[0]}" data-rkopen="${x.c.id}"><span class="pod-m">${thumbMedia(x.c)}</span><i class="rk-em" aria-hidden="true">${rkIcon(t[0])}</i><span class="pod-t"><b class="pod-n">${n}</b><span class="pod-cap">${esc(x.c.cap || gameById(x.c.game).name)}</span><small>${icon("bolt")}${x.hs} · @${esc(u.handle)}</small></span></button>`; };
@@ -859,7 +893,7 @@ function clipTile(c, ts = []) {
 }
 function userRow(u, ts = []) {
   const f = isFollowing(S.session, u.id);
-  return `<div class="urow" data-user="${u.id}" style="cursor:pointer">${avatar(u, 48)}<span class="t">${hl(u.name, ts)}<small>@${hl(u.handle, ts)} · ${fmt(followers(u.id))} abonné${followers(u.id) > 1 ? "s" : ""}${u.bio ? " · " + esc(u.bio) : ""}</small></span>${u.id === S.session ? "" : `<button class="btn ${f ? "sec" : "primary"} sm" data-follow="${u.id}">${f ? "Abonné" : "Suivre"}</button>`}</div>`;
+  return `<div class="urow" data-user="${u.id}" role="link" tabindex="0" style="cursor:pointer">${avatar(u, 48)}<span class="t">${hl(u.name, ts)}<small>@${hl(u.handle, ts)} · ${fmt(followers(u.id))} abonné${followers(u.id) > 1 ? "s" : ""}${u.bio ? " · " + esc(u.bio) : ""}</small></span>${u.id === S.session ? "" : `<button class="btn ${f ? "sec" : "primary"} sm" data-follow="${u.id}">${f ? "Abonné" : "Suivre"}</button>`}</div>`;
 }
 function renderSearch() {
   const q = S.sq, ts = toks(q); $("#sInput").value = q; $("#sClear").classList.toggle("hidden", !q);
@@ -1227,7 +1261,7 @@ let giConv = null;
 function openGroupInfo(c) {
   giConv = c; $("#giName").value = c.name || ""; $("#giName").placeholder = convTitle(c);
   $("#giCount").textContent = `${c.members.length} membres`;
-  $("#giMembers").innerHTML = c.members.map(userById).map(u => `<div class="urow" data-user="${u.id}" style="cursor:pointer">${avatar(u, 36)}<span class="t">${esc(u.name)}${u.id === S.session ? " (toi)" : ""}<small>@${esc(u.handle)}${u.id === c.by ? " · a créé le groupe" : ""}</small></span></div>`).join("");
+  $("#giMembers").innerHTML = c.members.map(userById).map(u => `<div class="urow" data-user="${u.id}" role="link" tabindex="0" style="cursor:pointer">${avatar(u, 36)}<span class="t">${esc(u.name)}${u.id === S.session ? " (toi)" : ""}<small>@${esc(u.handle)}${u.id === c.by ? " · a créé le groupe" : ""}</small></span></div>`).join("");
   open("groupinfo");
 }
 $("#giRename").onclick = () => {
@@ -1456,14 +1490,15 @@ function login(id) {
    avec la raison ; une fois connecté, l'action demandée est faite tout de suite. */
 let guestNext = null;
 async function enterGuest() {
-  let d = null; try { d = await cloud.loadPublic(); } catch (e) { console.warn(e); }
+  let d = null, err = null; try { d = await cloud.loadPublic(); } catch (e) { console.warn(e); err = e; }
+  if (err && netErr(err)) { const snap = readSnap(null); if (snap) d = snap, S.offline = true; }
   if (!d || !d.clips.length) return showAuth("login"); // lecture publique pas encore ouverte côté base : comme avant
   S.guest = true; S.session = null; document.body.classList.add("guest");
   Object.assign(S, { users: d.users.concat(DEMO.users), games: d.games, clips: d.clips.filter(c => !c.hidden).concat(DEMO.visible), follows: d.follows, notifs: [], convos: [], saved: {} });
   S.blocks = new Set(); S.blockedBy = new Set();
   $("#boot")?.remove(); $("#auth").classList.add("hidden");
   S.view = "feed"; S.filter = null; S.ex = { games: [], cats: [] };
-  renderTaste(); setView("feed");
+  renderTaste(); setView("feed"); if (S.offline) offBar(); else saveSnap();
   let inv = null; try { inv = sessionStorage.getItem("rsp.invite"); } catch (e) {}
   if (inv) return askAccount("rejoindre le QG où tu es invité");
   openFromHash();
@@ -1578,10 +1613,39 @@ function startLive() {
 function stopLive() { unsub && unsub(); unsub = null; clearInterval(poll); removeEventListener("focus", resync); }
 async function cloudEnter(uid) {
   S.session = uid;
-  try { await sync(); } catch (e) { toast(errMsg(e)); return showAuth("login"); }
+  try { await sync(); } catch (e) {
+    const snap = netErr(e) && readSnap(uid);
+    if (snap) { useSnap(snap); if (me()) return login(uid); }
+    toast(errMsg(e)); return showAuth("login");
+  }
   if (!me()) return showAuth("profile"); // account exists but no profile yet
-  login(uid); startLive(); window.Mod?.afterSync(); window.Perm?.afterLogin();
+  login(uid); startLive(); window.Mod?.afterSync(); window.Perm?.afterLogin(); saveSnap();
 }
+
+/* ================= hors connexion =================
+   Après chaque chargement réussi, on garde sur l'appareil les 40 derniers clips (et leurs auteurs).
+   Sans réseau au démarrage, l'appli s'ouvre avec eux et un bandeau le dit ; elle se recharge seule au retour du réseau. */
+const netErr = e => !navigator.onLine || e instanceof TypeError || /fetch|network|load failed|timed out/i.test(e?.message || "");
+function saveSnap() {
+  clearTimeout(saveSnap.t);
+  saveSnap.t = setTimeout(() => {
+    try {
+      const clips = S.clips.filter(c => !c.demo && !c.hidden).slice(0, 40).map(({ blob, ...c }) => c);
+      const ids = new Set([S.session, ...clips.map(c => c.uid), ...clips.flatMap(c => (c.cm || []).map(m => m.u))]);
+      localStorage.setItem("rsp.snap", JSON.stringify({ uid: S.session || null, at: Date.now(), users: S.users.filter(u => !u.demo && ids.has(u.id)), games: S.games, clips, follows: S.follows.filter(f => f.from === S.session || f.to === S.session) }));
+    } catch (e) {}
+  }, 1500);
+}
+function readSnap(uid) {
+  try { const s = JSON.parse(localStorage.getItem("rsp.snap")); return s && (s.uid || null) === (uid || null) && s.clips?.length ? s : null; } catch (e) { return null; }
+}
+function useSnap(s) {
+  Object.assign(S, { users: s.users.concat(DEMO.users), games: s.games || [], clips: s.clips.concat(DEMO.visible), follows: s.follows || [], notifs: [], convos: [] });
+  S.blocks = new Set(); S.blockedBy = new Set(); S.offline = true; offBar();
+}
+function offBar() { $("#offBar")?.classList.toggle("show", !navigator.onLine || !!S.offline); }
+addEventListener("offline", offBar);
+addEventListener("online", () => { if (S.offline) return location.reload(); offBar(); });
 
 /* ================= boot ================= */
 (async function boot() {

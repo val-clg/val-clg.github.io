@@ -1,6 +1,7 @@
 // Service worker: lets Klutchy open like an installed app and work offline.
 // Bump VERSION whenever app files change so installed copies update.
-const VERSION = "klutchy-v69";
+const VERSION = "klutchy-v70";
+const IMG = "klutchy-images"; // gardé d'une version à l'autre
 const SHELL = [
   "./", "index.html", "css/app.css", "css/arene.css", "css/finitions.css", "css/social.css", "js/ecran.js", "js/config.js", "js/app.js", "js/social.js", "js/quests.js", "js/moderation.js", "js/permissions.js", "js/rewards.js", "js/editor.js", "js/desktop.js", "js/cloud.js", "js/compress.js", "js/fx3d.js", "js/smooth.js", "manifest.webmanifest",
   "assets/icons/klutchy-192.png?v=4", "assets/icons/klutchy-512.png?v=4", "assets/icons/klutchy-180.png?v=4", "assets/icons/klutchy-32.png?v=4",
@@ -11,7 +12,7 @@ self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== IMG).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
   const req = e.request;
@@ -21,6 +22,12 @@ self.addEventListener("fetch", e => {
     // app files: network first so updates show up, cache as offline fallback
     e.respondWith(fetch(req).then(res => { if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } return res; })
       .catch(() => caches.match(req).then(r => r || caches.match("index.html"))));
+  } else if (/\/storage\/v1\/object\/public\/images\//.test(url.pathname)) {
+    // couvertures des clips et avatars : chaque fichier a un nom unique, on les garde pour les revoir hors connexion
+    e.respondWith(caches.open(IMG).then(c => c.match(req.url).then(r => r || fetch(req.url, { mode: "cors", credentials: "omit" }).catch(() => fetch(req)).then(res => {
+      if (res.ok) { c.put(req.url, res.clone()); c.keys().then(k => k.length > 150 && Promise.all(k.slice(0, k.length - 150).map(x => c.delete(x)))); }
+      return res;
+    }))));
   } else if (/fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net/.test(url.host)) {
     // fonts and Three.js: cache first, they never change at a pinned version
     e.respondWith(caches.match(req).then(r => r || fetch(req).then(res => { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); return res; })));

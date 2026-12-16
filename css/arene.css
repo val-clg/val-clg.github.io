@@ -405,3 +405,30 @@ p,.cap,.empty,.empty p{text-wrap:pretty;overflow-wrap:anywhere}
 
 /* ---------- partager dans une autre appli ---------- */
 #shNative{width:100%;margin:12px 0 4px;padding:12px}
+
+/* ---------- fin du fil : « Tu as tout vu » ---------- */
+.feed-end{height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;place-items:center;padding:24px 22px calc(var(--bottom,0px) + 24px);text-align:center}
+.feed-end .fe-in{max-width:340px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.feed-end .fe-ic{width:64px;height:64px;margin-bottom:6px;filter:drop-shadow(0 10px 24px rgba(255,197,61,.25))}
+.feed-end h2{font-family:var(--display);font-style:italic;text-transform:uppercase;font-size:26px;letter-spacing:-.01em;margin:0}
+.feed-end p{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 8px;text-wrap:pretty}
+.feed-end .btn{width:100%;justify-content:center;gap:8px}
+.feed-end .btn svg{width:16px;height:16px}
+.feed-end .link{margin-top:4px;color:var(--muted);font-size:13px}
+
+/* ---------- hors connexion ---------- */
+.offline-bar{position:fixed;left:50%;top:calc(var(--top,0px) + 54px);z-index:70;translate:-50% -16px;opacity:0;pointer-events:none;width:min(92vw,420px);display:flex;gap:10px;align-items:flex-start;
+  padding:10px 14px;border-radius:14px;background:rgba(31,29,38,.92);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line);font-size:13px;line-height:1.4;color:var(--text);
+  transition:opacity .25s ease,translate .35s var(--spring)}
+.offline-bar.show{opacity:1;translate:-50% 0}
+.offline-bar svg{flex:none;margin-top:1px;color:var(--like)}
+@media (min-width:1024px){.offline-bar{top:16px}}
+
+/* ---------- accessibilité ---------- */
+:root{--dim:#8f8c9c} /* petits textes gris : contraste d'au moins 4,5:1 sur les fonds de l'appli (avant : 3,2 à 3,7) */
+:where(button,a,input,select,textarea,[tabindex="0"],.btn,.chip):focus-visible{outline:2px solid var(--accent-hi);outline-offset:2px;border-radius:inherit}
+[role="link"][tabindex="0"]{cursor:pointer}
+@media (prefers-contrast:more){
+  :root{--muted:#c9c6d4;--dim:#b3b0bf;--line:rgba(255,255,255,.28)}
+  .tabbar.dock,.rk-pop,.offline-bar,.inst-card{background:#15141a;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid rgba(255,255,255,.4)}
+}

@@ -26,6 +26,8 @@ export function createCloud(cfg) {
     },
     // Apple ou Google : on part sur leur page puis on revient ici, déjà connecté
     async oauth(provider) { ok(await sb.auth.signInWithOAuth({ provider, options: { redirectTo: location.href.split("#")[0] } })); },
+    // Classement calculé par la base (supabase/12-classement.sql)
+    async ranking(depuis, jeux) { return ok(await sb.rpc("classement", { depuis, jeux, n: 30 })); },
     // déconnexion de cet appareil seulement (les autres appareils du même compte restent connectés)
     async signOut() { await sb.auth.signOut({ scope: "local" }); },
     // plusieurs comptes : on garde la session de chacun et on passe de l'une à l'autre
