@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Klutchy</title>
 <meta name="description" content="Le réseau social des clips de jeux vidéo.">
-<meta name="theme-color" content="#0b0b0d">
+<meta name="theme-color" content="#0b0a0e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,11 +15,17 @@
 <link rel="apple-touch-icon" href="assets/icons/klutchy-180.png?v=4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800;900&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,600..900;1,62..125,800..900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/arene.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- motifs des couleurs de la barre du bas (aperçus de la boutique) -->
+  <defs><linearGradient id="padFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17171b"/><stop offset=".5" stop-color="#0f0f12"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient>
+        <pattern id="padCamo" width="140" height="70" patternUnits="userSpaceOnUse"><path d="M10 22c10-13 32-9 36 4s-13 21-26 17S0 33 10 22ZM78 8c15-6 32 2 28 15s-24 11-30 2 0-15 2-17ZM64 48c11-6 28-2 26 9s-19 8-26 2ZM118 40c8-4 20 0 18 8s-14 6-19 1Z" fill="#000" opacity=".3"/><path d="M40 52c7-5 18-2 16 5s-12 6-16 1ZM110 2c6-2 14 1 12 6s-10 4-12 0Z" fill="#c8c09a" opacity=".12"/></pattern>
+        <pattern id="padCarbon" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0h4v4H0zM4 4h4v4H4z" fill="#fff" opacity=".06"/></pattern>
+        <linearGradient id="padRainbow" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#ff6b6b"/><stop offset=".25" stop-color="#ffb020"/><stop offset=".5" stop-color="#5bd68a"/><stop offset=".75" stop-color="#5ab0ff"/><stop offset="1" stop-color="#ff6fcf"/></linearGradient></defs>
   <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.7.7 2.9 2.4 3.5 5.2"/></symbol>
@@ -61,6 +67,7 @@
   <symbol id="i-ios-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></symbol>
   <symbol id="i-addsq" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></symbol>
   <symbol id="i-kebab" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0zM7.5 6h-3a3 3 0 0 0 3 4M16.5 6h3a3 3 0 0 1-3 4M12 14v3.5M8.5 20.5h7M9.5 20.5l.6-3h3.8l.6 3"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
 </svg>
 
@@ -79,6 +86,7 @@
       <button data-view="feed" class="on"><svg><use href="#i-home"/></svg>Pour toi</button>
       <button data-view="search"><svg><use href="#i-search"/></svg>Rechercher</button>
       <button data-view="explore"><svg><use href="#i-compass"/></svg>Explorer</button>
+      <button data-view="classement"><svg><use href="#i-trophy"/></svg>Classement</button>
       <button data-view="following"><svg><use href="#i-users"/></svg>Abonnements</button>
       <button data-view="activity"><svg><use href="#i-bell"/></svg>Notifications<span class="badge" data-badge="notif"></span></button>
       <button data-view="messages"><svg><use href="#i-msg"/></svg>Messages<span class="badge" data-badge="msg"></span></button>
@@ -131,6 +139,8 @@
     <div class="spage chatpage hidden" id="p-chan"></div>
     <div class="spage chatpage hidden" id="p-voice"></div>
     <div class="page spage hidden" id="p-lobbies">
+      <h2 class="title soc-title">Social</h2>
+      <div class="seg seg-lob"><button data-view="hubs">QG</button><button data-view="messages">Messages<span class="badge" data-badge="msg"></span></button><button data-view="activity">Activité<span class="badge" data-badge="notif"></span></button><button data-view="lobbies" data-also="lobby">Lobbies</button></div>
       <div class="lob-head"><h2 class="title">Lobbies</h2><button class="btn primary sm" data-soc="newlobby"><svg width="16" height="16"><use href="#i-plus"/></svg>Créer</button></div>
       <p class="sub">Trouve des joueurs pour une partie : rejoins un lobby ou crée le tien.</p>
       <label class="search"><svg><use href="#i-search"/></svg><input id="lobbySearch" placeholder="Chercher un jeu, un mode…" autocomplete="off"></label>
@@ -139,14 +149,17 @@
     </div>
     <div class="page spage hidden" id="p-lobby"></div>
     <div class="page spage hidden" id="p-quests"></div>
+    <div class="page spage hidden" id="p-classement"></div>
     <button class="voice-bar hidden" id="voiceBar"></button>
 
 
     <div class="inbox hidden" id="inbox">
+      <h2 class="title soc-title">Social</h2>
       <div class="seg" id="seg">
         <button data-view="hubs">QG</button>
         <button data-view="messages">Messages<span class="badge" data-badge="msg"></span></button>
-        <button data-view="activity">Notifs<span class="badge" data-badge="notif"></span></button>
+        <button data-view="activity">Activité<span class="badge" data-badge="notif"></span></button>
+        <button data-view="lobbies" data-also="lobby">Lobbies</button>
       </div>
       <div class="activity hidden" id="hubsPane"></div>
       <div class="activity" id="activity"></div>
@@ -160,34 +173,12 @@
     </div>
   </main>
 
-  <nav class="tabbar pad" id="pad">
-    <div class="pad-tray" aria-label="Raccourcis">
-      <button data-view="explore" style="--i:0"><svg><use href="#i-compass"/></svg><span>Explorer</span></button>
-      <button data-view="search" style="--i:1"><svg><use href="#i-search"/></svg><span>Chercher</span></button>
-      <button data-view="messages" style="--i:2"><svg><use href="#i-msg"/></svg><span>Messages</span><span class="badge" data-badge="msg"></span></button>
-      <button data-view="activity" style="--i:3"><svg><use href="#i-bell"/></svg><span>Activité</span><span class="badge" data-badge="notif"></span></button>
-      <button data-view="quests" style="--i:4"><svg><use href="#i-target"/></svg><span>Objectifs</span><span class="badge" data-badge="quests"></span></button>
-    </div>
-    <svg class="pad-shell" viewBox="0 0 400 130" preserveAspectRatio="none" aria-hidden="true">
-      <defs><linearGradient id="padFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17171b"/><stop offset=".5" stop-color="#0f0f12"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient>
-        <pattern id="padCamo" width="140" height="70" patternUnits="userSpaceOnUse"><path d="M10 22c10-13 32-9 36 4s-13 21-26 17S0 33 10 22ZM78 8c15-6 32 2 28 15s-24 11-30 2 0-15 2-17ZM64 48c11-6 28-2 26 9s-19 8-26 2ZM118 40c8-4 20 0 18 8s-14 6-19 1Z" fill="#000" opacity=".3"/><path d="M40 52c7-5 18-2 16 5s-12 6-16 1ZM110 2c6-2 14 1 12 6s-10 4-12 0Z" fill="#c8c09a" opacity=".12"/></pattern>
-        <pattern id="padCarbon" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0h4v4H0zM4 4h4v4H4z" fill="#fff" opacity=".06"/></pattern>
-        <linearGradient id="padRainbow" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#ff6b6b"/><stop offset=".25" stop-color="#ffb020"/><stop offset=".5" stop-color="#5bd68a"/><stop offset=".75" stop-color="#5ab0ff"/><stop offset="1" stop-color="#ff6fcf"/></linearGradient></defs>
-      <rect class="psh" x="38" y="1" width="76" height="16" rx="8" fill="#1d1d22"/>
-      <rect class="psh" x="286" y="1" width="76" height="16" rx="8" fill="#1d1d22"/>
-      <path id="padBody" d="M0 130 V40 C0 18 12 8 34 8 H120 C138 8 146 22 166 22 H234 C254 22 262 8 280 8 H366 C388 8 400 18 400 40 V130 Z" fill="url(#padFill)"/>
-      <path class="pp pp-camo" d="M0 130 V40 C0 18 12 8 34 8 H120 C138 8 146 22 166 22 H234 C254 22 262 8 280 8 H366 C388 8 400 18 400 40 V130 Z" fill="url(#padCamo)"/>
-      <path class="pp pp-carbon" d="M0 130 V40 C0 18 12 8 34 8 H120 C138 8 146 22 166 22 H234 C254 22 262 8 280 8 H366 C388 8 400 18 400 40 V130 Z" fill="url(#padCarbon)"/>
-      <path class="pp pp-prisme" d="M0 130 V40 C0 18 12 8 34 8 H120 C138 8 146 22 166 22 H234 C254 22 262 8 280 8 H366 C388 8 400 18 400 40 V130 Z" fill="url(#padRainbow)"/>
-      <path d="M0 40 C0 18 12 8 34 8 H120 C138 8 146 22 166 22 H234 C254 22 262 8 280 8 H366 C388 8 400 18 400 40" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="1" vector-effect="non-scaling-stroke"/>
-    </svg>
-    <i class="pad-sel" aria-hidden="true"></i>
-    <span class="pad-leds" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></span>
-    <button class="pb on" aria-label="Accueil" data-view="feed" style="--i:0"><span class="pi"><svg><use href="#i-home"/></svg></span><b>Accueil</b></button>
-    <button class="pb" aria-label="Lobbies" data-view="lobbies" data-also="lobby" style="--i:1"><span class="pi"><svg><use href="#i-swords"/></svg></span><b>Lobbies</b></button>
+  <nav class="tabbar dock" id="pad" aria-label="Navigation">
+    <button class="pb on" data-view="feed"><svg><use href="#i-home"/></svg><b>Accueil</b></button>
+    <button class="pb" data-view="classement"><svg><use href="#i-trophy"/></svg><b>Classement</b></button>
     <button data-action="upload" class="plus" aria-label="Publier un clip"><svg><use href="#i-plus"/></svg></button>
-    <button class="pb" aria-label="Social" data-view="hubs" data-also="messages,activity,hub,chan,voice" style="--i:2"><span class="pi"><svg><use href="#i-chats"/></svg></span><b>Social</b><span class="badge" data-badge="all"></span></button>
-    <button class="pb" aria-label="Profil" data-view="me" style="--i:3"><span class="pi"><svg><use href="#i-user"/></svg></span><b>Profil</b></button>
+    <button class="pb" data-view="hubs" data-also="messages,activity,hub,chan,voice,lobbies,lobby"><svg><use href="#i-chats"/></svg><b>Social</b><span class="badge" data-badge="all"></span></button>
+    <button class="pb" data-view="me"><svg><use href="#i-user"/></svg><b>Profil</b></button>
   </nav>
 
   <aside class="aside">
