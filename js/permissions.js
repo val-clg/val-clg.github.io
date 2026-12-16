@@ -62,6 +62,14 @@
     return `<div class="perm-card"><span class="perm-ic sm">${icon("bell")}</span><div><b>Ne rate rien</b><small>Sois prévenu quand on aime, commente ou hype tes clips, et quand on t'écrit.</small></div>
       <button class="btn primary sm" data-push-on>Activer</button><button class="perm-x" data-push-later aria-label="Plus tard">${icon("x")}</button></div>`;
   }
+  // juste après la première publication : le meilleur moment pour proposer les notifications (une seule fois par appareil)
+  function afterPublish() {
+    if (pushState() !== "ask") return;
+    try { if (localStorage.getItem("rsp.pushAsk") === "1") return; localStorage.setItem("rsp.pushAsk", "1"); } catch (e) { return; }
+    setTimeout(() => { if (!document.querySelector(".scrim.open")) open("pushask"); }, 1200);
+  }
+  $("#pushOk").onclick = () => { close("pushask"); pushOn(); };
+  $("#pushNo").onclick = () => close("pushask");
   const refreshCard = () => { const c = $("#activity .perm-card"); if (c && !pushCard()) c.remove(); };
   $("#acPush").onclick = () => { close("account"); pushState() === "on" ? pushOff() : pushOn(); };
   document.addEventListener("click", e => {
@@ -104,5 +112,5 @@
     });
   }
 
-  window.Perm = { afterLogin, pushCard, pushForget, pushOn, micAsk, go };
+  window.Perm = { afterLogin, afterPublish, pushCard, pushForget, pushOn, micAsk, go };
 })();

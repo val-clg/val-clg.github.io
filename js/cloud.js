@@ -24,6 +24,8 @@ export function createCloud(cfg) {
       const d = ok(await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.href.split("#")[0] } }));
       return { uid: d.session ? d.user.id : null, needsConfirm: !d.session };
     },
+    // Apple ou Google : on part sur leur page puis on revient ici, déjà connecté
+    async oauth(provider) { ok(await sb.auth.signInWithOAuth({ provider, options: { redirectTo: location.href.split("#")[0] } })); },
     // déconnexion de cet appareil seulement (les autres appareils du même compte restent connectés)
     async signOut() { await sb.auth.signOut({ scope: "local" }); },
     // plusieurs comptes : on garde la session de chacun et on passe de l'une à l'autre

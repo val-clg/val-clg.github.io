@@ -542,12 +542,13 @@ $$(".scrim > .sheet").forEach(s => swipeClose(s, () => close(s.parentElement.id)
 swipeClose($("#comments"), () => close("comments"), $("#cmlist"));
 
 /* ---- reactions ---- */
+const buzz = p => { try { navigator.vibrate?.(p); } catch (e) {} };
 function toggleLike(c, x, y, quiet) {
   c.likes ||= []; const on = !c.likes.includes(S.session);
   on ? c.likes.push(S.session) : c.likes.splice(c.likes.indexOf(S.session), 1);
   persistClip(c); learn(c, on ? 3 : -3);
   remote(!c.demo && cloud?.like(c.id, S.session, on), () => { const i = c.likes.indexOf(S.session); on ? i >= 0 && c.likes.splice(i, 1) : c.likes.push(S.session); refreshClip(c); });
-  if (on) { quiet || window.fx3d?.burst(x, y, "like"); notify(c.uid, "like", { clipId: c.id }); } else unnotify(c.uid, "like", c.id);
+  if (on) { quiet || window.fx3d?.burst(x, y, "like"); buzz(8); notify(c.uid, "like", { clipId: c.id }); } else unnotify(c.uid, "like", c.id);
   refreshClip(c); popBtn(c, "like", on);
 }
 const HYPES_PER_DAY = 3;
@@ -561,7 +562,7 @@ function toggleHype(c, x, y) {
   const left = hypesLeft(); if (left <= 0) return toast("Plus de Hype aujourd'hui. Tu en récupères 3 demain");
   c.hypes.push({ u: S.session, at: Date.now() }); persistClip(c); learn(c, 4);
   remote(!c.demo && cloud?.hype(c.id, S.session, true), () => { c.hypes = c.hypes.filter(h => h.u !== S.session); refreshClip(c); });
-  window.fx3d?.burst(x, y, "hype"); notify(c.uid, "hype", { clipId: c.id });
+  window.fx3d?.burst(x, y, "hype"); buzz([12, 40, 16]); notify(c.uid, "hype", { clipId: c.id });
   refreshClip(c); popBtn(c, "hype", true); window.hypeSound?.(); toast(`Clip hypé : il remonte dans Pour toi. ${left - 1} Hype${left - 1 > 1 ? "s" : ""} restant${left - 1 > 1 ? "s" : ""} aujourd'hui`);
 }
 function toggleFollow(uid) {
@@ -673,7 +674,7 @@ $("#cform").addEventListener("submit", e => {
 
 /* ---- share to conversations ---- */
 let shClip = null, shPick = [];
-function openShare(c) { shClip = c; shPick = []; $("#shSearch").value = ""; renderShare(); open("share"); }
+function openShare(c) { shClip = c; shPick = []; $("#shSearch").value = ""; $("#shNative").classList.toggle("hidden", !navigator.share); renderShare(); open("share"); }
 function renderShare() {
   const q = $("#shSearch").value, convs = myConvos().filter(cv => cv.group && (!q || norm(convTitle(cv)).includes(norm(q))));
   const dmWith = new Set(myConvos().filter(c => !c.group).map(c => c.members.find(m => m !== S.session)));
@@ -685,7 +686,19 @@ function renderShare() {
 }
 $("#shList").onclick = e => { const b = e.target.closest("[data-key]"); if (!b) return; toggleIn(shPick, b.dataset.key); renderShare(); };
 $("#shSearch").addEventListener("input", renderShare);
-$("#shCopy").onclick = () => { navigator.clipboard?.writeText(location.href.split("#")[0] + "#clip-" + shClip.id).catch(() => {}); learn(shClip, 1); toast("Lien copié"); };
+const clipUrl = c => location.origin + location.pathname + "#clip-" + c.id;
+$("#shCopy").onclick = () => { navigator.clipboard?.writeText(clipUrl(shClip)).catch(() => {}); learn(shClip, 1); toast("Lien copié"); };
+// partager vers les autres applis du téléphone (WhatsApp, Instagram, Snap…) : le lien ouvre le clip, même sans compte
+async function shareNative(c) {
+  const u = userById(c.uid), g = gameById(c.game);
+  try { await navigator.share({ title: `Un clip de @${u.handle} sur Klutchy`, text: c.cap ? `${c.cap} · ${g.name}` : `${g.name} · un clip de @${u.handle} sur Klutchy`, url: clipUrl(c) }); learn(c, 1.5); return true; }
+  catch (e) { return false; }
+}
+function shareOut(c) {
+  if (navigator.share) return shareNative(c);
+  navigator.clipboard?.writeText(clipUrl(c)).catch(() => {}); toast("Lien copié");
+}
+$("#shNative").onclick = async () => { if (await shareNative(shClip)) close("share"); };
 $("#shSend").onclick = () => {
   shPick.forEach(k => { const [t, id] = k.split(":"); const cv = t === "c" ? S.convos.find(c => c.id === id) : getOrCreateDM(id); sendMsg(cv, "", shClip.id); });
   learn(shClip, 1.5); close("share"); toast(shPick.length > 1 ? `Envoyé à ${shPick.length} conversations` : "Envoyé"); renderBadges();
@@ -1263,6 +1276,9 @@ function renderUpGames() {
 }
 function openUpload(gameId) {
   if (window.Editor?.busy()) return toast("Attends la fin de la préparation du clip précédent");
+  // fenêtre fermée en cours de route : on garde le brouillon (vidéo, couverture, légende, jeu, type)
+  if (upFile && !gameId) { $("#upDraft").classList.remove("hidden"); return open("upload"); }
+  $("#upDraft").classList.add("hidden");
   upFile = null; upCat = null; upGame = gameId || null; upLimit = 35; upPoster = ""; upPosterOwn = false; $("#coverPick").style.display = "none"; $("#uTitle").value = ""; $("#uSearch").value = ""; $("#preview").style.display = "none"; $("#drop").style.display = ""; $("#file").value = "";
   window.Editor?.reset(); renderUpGames(); chipCats($("#uCats"), [], id => { upCat = id; checkUp(); }, true); checkUp(); open("upload");
 }
@@ -1272,6 +1288,7 @@ $("#uGames").onclick = e => {
   const c = e.target.closest(".cover"); if (!c) return; $$("#uGames .cover").forEach(x => x.classList.toggle("on", x === c)); upGame = c.dataset.id; checkUp();
 };
 $("#uSearch").addEventListener("input", () => { upLimit = 35; renderUpGames(); });
+$("#upDraftX").onclick = () => { upFile = null; openUpload(); };
 function setFile(f) {
   if (!f || !f.type.startsWith("video/")) return toast("Choisis un fichier vidéo");
   upFile = f; upPoster = ""; upPosterOwn = false; const pv = $("#pv"); pv.src = URL.createObjectURL(f); window.Editor?.onFile(f);
@@ -1309,7 +1326,7 @@ $("#uPost").onclick = () => {
   if (!upFile) return; grabFrame();
   const sound = window.Editor?.sound(); if (sound) window.Editor.prime();
   const job = { file: upFile, sound, poster: upPoster, meta: { id: uuid(), uid: S.session, game: upGame, cat: upCat, cap: $("#uTitle").value.trim(), music: sound?.meta || null }, p: 0, stage: "Préparation", state: "run" };
-  UPJOBS.push(job); $("#pv").pause(); $("#pv").removeAttribute("src"); close("upload"); if (!FEEDS.includes(S.view)) setView("feed");
+  UPJOBS.push(job); upFile = null; $("#pv").pause(); $("#pv").removeAttribute("src"); close("upload"); if (!FEEDS.includes(S.view)) setView("feed");
   runUpload(job);
 };
 function renderUpPill() {
@@ -1334,7 +1351,7 @@ async function runUpload(job) {
     if (cloud) Object.assign(c, await cloud.uploadClip(S.session, c, file, job.poster, p => set("Envoi", (big ? .5 : 0) + p * (big ? .5 : 1))));
     else Object.assign(c, { blob: file, src: URL.createObjectURL(file), poster: job.poster });
     if (!clipById(c.id)) { S.clips.unshift(c); persistClip(c); learn(c, 1); }
-    job.state = "ok"; renderUpPill(); toast("Clip publié");
+    job.state = "ok"; renderUpPill(); toast("Clip publié"); window.Perm?.afterPublish?.();
     setTimeout(() => { if (UPJOBS[UPJOBS.length - 1] === job && job.state === "ok") { UPJOBS.pop(); renderUpPill(); } }, 6000);
   } catch (e) {
     job.state = "err"; job.err = e.message === "too_long" ? "Vidéo trop longue : 7 minutes maximum" : e.message === "too_big" ? "Vidéo trop lourde pour ce navigateur" : "Touche pour réessayer"; renderUpPill();
@@ -1353,6 +1370,7 @@ function showAuth(mode, why = "") {
     // invité : on dit pourquoi on demande un compte, et on peut revenir regarder sans compte
     $("#liSub").textContent = why ? `Crée ton compte ou connecte-toi pour ${why}.` : "Connecte-toi ou crée ton compte avec ton email.";
     $("#liLater").classList.toggle("hidden", !S.guest);
+    oauthProviders().then(list => { $$("#oauth [data-oauth]").forEach(b => b.classList.toggle("hidden", !list.includes(b.dataset.oauth))); $("#oauth").classList.toggle("hidden", !list.length); });
     const back = ACC.list().find(x => x.uid === sessionStorage.getItem("rsp.adding")), lb = $("#liBack");
     lb.classList.toggle("hidden", !back); if (back) lb.textContent = `Revenir à @${back.handle}`;
     return;
@@ -1380,7 +1398,28 @@ $("#suAvBtn").onclick = () => $("#suAvFile").click();
 $("#suName").addEventListener("input", () => { const h = $("#suHandle"); if (!h.dataset.touched) h.value = norm($("#suName").value).replace(/[^a-z0-9._]/g, "").slice(0, 20); suRender(); });
 $("#suHandle").addEventListener("input", e => { e.target.dataset.touched = 1; e.target.value = e.target.value.toLowerCase().replace(/\s/g, ""); suRender(); });
 $("#signup1").onsubmit = e => { e.preventDefault(); if ($("#su1Next").disabled) return; suPending = { name: $("#suName").value.trim(), handle: $("#suHandle").value.trim().toLowerCase(), avatar: suAvatar, age: cloud ? Mod.ageRead($("#suAge")) : null };
-  $("#signup1").classList.add("hidden"); tagFields($("#suTags")); $("#signup2").classList.remove("hidden"); };
+  $("#signup1").classList.add("hidden"); suGames = new Set(); suGamesRender(); $("#signup2").classList.remove("hidden"); };
+/* étape 2 : ses jeux. Les plus postés sur Klutchy d'abord, puis les plus joués. Ils donnent le goût de départ du fil « Pour toi ». */
+let suGames = new Set();
+function suGamesRender() {
+  const n = new Map(); S.clips.forEach(c => !c.demo && n.set(c.game, (n.get(c.game) || 0) + 1));
+  const ids = [...new Set([...[...n.keys()].sort((a, b) => n.get(b) - n.get(a)), ...CATALOG.slice(0, 40).map(g => g.id)])];
+  $("#suGames").innerHTML = ids.map(gameById).filter(g => g.name !== "Jeu" && g.id !== "c_klutchy").slice(0, 18).map(g => coverHTML(g, suGames.has(g.id))).join("");
+  tilt($("#suGames")); suGamesBtn();
+}
+function suGamesBtn() {
+  const k = suGames.size, b = $("#su2Go"); b.disabled = k < 3;
+  b.textContent = k >= 3 ? `C'est parti · ${k} jeux` : `Choisis encore ${3 - k} jeu${3 - k > 1 ? "x" : ""}`;
+}
+$("#suGames").onclick = e => {
+  const c = e.target.closest(".cover"); if (!c) return; const id = c.dataset.id;
+  suGames.has(id) ? suGames.delete(id) : suGames.add(id); c.classList.toggle("on", suGames.has(id)); buzz(6); suGamesBtn();
+};
+function seedTaste() {
+  if (!suGames.size) return; const t = myTaste();
+  for (const id of suGames) { t.games[id] = Math.max(t.games[id] || 0, 12); for (const tg of (gameById(id).tags || []).slice(0, 4)) t.tags[tg] = Math.max(t.tags[tg] || 0, 4); }
+  save.taste();
+}
 async function finishSignup(tags) {
   if (cloud) {
     const b = $("#signup2 button[type=submit]"); b.disabled = true; b.textContent = "Création du profil…";
@@ -1390,14 +1429,14 @@ async function finishSignup(tags) {
       if (age?.ok) { const p = { birth_year: age.birth_year, parent_ok: age.parent_ok, terms_version: Mod.TERMS_V, terms_at: new Date().toISOString() }; await cloud.savePrivate(S.session, p); S.priv = { id: S.session, ...p }; }
       S.users.push({ id: S.session, ...suPending, avatar, bio: "", tags, created: Date.now() });
     } catch (e) { toast(errMsg(e)); if (errMsg(e).includes("déjà pris")) showAuth("profile"); return; }
-    finally { b.disabled = false; b.textContent = "Terminer"; }
-    login(S.session); startLive(); return toast(`Bienvenue @${suPending.handle}`);
+    finally { b.disabled = false; suGamesBtn(); }
+    seedTaste(); login(S.session); startLive(); return toast(`Bienvenue @${suPending.handle}`);
   }
   const u = { id: newId("u"), ...suPending, bio: "", tags, created: Date.now() };
-  S.users.push(u); save.users(); $("#suHandle").dataset.touched = ""; login(u.id); toast(`Bienvenue @${u.handle}`);
+  S.users.push(u); save.users(); $("#suHandle").dataset.touched = ""; S.session = u.id; seedTaste(); login(u.id); toast(`Bienvenue @${u.handle}`);
 }
-$("#signup2").onsubmit = e => { e.preventDefault(); finishSignup(readTags($("#suTags"))); };
-$("#su2Skip").onclick = () => finishSignup({});
+$("#signup2").onsubmit = e => { e.preventDefault(); if (suGames.size >= 3) finishSignup({}); };
+$("#su2Skip").onclick = () => { suGames = new Set(); finishSignup({}); };
 $("#toSignup").onclick = () => showAuth("signup");
 $("#toLogin").onclick = () => showAuth("list");
 $("#authList").onclick = e => { const b = e.target.closest("[data-login]"); if (b) login(b.dataset.login); };
@@ -1450,7 +1489,7 @@ addEventListener("click", e => {
   if (t.matches("[data-hype]")) return askAccount("hyper ce clip et le faire monter de rang", () => { const c = clip(); if (c && !(c.hypes || []).some(h => h.u === S.session)) toggleHype(c, ...mid); });
   if (t.matches("[data-follow]")) { const uid = t.dataset.follow; return askAccount(`suivre @${userById(uid).handle}`, () => { if (!isFollowing(S.session, uid)) toggleFollow(uid); }); }
   if (t.matches("[data-save]")) return askAccount("garder ce clip");
-  if (t.matches("[data-share]")) return askAccount("partager ce clip");
+  if (t.matches("[data-share]")) { const c = clip(); return c && shareOut(c); }
   if (t.matches("[data-report]")) return askAccount("signaler ce clip");
   if (t.matches("[data-action]")) { const a = t.dataset.action; return askAccount(a === "upload" ? "publier ton clip" : "continuer", a === "upload" ? () => $('#pad [data-action="upload"]')?.click() : null); }
   return askAccount("commenter");
@@ -1467,6 +1506,19 @@ function openFromHash() {
   history.replaceState(null, "", location.pathname + location.search);
   if (clipById(m[1])) openClip(m[1]); else toast("Ce clip n'est plus disponible");
 }
+
+/* ---- connexion avec Apple ou Google : à activer dans Supabase (Authentication › Providers), les boutons apparaissent seuls ---- */
+let OAUTH = null;
+async function oauthProviders() {
+  if (OAUTH) return OAUTH;
+  try { const j = await fetch(`${CFG.supabaseUrl}/auth/v1/settings`, { headers: { apikey: CFG.supabaseAnonKey } }).then(r => r.json()); OAUTH = ["apple", "google"].filter(p => j.external?.[p]); }
+  catch (e) { return []; }
+  return OAUTH;
+}
+$("#oauth").onclick = e => {
+  const b = e.target.closest("[data-oauth]"); if (!b || !cloud) return;
+  $("#liMsg").textContent = ""; cloud.oauth(b.dataset.oauth).catch(err => { $("#liMsg").textContent = errMsg(err); });
+};
 
 /* ---- cloud login (email + password) ---- */
 async function authSubmit(kind) {
@@ -1629,19 +1681,23 @@ addEventListener("appinstalled", () => { $("#instCard").classList.add("hidden");
   try { const q = qrcode(0, "M"); q.addData(url); q.make(); $("#qr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { $("#qr").classList.add("hidden"); }
 })();
 
-/* intro au lancement : l'écusson arrive en 3D puis forme KLUTCHY (vidéo faite avec HyperFrames, hf-ecusson/lancement), une fois par session ; un toucher la passe */
+/* intro au lancement : à chaque ouverture, l'écusson apparaît seul sur fond noir pendant 1,5 s.
+   Au tout premier lancement sur l'appareil, la vidéo 3D (l'écusson forme KLUTCHY, hf-ecusson/lancement) passe avant. Un toucher la passe. */
 (function () {
-  const sp = $("#splash"), v = $("#splashVid");
-  // l'intro ne se joue qu'au tout premier lancement sur cet appareil : ensuite l'appli s'ouvre directement
-  let seen = false; try { seen = localStorage.getItem("rsp.splashSeen") === "1" || sessionStorage.getItem("rsp.splash") === "1"; localStorage.setItem("rsp.splashSeen", "1"); } catch (e) {}
+  const sp = $("#splash"), v = $("#splashVid"), HOLD = 1500;
+  let first = false, again = false;
+  try { first = localStorage.getItem("rsp.splashSeen") !== "1"; again = sessionStorage.getItem("rsp.splash") === "1"; localStorage.setItem("rsp.splashSeen", "1"); sessionStorage.setItem("rsp.splash", "1"); } catch (e) {}
+  if (again) { sp.remove(); return; } // simple rechargement pendant la même session : pas d'intro
   const hide = () => { if (sp.classList.contains("out")) return; sp.classList.add("out"); setTimeout(() => sp.remove(), 600); };
-  if (seen || GATED || matchMedia("(prefers-reduced-motion: reduce)").matches) { sp.remove(); return; }
-  let still = setTimeout(() => { sp.classList.add("still"); setTimeout(hide, 1300); }, 1200); // vidéo pas prête (réseau lent, mode économie d'énergie) : on montre l'image finale
-  v.addEventListener("playing", () => { clearTimeout(still); setTimeout(hide, 4700); }, { once: true });
-  v.addEventListener("ended", () => setTimeout(hide, 250));
-  v.addEventListener("error", () => { clearTimeout(still); sp.classList.add("still"); setTimeout(hide, 1300); });
-  const p = v.play(); if (p && p.catch) p.catch(() => {});
+  let still = 0;
+  const logo = () => { if (sp.classList.contains("logo")) return; clearTimeout(still); try { v.pause(); } catch (e) {} sp.classList.add("logo"); setTimeout(hide, HOLD); };
   sp.addEventListener("click", hide);
+  if (!first || matchMedia("(prefers-reduced-motion: reduce)").matches) { v.remove(); return logo(); }
+  still = setTimeout(logo, 1500); // vidéo pas prête (réseau lent, mode économie d'énergie) : on passe à l'écusson
+  v.addEventListener("playing", () => { clearTimeout(still); still = setTimeout(logo, 4400); }, { once: true });
+  v.addEventListener("ended", logo);
+  v.addEventListener("error", logo);
+  const p = v.play(); if (p && p.catch) p.catch(() => {});
 })();
 
 
