@@ -72,6 +72,7 @@
   /* appli installée sur iPhone : hauteur de l'écran physique (js/ecran.js), jamais celle, parfois fausse, du lancement */
   html.ios-pwa,html.ios-pwa body{height:var(--app-h,100%);overflow:hidden}
   html.ios-pwa .phone{bottom:auto;height:var(--app-h,100dvh)}
+  html.ios-pwa #splash{bottom:auto;height:var(--app-h,100%)} /* l'animation de lancement est hors du cadre : même hauteur, plus de bandeau noir en bas */
 }
 
 /* ---------- haut du fil : la capsule et ses deux boutons descendent un peu ---------- */
