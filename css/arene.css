@@ -149,23 +149,44 @@ mark{background:rgba(145,70,255,.3)}
 .rankup-fx small{font:600 13px/1 var(--font);letter-spacing:0;text-transform:none;color:#d8d5e2}
 .rankup-fx b{font-family:var(--display);font-stretch:112%;font-style:italic;font-weight:900;text-transform:uppercase;font-size:40px;color:var(--rc);text-shadow:none;letter-spacing:-.005em}
 
-/* ---------- barre d'onglets du bas : Accueil, Classement, +, Social, Profil ---------- */
-.tabbar.dock{--dock-a:#1b1922;--dock-b:#121117;--dock-hi:#2a2733;height:auto;margin:0 8px max(6px,calc(var(--bottom) - 14px));padding:1px 4px;border-radius:16px;border:1px solid rgba(255,255,255,.08);
-  background:linear-gradient(180deg,var(--dock-a),var(--dock-b));box-shadow:0 10px 30px rgba(0,0,0,.45);display:flex;justify-content:space-around;align-items:center;z-index:8}
-.tabbar.dock .pb{position:relative;flex:1;max-width:76px;min-width:0;height:38px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#8c889b;font-size:9.5px;line-height:1;font-weight:600;letter-spacing:.01em}
-.tabbar.dock .pb b{font-weight:600;white-space:nowrap}
-.tabbar.dock .pb svg{width:20px;height:20px;transition:transform .12s var(--press),color .2s}
+/* ---------- barre d'onglets du bas : Accueil, Classement, +, Social, Profil ----------
+   Capsule flottante en verre (inspirée des barres flottantes d'iOS et de Material 3) :
+   seule l'icône des onglets est visible ; l'onglet actif s'élargit dans une pastille violette
+   et son libellé apparaît à côté de l'icône. Le + reste le seul bouton violet plein. */
+.tabbar.dock{--dock-a:#1b1922;--dock-b:#121117;--dock-hi:#2a2733;position:relative;height:auto;margin:0 clamp(6px,2.6vw,10px) max(6px,calc(var(--bottom) - 14px));padding:3px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.07);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--dock-a) 88%,transparent),color-mix(in srgb,var(--dock-b) 94%,transparent));
+  -webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 12px 30px -10px rgba(0,0,0,.65),0 2px 6px rgba(0,0,0,.3);
+  display:flex;align-items:center;gap:2px;z-index:8;isolation:isolate}
+.tabbar.dock .pb{position:relative;flex:1 1 auto;min-width:0;max-width:none;height:38px;padding:0 clamp(7px,2.6vw,13px);border-radius:999px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:0;
+  color:#8f8b9e;font-size:12px;font-weight:650;line-height:1;transition:color .25s}
+.tabbar.dock .pb::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;
+  background:linear-gradient(180deg,rgba(145,70,255,.30),rgba(145,70,255,.17));box-shadow:inset 0 0 0 1px rgba(185,123,255,.30),inset 0 1px 0 rgba(255,255,255,.10);
+  opacity:0;scale:.6;transition:opacity .22s,scale .5s var(--spring)}
 .tabbar.dock .pb.on{color:#fff}
-.tabbar.dock .pb.on svg{color:var(--accent-hi)}
+.tabbar.dock .pb.on::before{opacity:1;scale:1}
+.tabbar.dock .pb svg{width:21px;height:21px;flex:none;transition:transform .2s var(--press),color .25s}
+.tabbar.dock .pb.on svg{color:#cfb0ff}
+.tabbar.dock .pb b{display:block;max-width:0;opacity:0;margin-left:0;overflow:hidden;text-overflow:clip;white-space:nowrap;font-weight:650;letter-spacing:-.005em;
+  transition:max-width .5s var(--spring),margin-left .5s var(--spring),opacity .15s}
+.tabbar.dock .pb.on b{max-width:96px;opacity:1;margin-left:7px;transition:max-width .5s var(--spring),margin-left .5s var(--spring),opacity .3s .08s}
 .tabbar.dock .pb:active{transform:none}
 .tabbar.dock .pb:active svg{transform:scale(.86)}
-.tabbar.dock .plus{flex:none;width:34px;height:34px;padding:0;border-radius:11px;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px -4px rgba(145,70,255,.6);margin:0 4px}
-.tabbar.dock .plus svg{width:18px;height:18px;stroke-width:2.4}
-.tabbar.dock .plus:active{transform:scale(.92);background:#8338f5}
-.tabbar.dock .badge{position:absolute;top:2px;right:calc(50% - 22px)}
+.tabbar.dock .plus{flex:none;width:clamp(40px,12vw,46px);height:38px;padding:0;margin:0 2px;border-radius:999px;color:#fff;display:grid;place-items:center;
+  background:linear-gradient(180deg,#a368ff,#8338f5);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.18),0 6px 16px -6px rgba(145,70,255,.85)}
+.tabbar.dock .plus svg{width:19px;height:19px;stroke-width:2.4}
+.tabbar.dock .plus:active{transform:scale(.92)}
+.tabbar.dock .badge{position:absolute;top:3px;right:calc(50% - 19px);min-width:15px;height:15px;font-size:9.5px;padding:0 4px;box-shadow:0 0 0 2px var(--dock-b)}
+.tabbar.dock .pb.on .badge{right:auto;left:26px}
+@media (prefers-reduced-motion:reduce){.tabbar.dock .pb b,.tabbar.dock .pb::before{transition:opacity .15s}}
+@media (prefers-reduced-transparency:reduce){.tabbar.dock{background:linear-gradient(180deg,var(--dock-a),var(--dock-b));-webkit-backdrop-filter:none;backdrop-filter:none}}
+/* couleurs de la boutique (applyPad dans js/rewards.js) */
 #pad.dock[data-pad=p_glacier] .pb,#pad.dock[data-pad=p_or] .pb{color:#4b4858}
 #pad.dock[data-pad=p_glacier] .pb.on,#pad.dock[data-pad=p_or] .pb.on{color:#0b0a0e}
 #pad.dock[data-pad=p_glacier] .pb.on svg,#pad.dock[data-pad=p_or] .pb.on svg{color:#6a2fd0}
+#pad.dock[data-pad=p_glacier] .plus,#pad.dock[data-pad=p_or] .plus{background:linear-gradient(180deg,#a368ff,#8338f5);color:#fff}
+#pad.dock[data-pad=p_glacier] .pb::before,#pad.dock[data-pad=p_or] .pb::before{background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(106,47,208,.35)}
 #pad.dock[data-pad=p_prisme]{border:1.5px solid transparent;background:linear-gradient(180deg,var(--dock-a),var(--dock-b)) padding-box,linear-gradient(90deg,#ff6b6b,#ffb020,#5bd68a,#5ab0ff,#ff6fcf) border-box}
 #pad.dock[data-pad=p_camo]{background-image:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.25)),linear-gradient(180deg,var(--dock-a),var(--dock-b))}
 
@@ -269,7 +290,7 @@ mark{background:rgba(145,70,255,.3)}
 }
 
 /* ---------- textes homogènes : les libellés courts tiennent sur une ligne (« … » si trop longs), les titres et paragraphes se coupent proprement ---------- */
-.btn,.chip,.follow-btn,.acts .n,.tabbar.dock .pb b,.handle,.wn>span,.wn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.btn,.chip,.follow-btn,.acts .n,.handle,.wn>span,.wn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .seg>button,.seg-lob>button,.ptabs button,.rk-tabs button,[role=tab],.topbar button,.gchip{white-space:nowrap}
 .btn{max-width:100%}
 .wn{min-width:0;overflow:hidden}
