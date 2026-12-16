@@ -179,9 +179,9 @@
       halo.position.z = 0.02; homeGroup.add(halo);
 
       async function buildDecals() {
-        // le nouveau logo : K en chrome liquide sur un disque noir
+        // le logo : l'écusson Klutchy (assets/k-chrome.png, carré transparent) sur un disque noir, assez petit pour que ses coins restent dans le disque
         const img = await new THREE.ImageLoader().loadAsync("assets/k-chrome.png");
-        const iconTex = canvasTex(512, 512, (x) => { x.fillStyle = "#050506"; x.beginPath(); x.arc(256, 256, 256, 0, TAU); x.fill(); const h = 430, w = h * img.width / img.height; x.imageSmoothingQuality = "high"; x.drawImage(img, 256 - w / 2, 256 - h / 2, w, h); });
+        const iconTex = canvasTex(512, 512, (x) => { x.fillStyle = "#050506"; x.beginPath(); x.arc(256, 256, 256, 0, TAU); x.fill(); const h = 392, w = h * img.width / img.height; x.imageSmoothingQuality = "high"; x.drawImage(img, 256 - w / 2, 256 - h / 2, w, h); });
         const disc = new THREE.Mesh(new THREE.CircleGeometry(0.25, 64), new THREE.MeshBasicMaterial({ map: iconTex, toneMapped: false }));
         disc.position.z = 0.06; homeGroup.add(disc);
 
