@@ -116,12 +116,12 @@ async function loadQuests(silent) {
   } catch (e) { console.warn(e); if (/quests|my_quests|42P01|PGRST/.test(e?.message || "")) Q.missing = true; if (S.view === "quests") renderQuests(); }
 }
 const poke = () => { clearTimeout(poke.t); poke.t = setTimeout(() => loadQuests(), 1800); };
-// en haut à gauche : ton niveau dans un anneau qui se remplit avec l'XP (à la place de la cible)
+// en haut à gauche : l'écusson des objectifs (cible chrome) dont le contour se remplit avec l'XP, et le niveau dans une petite étiquette
 function topLevel() {
-  const b = $(".top-quests"), r = b?.querySelector(".lvring"), u = me(); if (!r) return;
-  if (!cloud || !u || u.demo) { r.hidden = true; b.classList.remove("lv"); return; }
-  const L = levelOf(u.xp || 0); r.hidden = false; b.classList.add("lv");
-  r.style.setProperty("--p", Math.round(L.cur / L.need * 100)); r.querySelector("b").textContent = L.lv;
+  const b = $(".top-quests"), r = b?.querySelector(".qe-lv"), u = me(); if (!r) return;
+  if (!cloud || !u || u.demo) { r.hidden = true; b.style.setProperty("--xp", 0); return; }
+  const L = levelOf(u.xp || 0); r.hidden = false;
+  b.style.setProperty("--xp", Math.max(2, Math.round(L.cur / L.need * 100))); r.textContent = L.lv;
   b.setAttribute("aria-label", `Objectifs, niveau ${L.lv}, ${L.cur} sur ${L.need} XP`);
 }
 window.topLevel = topLevel;

@@ -1,0 +1,65 @@
+/* ===================== Finitions (chargées après arene.css) =====================
+   Écusson des objectifs, couleur de la manette sur les onglets du haut,
+   statistiques du profil et icônes J'aime / Commentaires / Hype. */
+
+/* ---------- écusson des objectifs en haut à gauche : cible chrome dans l'écusson penché du logo,
+   le contour se remplit avec l'XP (--xp en %), le niveau dans une petite étiquette ---------- */
+.top-quests{width:50px!important;height:46px!important;left:8px!important;border-radius:12px!important;background:none!important;border:0!important;box-shadow:none!important;overflow:visible}
+.top-quests .qemb{width:48px;height:44px;overflow:visible;filter:drop-shadow(0 4px 10px rgba(0,0,0,.55)) drop-shadow(0 0 10px rgba(145,70,255,.28))}
+.top-quests .qe-body{fill:url(#qeFill);stroke:rgba(255,255,255,.1);stroke-width:1}
+.top-quests .qe-track,.top-quests .qe-xp{fill:none;stroke-width:2.2;stroke-linejoin:round}
+.top-quests .qe-track{stroke:rgba(185,140,255,.28)}
+.top-quests .qe-xp{stroke:url(#qeXp);stroke-dasharray:var(--xp,0) 100;filter:drop-shadow(0 0 3px rgba(179,136,255,.8));transition:stroke-dasharray .8s var(--spring,ease)}
+.top-quests .qe-dots{fill:#c9b3ff;opacity:.55}
+.top-quests .qe-target{fill:none;stroke:url(#qeChrome);stroke-width:2.2;stroke-linecap:round}
+.top-quests .qe-eye{fill:url(#qeChrome);stroke:none}
+.top-quests .qe-fl{stroke-width:1.8}
+.top-quests .qe-lv{position:absolute;right:-2px;bottom:-3px;min-width:19px;height:17px;padding:0 5px;border-radius:5px;transform:skewX(-14deg);
+  display:grid;place-items:center;background:#fff;color:#1d0e4c;font:italic 900 11px/1 var(--display);font-stretch:112%;box-shadow:0 2px 6px rgba(0,0,0,.5),0 0 0 1.5px #1d0e4c}
+.top-quests .qe-lv[hidden]{display:none}
+.top-quests .badge{top:-3px!important;right:-4px!important}
+.top-quests:active .qemb{transform:scale(.93);transition:transform .1s}
+.top-quests .qemb{transition:transform .25s var(--spring,ease)}
+.top-quests.on .qe-body{stroke:rgba(179,136,255,.6)}
+
+/* ---------- la couleur de manette choisie (boutique) habille aussi les onglets du haut ---------- */
+@media (max-width:1023.98px){
+  html:where([data-pad]:not([data-pad=""])) .topbar>button:nth-child(-n+3){
+    background:linear-gradient(180deg,color-mix(in srgb,var(--pad-hi) 82%,transparent),color-mix(in srgb,var(--pad-b) 88%,transparent))!important;
+    border-color:color-mix(in srgb,var(--pad-hi) 70%,rgba(255,255,255,.12))!important}
+  html:where([data-pad]:not([data-pad=""])) .topbar>button:nth-child(-n+3).on{box-shadow:0 0 0 3px color-mix(in srgb,var(--pad-b) 80%,transparent)!important}
+  /* manettes claires : capsule claire, onglet actif sombre */
+  html[data-pad=p_glacier] .topbar>button:nth-child(-n+3),html[data-pad=p_or] .topbar>button:nth-child(-n+3){color:#3d3a48!important}
+  html[data-pad=p_or] .topbar>button:nth-child(-n+3){color:#3b2a08!important}
+  html[data-pad=p_glacier] .topbar>button:nth-child(-n+3).on,html[data-pad=p_or] .topbar>button:nth-child(-n+3).on{background:#15131c!important;color:#fff!important}
+  html[data-pad=p_rouge] .topbar>button:nth-child(-n+3).on{color:#5a1016!important}
+  html[data-pad=p_camo] .topbar>button:nth-child(-n+3){background:radial-gradient(circle at 30% 40%,rgba(39,44,27,.9) 0 18%,transparent 19%),radial-gradient(circle at 75% 65%,rgba(95,106,66,.85) 0 16%,transparent 17%),linear-gradient(180deg,#4d5535e6,#272c1be6)!important;background-size:46px 30px,38px 26px,100% 100%!important}
+  html[data-pad=p_camo] .topbar>button:nth-child(-n+3).on{background:#fff!important;color:#272c1b!important}
+  html[data-pad=p_carbone] .topbar>button:nth-child(-n+3){background:repeating-conic-gradient(#2c2c33e6 0 25%,#1d1d22e6 0 50%) 0 0/6px 6px!important}
+  html[data-pad=p_carbone] .topbar>button:nth-child(-n+3).on{background:#fff!important}
+  html[data-pad=p_prisme] .topbar>button:nth-child(-n+3).on{background:linear-gradient(90deg,#ff6b6b,#ffb020,#5bd68a,#5ab0ff,#ff6fcf)!important;background-size:200% 100%!important;color:#0b0a0e!important;animation:ncShine 4s linear infinite}
+  html:where([data-pad]:not([data-pad=""])) .top-search{background:color-mix(in srgb,var(--pad-b) 80%,transparent)!important}
+  html[data-pad=p_glacier] .top-search,html[data-pad=p_or] .top-search{background:color-mix(in srgb,var(--pad-hi) 85%,transparent)!important;color:#15131c!important}
+}
+@media (prefers-reduced-motion:reduce){html[data-pad=p_prisme] .topbar>button.on{animation:none}}
+
+/* ---------- statistiques du profil : une carte, quatre colonnes centrées ---------- */
+#profile .stats.pstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:18px;padding:14px 4px;border-radius:18px;
+  background:linear-gradient(180deg,var(--surface-2),var(--surface));border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+#profile .stats.pstats span{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:2px 4px;min-width:0;border:0;background:none;border-radius:0;text-align:center}
+#profile .stats.pstats span+span::before{content:"";position:absolute;left:0;top:14%;bottom:14%;width:1px;background:linear-gradient(180deg,transparent,rgba(255,255,255,.12),transparent)}
+#profile .stats.pstats b{font:italic 900 22px/1 var(--display);font-stretch:112%;letter-spacing:-.01em;color:var(--text);margin:0}
+#profile .stats.pstats small{display:flex;align-items:center;gap:4px;font:600 11.5px/1 var(--font);color:var(--muted);white-space:nowrap}
+#profile .stats.pstats small svg{width:12px;height:12px;flex:none}
+#profile .stats.pstats .st-like b{color:#ff6b84}
+#profile .stats.pstats .st-like svg{--if:url(#gLike);color:#ff4d6a}
+#profile .stats.pstats .st-hype b{color:var(--hype)}
+#profile .stats.pstats .st-hype svg{--if:url(#gHype);--if2:#ffc53d;color:#ffb020}
+
+/* ---------- icônes du clip : J'aime, Commentaires, Hype ---------- */
+.acts svg{width:23px;height:23px}
+.acts [data-like] svg,.acts [data-hype] svg,.acts [data-comments] svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+.acts [data-comments] svg{--id:#fff}
+.acts .liked svg{--if:url(#gLike);--ig:rgba(255,255,255,.85);fill:none;stroke:#ff4d6a;filter:drop-shadow(0 0 7px rgba(255,77,106,.7))}
+.acts .hyped svg{--if:url(#gHype);--if2:#fff4cf;fill:none;stroke:#ffb020;filter:drop-shadow(0 0 5px #ffd27a) drop-shadow(0 0 12px rgba(255,138,31,.75))}
+.acts [data-hype]:not(.hyped) svg{--if2:#ffc53d}

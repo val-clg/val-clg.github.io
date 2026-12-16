@@ -18,6 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,600..900;1,62..125,800..900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/arene.css">
+<link rel="stylesheet" href="css/finitions.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -50,9 +51,12 @@
   <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
-  <symbol id="i-heart" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-9.2-9.3C1.7 7.5 3.8 4 7.3 4c2 0 3.4 1.1 4.7 2.7C13.3 5.1 14.7 4 16.7 4c3.5 0 5.6 3.5 4.5 6.7C19.5 15.4 12 20 12 20z"/></symbol>
-  <symbol id="i-bolt" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 2.5c.6 5 4.5 8.9 9.5 9.5-5 .6-8.9 4.5-9.5 9.5-.6-5-4.5-8.9-9.5-9.5 5-.6 8.9-4.5 9.5-9.5z"/></symbol>
-  <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <defs><linearGradient id="gLike" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#ff8aa0"/><stop offset=".45" stop-color="#ff4d6a"/><stop offset="1" stop-color="#d4173f"/></linearGradient>
+        <linearGradient id="gHype" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#fff4cf"/><stop offset=".4" stop-color="#ffc53d"/><stop offset="1" stop-color="#ff8a1f"/></linearGradient>
+        <linearGradient id="gChat" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#e6dbff"/><stop offset="1" stop-color="#9146ff"/></linearGradient></defs>
+  <symbol id="i-heart" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path style="fill:var(--if,none)" d="M12 20.6c-.3 0-.6-.1-.8-.3C8.5 18.1 2.8 13.9 2.8 8.9 2.8 6.1 5 3.8 7.8 3.8c1.8 0 3.3.9 4.2 2.4.9-1.5 2.4-2.4 4.2-2.4 2.8 0 5 2.3 5 5.1 0 5-5.7 9.2-8.4 11.4-.2.2-.5.3-.8.3z"/><path style="stroke:var(--ig,none)" stroke-width="1.6" d="M6.4 7.3c-.8.5-1.3 1.3-1.4 2.3"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path style="fill:var(--if,none)" d="M10.6 3.2c.5 4.9 3.6 8 8.5 8.5-4.9.5-8 3.6-8.5 8.5-.5-4.9-3.6-8-8.5-8.5 4.9-.5 8-3.6 8.5-8.5z"/><path style="fill:var(--if2,currentColor)" stroke-width="1" d="M19.4 2.3c.2 1.5 1.1 2.4 2.6 2.6-1.5.2-2.4 1.1-2.6 2.6-.2-1.5-1.1-2.4-2.6-2.6 1.5-.2 2.4-1.1 2.6-2.6z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path style="fill:var(--if,none)" d="M6.2 4.2h12.6c1.6 0 2.7 1.2 2.7 2.7v7.6c0 1.6-1.2 2.7-2.7 2.7h-6.4l-4.6 3.3c-.5.3-1.1 0-1.1-.6v-2.7h-.5c-1.6 0-2.7-1.2-2.7-2.7V6.9c0-1.5 1.2-2.7 2.7-2.7z"/><g style="fill:var(--id,currentColor)" stroke="none"><circle cx="8.4" cy="10.7" r="1.15"/><circle cx="12.5" cy="10.7" r="1.15"/><circle cx="16.6" cy="10.7" r="1.15"/></g></symbol>
   <symbol id="i-save" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
   <symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol><symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></symbol><symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></symbol><symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></symbol>
@@ -114,7 +118,17 @@
       <button data-view="following">Suivis</button>
       <button data-view="explore">Explorer</button>
       <button data-view="feed" class="on">Pour toi</button>
-      <button class="top-quests" data-view="quests" aria-label="Objectifs"><svg><use href="#i-target"/></svg><span class="lvring" hidden><b></b></span><span class="badge" data-badge="quests"></span></button>
+      <button class="top-quests" data-view="quests" aria-label="Objectifs"><svg class="qemb" viewBox="0 0 48 44" aria-hidden="true">
+        <defs><linearGradient id="qeFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b1b8f"/><stop offset=".55" stop-color="#1d0e4c"/><stop offset="1" stop-color="#0e0724"/></linearGradient>
+          <linearGradient id="qeChrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#e6dbff"/><stop offset="1" stop-color="#a989f0"/></linearGradient>
+          <linearGradient id="qeXp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b388ff"/><stop offset="1" stop-color="#9146ff"/></linearGradient></defs>
+        <path class="qe-body" d="M17 2.5H45.5L36.8 34 30.6 41.5H2.5L11 10Z"/>
+        <path class="qe-track" d="M17 2.5H45.5L36.8 34 30.6 41.5H2.5L11 10Z" pathLength="100"/>
+        <path class="qe-xp" d="M17 2.5H45.5L36.8 34 30.6 41.5H2.5L11 10Z" pathLength="100"/>
+        <g class="qe-dots"><circle cx="8.6" cy="36.4" r="1.05"/><circle cx="12.6" cy="37.6" r=".85"/><circle cx="10.4" cy="32.6" r=".75"/><circle cx="38.6" cy="8.2" r=".9"/><circle cx="35.2" cy="6.4" r=".7"/></g>
+        <g class="qe-target"><circle cx="23.5" cy="22.5" r="10.2"/><circle cx="23.5" cy="22.5" r="5.6"/><circle class="qe-eye" cx="23.5" cy="22.5" r="2.1"/>
+          <path class="qe-arrow" d="M35.5 10.5 25 21"/><path class="qe-fl" d="M35.5 10.5V6.2M35.5 10.5H39.8"/></g>
+      </svg><span class="qe-lv" hidden></span><span class="badge" data-badge="quests"></span></button>
       <button class="top-search" data-view="search" aria-label="Rechercher"><svg><use href="#i-search"/></svg></button>
     </div>
     <button class="new-pill" id="newPill"></button>

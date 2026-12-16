@@ -137,6 +137,9 @@ window.applyPad = () => {
   // Arène : la couleur choisie teinte la barre d'onglets du bas
   pad.style.setProperty("--dock-a", c[0]); pad.style.setProperty("--dock-b", c[2]); pad.style.setProperty("--dock-hi", c[3]);
   pad.dataset.pad = id;
+  // la même couleur habille les onglets du haut (Suivis · Explorer · Pour toi), voir css/finitions.css
+  const R = document.documentElement; R.dataset.pad = id;
+  R.style.setProperty("--pad-a", c[0]); R.style.setProperty("--pad-b", c[2]); R.style.setProperty("--pad-hi", c[3]);
 };
 function padSVG(id) {
   const c = PADS[id] || PADS[""], g = "pv" + Math.random().toString(36).slice(2, 7);
