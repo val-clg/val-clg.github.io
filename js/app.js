@@ -376,7 +376,7 @@ function clipHTML(c) {
       <div class="acts">
         <button data-like class="${liked ? "liked" : ""}" aria-label="J'aime"><span class="ic">${icon("heart")}</span><span class="n">${fmt(likeCount(c))}</span></button>
         <button data-comments aria-label="${nc} commentaire${nc > 1 ? "s" : ""}"><span class="ic">${icon("chat")}</span><span class="n">${fmt(nc)}</span></button>
-        <button data-hype class="hyp ${hyped ? "hyped" : ""}" aria-label="Hype"><span class="ic">${icon("bolt")}</span><span class="n">${hyped ? "Hypé" : "Hype"}</span></button>
+        <button data-hype class="hyp ${hyped ? "hyped" : ""}" aria-label="Hype"><span class="ic">${icon("bolt")}</span><span class="n">${hyped ? "Hypé" : "Hype"}</span><b class="hcnt" aria-label="${hc} Hype${hc > 1 ? "s" : ""}${nx ? ` sur ${nx[2]} pour passer ${nx[1]}` : ""}">${hc}${nx ? `<small>/${nx[2]}</small>` : ""}</b></button>
         <button class="x ${mySaved().has(c.id) ? "saved" : ""}" data-save aria-label="Garder"><span class="ic">${icon("save")}</span></button>
         <button class="x" data-share aria-label="Partager"><span class="ic">${icon("share")}</span></button>
         ${mine || c.demo || !cloud ? "" : `<button class="x" data-report aria-label="Signaler ce clip"><span class="ic">${icon("flag")}</span></button>`}
