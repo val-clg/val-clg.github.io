@@ -1,6 +1,6 @@
 // Service worker: lets Klutchy open like an installed app and work offline.
 // Bump VERSION whenever app files change so installed copies update.
-const VERSION = "klutchy-v66";
+const VERSION = "klutchy-v67";
 const SHELL = [
   "./", "index.html", "css/app.css", "css/arene.css", "css/finitions.css", "js/ecran.js", "js/config.js", "js/app.js", "js/social.js", "js/quests.js", "js/moderation.js", "js/permissions.js", "js/rewards.js", "js/editor.js", "js/desktop.js", "js/cloud.js", "js/compress.js", "js/fx3d.js", "js/smooth.js", "manifest.webmanifest",
   "assets/icons/klutchy-192.png?v=4", "assets/icons/klutchy-512.png?v=4", "assets/icons/klutchy-180.png?v=4", "assets/icons/klutchy-32.png?v=4",
