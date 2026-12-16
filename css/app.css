@@ -1117,7 +1117,7 @@ h2 .vbadge{width:20px;height:20px;vertical-align:-3px}
 .pv-padbox{width:100%;max-width:300px;padding:30px 6px 4px}
 .cos .pv-pad{width:92%}
 .pp{display:none}
-[data-pad=p_camo] .pp-camo,[data-pad=p_carbone] .pp-carbon,[data-pad=p_prisme] .pp-prisme{display:inline}
+:is(#pad,.pv-pad)[data-pad=p_camo] .pp-camo,:is(#pad,.pv-pad)[data-pad=p_carbone] .pp-carbon,:is(#pad,.pv-pad)[data-pad=p_prisme] .pp-prisme{display:inline} /* pas <html data-pad> : chaque aperçu garde son motif */
 .pp-prisme{opacity:.38}
 #pad[data-pad=p_prisme] .pad-shell,.pv-pad[data-pad=p_prisme] svg{animation:padHue 6s linear infinite}
 @keyframes padHue{from{filter:drop-shadow(0 -8px 18px rgba(0,0,0,.55)) hue-rotate(0deg)}to{filter:drop-shadow(0 -8px 18px rgba(0,0,0,.55)) hue-rotate(360deg)}}
