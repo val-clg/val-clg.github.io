@@ -11,7 +11,7 @@ export function createCloud(cfg) {
   async function uploadImage(uid, dataUrl, name) {
     if (!dataUrl || !dataUrl.startsWith("data:")) return dataUrl || "";
     const blob = await (await fetch(dataUrl)).blob(), path = `${uid}/${name}-${Date.now()}.jpg`;
-    ok(await sb.storage.from("images").upload(path, blob, { contentType: "image/jpeg", upsert: true }));
+    ok(await sb.storage.from("images").upload(path, blob, { contentType: "image/jpeg" })); // chemin toujours nouveau : pas d'« upsert », qui exige des droits de lecture et de mise à jour que le stockage ne donne pas
     return sb.storage.from("images").getPublicUrl(path).data.publicUrl;
   }
   const all = (q) => q.then(ok);

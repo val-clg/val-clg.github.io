@@ -971,12 +971,13 @@ async function switchAccount(uid) {
   const a = ACC.list().find(x => x.uid === uid); if (!a) return;
   await ACC.remember(); enterAccount(a, ACC.list().find(x => x.uid === S.session));
 }
-// ajouter un compte : on garde celui-ci de côté, on quitte la session sur cet appareil seulement, et l'écran de connexion s'ouvre
+// ajouter un compte : on garde celui-ci de côté et l'écran de connexion s'ouvre.
+// Surtout pas de signOut : même en « local », Supabase annule la session côté serveur, et le compte gardé ne pourrait plus revenir.
+// La connexion au nouveau compte remplace simplement la session sur cet appareil ; l'ancienne reste valable.
 async function addAccount() {
   close("accounts"); await ACC.remember();
   const prev = S.session; sessionStorage.setItem("rsp.adding", prev || "");
-  stopLive(); await cloud.signOut().catch(() => {}); // déconnexion de cet appareil seulement : la session gardée reste valable
-  S.session = null; showAuth("login");
+  stopLive(); S.session = null; showAuth("login");
 }
 $("#accList").onclick = e => { const b = e.target.closest("[data-acc]"); if (b) switchAccount(b.dataset.acc); };
 $("#accAdd").onclick = () => addAccount();
