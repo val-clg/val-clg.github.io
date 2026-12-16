@@ -98,9 +98,9 @@ window.lvlOf = u => levelOf(u?.xp || 0).lv;
 S.boosts = [];
 window.activeBoost = c => { const now = Date.now(); let best = null; for (const b of S.boosts) if (b.clip_id === c.id && Date.parse(b.ends_at) > now && (!best || Date.parse(b.ends_at) > Date.parse(best.ends_at))) best = b; return best; };
 window.boostScore = c => { const b = activeBoost(c); return b ? { rare: 5, epique: 7, legendaire: 9 }[b.tier] || 0 : 0; };
-const left = ms => { const m = Math.max(0, Math.round(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min`; };
+const left = ms => { const m = Math.max(0, Math.round(ms / 60000)); if (m >= 2880) { const j = Math.ceil(m / 1440); return `${j} jours`; } return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min`; };
 
-const Q = { list: [], inv: {}, loaded: false, tab: "quests", ready: null, busy: false };
+const Q = { list: [], inv: {}, loaded: false, tab: "quests", per: "day", ready: null, busy: false };
 const claimable = () => Q.list.filter(q => !q.claimed && q.progress >= q.goal);
 
 async function loadQuests(silent) {
@@ -130,7 +130,9 @@ function qBadges() { topLevel(); const n = claimable().length; $$('[data-badge="
 /* ================= écran Objectifs ================= */
 const resetIn = p => {
   const d = new Date(), paris = new Date(d.toLocaleString("en-US", { timeZone: "Europe/Paris" })), end = new Date(paris);
-  if (p === "day") end.setHours(24, 0, 0, 0); else { end.setHours(24, 0, 0, 0); end.setDate(end.getDate() + ((8 - end.getDay()) % 7)); }
+  if (p === "day") end.setHours(24, 0, 0, 0);
+  else if (p === "month") { end.setHours(0, 0, 0, 0); end.setDate(1); end.setMonth(end.getMonth() + 1); }
+  else { end.setHours(24, 0, 0, 0); end.setDate(end.getDate() + ((8 - end.getDay()) % 7)); }
   return left(end - paris);
 };
 // la récompense telle qu'on la verra vraiment : cadre sur son avatar, bannière, pseudo coloré, titre…
@@ -182,12 +184,21 @@ function renderQuests() {
   let body = "";
   if (!Q.loaded) body = `<div class="q-load"><span class="loader"></span></div>`;
   else if (Q.tab === "quests") {
+    // rangés par période : Quotidien, Hebdo, Mensuel, puis les Permanents (carrière et paliers de niveau)
     const sec = (title, sub, list) => list.length ? `<div class="q-sec"><h4>${title}<small>${sub}</small></h4>${list.map(questHTML).join("")}</div>` : "";
     const order = l => l.slice().sort((a, b) => (a.claimed - b.claimed) || ((b.progress >= b.goal) - (a.progress >= a.goal)) || a.sort - b.sort);
-    const day = Q.list.filter(q => q.period === "day"), week = Q.list.filter(q => q.period === "week"), once = Q.list.filter(q => q.period === "once" && q.cat !== "Niveau");
-    const cats = [...new Set(once.map(q => q.cat))];
-    body = levelTrack(L.lv) + sec("Du jour", `Nouveaux dans ${resetIn("day")}`, order(day)) + sec("De la semaine", `Nouveaux dans ${resetIn("week")}`, order(week))
-      + cats.map(c => { const l = once.filter(q => q.cat === c); return sec(`Carrière · ${esc(c)}`, `${l.filter(q => q.claimed).length} / ${l.length}`, order(l)); }).join("");
+    const of = p => Q.list.filter(q => q.period === p && q.cat !== "Niveau"), ready = l => l.filter(q => !q.claimed && q.progress >= q.goal).length;
+    const PER = [["day", "Quotidien"], ["week", "Hebdo"], ["month", "Mensuel"], ["once", "Permanents"]].filter(([k]) => k === "once" || of(k).length);
+    if (!PER.some(([k]) => k === Q.per)) Q.per = "day";
+    const seg = `<div class="q-per" role="tablist">${PER.map(([k, l]) => { const r = ready(of(k)) + (k === "once" ? ready(Q.list.filter(q => q.cat === "Niveau")) : 0);
+      return `<button role="tab" aria-selected="${Q.per === k}" data-qper="${k}" class="${Q.per === k ? "on" : ""}">${l}${r ? `<i aria-label="${r} à récupérer"></i>` : ""}</button>`; }).join("")}</div>`;
+    if (Q.per === "once") {
+      const once = of("once"), cats = [...new Set(once.map(q => q.cat))];
+      body = seg + levelTrack(L.lv) + cats.map(c => { const l = once.filter(q => q.cat === c); return sec(esc(c), `${l.filter(q => q.claimed).length} / ${l.length}`, order(l)); }).join("");
+    } else {
+      const l = of(Q.per), title = { day: "Objectifs du jour", week: "Objectifs de la semaine", month: "Objectifs du mois" }[Q.per];
+      body = seg + `<div class="q-sec"><h4>${title}<small>${l.filter(q => q.claimed).length} / ${l.length} · nouveaux dans ${resetIn(Q.per)}</small></h4>${order(l).map(questHTML).join("")}</div>`;
+    }
   } else if (Q.tab === "inv") {
     const mine = S.clips.filter(c => c.uid === S.session), act = mine.map(c => [c, activeBoost(c)]).filter(x => x[1]);
     body = `<div class="q-sec"><h4>Boosts<small>Un clip boosté est bien mieux placé dans « Pour toi »</small></h4><div class="boosts">${["rare", "epique", "legendaire"].map(t => {
@@ -195,7 +206,7 @@ function renderQuests() {
       return `<div class="bcard" style="--rc:${RAR[t][1]}"><span class="bic">${icon("rocket")}</span><b>${RAR[t][0]}</b><small>${BOOST_H[t]} h de boost</small><span class="bqty">×${n}</span><button class="btn sm ${n ? "primary" : "sec"}" data-useboost="${t}" ${n ? "" : "disabled"}>Utiliser</button></div>`;
     }).join("")}</div>
     ${act.length ? `<h4 style="margin-top:18px">En cours</h4>${act.map(([c, b]) => `<button class="bact" data-open-clip="${c.id}" style="--rc:${RAR[b.tier][1]}"><span class="bthumb">${thumbMedia(c)}</span><span><b>${esc(c.cap || gameById(c.game).name)}</b><small>Boost ${RAR[b.tier][0].toLowerCase()} · encore ${left(Date.parse(b.ends_at) - Date.now())}</small></span>${icon("rocket")}</button>`).join("")}` : ""}
-    <p class="note" style="margin-top:14px">Gagne des boosts en terminant les objectifs du jour et de la semaine. Le boost s'ajoute au temps restant si le clip est déjà boosté.</p></div>`;
+    <p class="note" style="margin-top:14px">Gagne des boosts en terminant les objectifs du jour, de la semaine et du mois. Le boost s'ajoute au temps restant si le clip est déjà boosté.</p></div>`;
   } else {
     body = COS_TYPES.map(([type, title]) => {
       const items = Object.entries(ITEMS).filter(([id, it]) => it.type === type && (it.r !== "unique" || (Q.inv[id] || 0) > 0)); // les uniques : seulement chez ceux qui les ont
@@ -318,6 +329,7 @@ async function equip(type, id) {
 document.addEventListener("click", e => {
   let t;
   if ((t = e.target.closest("[data-qtab]"))) { Q.tab = t.dataset.qtab; return renderQuests(); }
+  if ((t = e.target.closest("[data-qper]"))) { Q.per = t.dataset.qper; return renderQuests(); }
   if ((t = e.target.closest("[data-claim]"))) return claim(t.dataset.claim, t);
   if ((t = e.target.closest("[data-preview]"))) return openPreview(t.dataset.preview);
   if ((t = e.target.closest("[data-useboost]"))) return openBoostPick(t.dataset.useboost);
@@ -334,7 +346,7 @@ document.addEventListener("click", e => {
   }
 });
 
-INTROS.quests = ["target", "Objectifs", "Des défis qui rapportent des récompenses.", ["Termine les objectifs du jour et de la semaine pour gagner de l'XP et des <b>boosts</b>.", "Un boost fait remonter ton clip dans « Pour toi » : rare 1 h, épique 6 h, légendaire 24 h.", "Les objectifs de carrière débloquent des cosmétiques pour rendre ton profil unique."]];
+INTROS.quests = ["target", "Objectifs", "Des défis qui rapportent des récompenses.", ["Objectifs rangés en quotidiens, hebdos, mensuels et permanents : termine-les pour gagner de l'XP et des <b>boosts</b>.", "Un boost fait remonter ton clip dans « Pour toi » : rare 1 h, épique 6 h, légendaire 24 h.", "Les objectifs de carrière débloquent des cosmétiques pour rendre ton profil unique."]];
 /* ================= branchement sur la navigation de l'app ================= */
 window.Quests = {
   render(v) { if (v === "quests") { renderQuests(); loadQuests(true); Intro.maybe("quests"); } },

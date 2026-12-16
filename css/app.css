@@ -1630,3 +1630,9 @@ video.bn-vid.on{opacity:1}
   .prof-head .prof-actions>.pmore{flex:none}
   .prof-head .prof-actions:has([data-action=editprof]){display:grid;grid-template-columns:1fr 1fr}
 }
+
+/* Objectifs rangés par période : Quotidien · Hebdo · Mensuel · Permanents */
+.q-per{display:flex;gap:3px;margin:14px 0 4px;padding:3px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.q-per button{flex:1 1 auto;min-width:0;min-height:38px;padding:0 4px;border-radius:9px;font-size:13px;letter-spacing:-.01em;font-weight:600;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;transition:background .2s,color .2s}
+.q-per button.on{background:var(--surface-3);color:var(--text)}
+.q-per i{width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
