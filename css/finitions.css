@@ -63,3 +63,19 @@
 .acts .liked svg{--if:url(#gLike);--ig:rgba(255,255,255,.85);fill:none;stroke:#ff4d6a;filter:drop-shadow(0 0 7px rgba(255,77,106,.7))}
 .acts .hyped svg{--if:url(#gHype);--if2:#fff4cf;fill:none;stroke:#ffb020;filter:drop-shadow(0 0 5px #ffd27a) drop-shadow(0 0 12px rgba(255,138,31,.75))}
 .acts [data-hype]:not(.hyped) svg{--if2:#ffc53d}
+
+/* ---------- téléphone : l'appli épouse tout l'écran ----------
+   Au lancement à froid de l'appli installée, l'iPhone calcule parfois 100dvh trop court :
+   tout le cadre rapetissait et la barre du bas remontait. Fixé aux quatre bords, il ne dépend plus de ce calcul. */
+@media (max-width:759.98px){
+  .phone{position:fixed;inset:0;width:auto;height:auto}
+}
+
+/* ---------- haut du fil : la capsule et ses deux boutons descendent un peu ---------- */
+@media (max-width:1023.98px){
+  .topbar{padding-top:calc(16px + var(--top))!important}
+  .top-quests{top:calc(11px + var(--top))!important}
+  .top-search{top:calc(15px + var(--top))!important}
+  .feed:not(.filtered) .ctop,.feed:not(.filtered) .sound,.feed:not(.filtered) .rk-badge{top:62px}
+  .filterbar{top:calc(60px + var(--top))}
+}
