@@ -222,7 +222,7 @@ const Player = {
 
 /* ================= render helpers ================= */
 function avatar(u, size = 34) {
-  return `<span class="av${window.cosFrame?.(u) || ""}${size >= 40 ? " fx" : ""}" style="--s:${size}px;--h:${u.hue ?? hash(u.id) % 360}">${u.avatar ? `<img src="${u.avatar}" alt="">` : esc((u.name || u.handle || "?")[0].toUpperCase())}</span>`;
+  return `<span class="av${window.cosFrame?.(u) || ""}${size >= 40 ? " fx" : ""}" style="--s:${size}px;--h:${u.hue ?? hash(u.id) % 360}">${window.frameLayers?.(u?.cos?.frame, size) || ""}${u.avatar ? `<img src="${u.avatar}" alt="">` : esc((u.name || u.handle || "?")[0].toUpperCase())}</span>`;
 }
 function art(g) {
   return `<span class="ga" style="--h:${hash(g.name) % 360}"><b>${esc(g.name)}</b>${g.genre ? `<small>${esc(g.genre)}</small>` : ""}</span>` +

@@ -1,7 +1,8 @@
 /* Klutchy — récompenses en plus des cadres, titres, bannières et couleurs :
    - packs d'emotes (QG, lobbies, messages) : « :gg: » devient une emote si l'auteur possède le pack ;
    - sons de Hype (joués quand tu mets une Hype) et effets d'arrivée en salon vocal (vus et entendus par tous) ;
-   - couleurs de la manette du bas ;
+   - couleurs de la manette du bas : plus proposées dans Style depuis le style Killfeed (la barre du bas reste noire),
+     les objets restent dans les inventaires et applyPad pose toujours data-pad ;
    - carte de joueur à partager (image), avec des finitions à débloquer ;
    - vitrine : 3 clips épinglés en haut du profil.
    Tous les sons sont fabriqués par le navigateur (Web Audio) : aucun fichier à télécharger.
@@ -42,7 +43,7 @@ Object.assign(ITEMS, {
   // fonctions
   u_vitrine: { type: "unlock", r: "rare", name: "Vitrine", desc: "Épingle tes 3 meilleurs clips en haut de ton profil." },
 });
-COS_TYPES.push(["pad", "Couleurs de la barre du bas"], ["hype", "Sons de Hype"], ["join", "Effets d'arrivée en vocal"], ["card", "Finitions de carte de joueur"], ["emote", "Packs d'emotes"], ["unlock", "Fonctions"]);
+COS_TYPES.push(["hype", "Sons de Hype"], ["join", "Effets d'arrivée en vocal"], ["card", "Finitions de carte de joueur"], ["emote", "Packs d'emotes"], ["unlock", "Fonctions"]);
 Object.assign(TYPE_NAME, { emote: "Pack d'emotes", hype: "Son de Hype", pad: "Couleur de la barre du bas", join: "Effet d'arrivée", card: "Finition de carte", unlock: "Fonction" });
 const TYPE_DESC = {
   emote: "Des emotes à glisser dans les QG, les lobbies et les messages.",

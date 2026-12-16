@@ -10,18 +10,18 @@ const ITEMS = {
   boost_epique: { type: "boost", r: "epique", name: "Boost épique", desc: "Ton clip remonte dans « Pour toi » pendant 6 h" },
   boost_legendaire: { type: "boost", r: "legendaire", name: "Boost légendaire", desc: "Ton clip remonte dans « Pour toi » pendant 24 h" },
   // cadres d'avatar
-  f_neon: { type: "frame", r: "rare", name: "Néon" },
-  f_pixel: { type: "frame", r: "rare", name: "Pixel" },
-  f_point: { type: "frame", r: "rare", name: "Pointillé" },
-  f_givre: { type: "frame", r: "rare", name: "Givre" },
-  f_prism: { type: "frame", r: "epique", name: "Prisme" },
-  f_circuit: { type: "frame", r: "epique", name: "Circuit" },
-  f_orbit: { type: "frame", r: "epique", name: "Orbite" },
-  f_onde: { type: "frame", r: "epique", name: "Onde" },
-  f_legend: { type: "frame", r: "legendaire", name: "Légende" },
-  f_eclipse: { type: "frame", r: "legendaire", name: "Éclipse" },
-  f_braise: { type: "frame", r: "legendaire", name: "Braise" },
-  f_couronne: { type: "frame", r: "legendaire", name: "Couronne" },
+  f_neon: { type: "frame", r: "rare", name: "Sauce" },
+  f_pixel: { type: "frame", r: "rare", name: "Rayures" },
+  f_point: { type: "frame", r: "rare", name: "Décalé" },
+  f_givre: { type: "frame", r: "rare", name: "Carreaux" },
+  f_prism: { type: "frame", r: "epique", name: "Serpent" },
+  f_circuit: { type: "frame", r: "epique", name: "Défilé" },
+  f_orbit: { type: "frame", r: "epique", name: "Battement" },
+  f_onde: { type: "frame", r: "epique", name: "Guirlande" },
+  f_legend: { type: "frame", r: "legendaire", name: "Holo" },
+  f_eclipse: { type: "frame", r: "legendaire", name: "Pile" },
+  f_braise: { type: "frame", r: "legendaire", name: "Gravé" },
+  f_couronne: { type: "frame", r: "legendaire", name: "Prisme" },
   // titres
   t_rookie: { type: "title", r: "rare", name: "Rookie" },
   t_squad: { type: "title", r: "rare", name: "Squad" },
@@ -40,18 +40,18 @@ const ITEMS = {
   t_mvp: { type: "title", r: "legendaire", name: "MVP" },
   t_goat: { type: "title", r: "legendaire", name: "GOAT" },
   // bannières de profil
-  b_grid: { type: "banner", r: "rare", name: "Grille" },
-  b_points: { type: "banner", r: "rare", name: "Points" },
-  b_diag: { type: "banner", r: "rare", name: "Diagonales" },
-  b_lignes: { type: "banner", r: "rare", name: "Lignes" },
-  b_scan: { type: "banner", r: "epique", name: "Scanlines" },
-  b_carbon: { type: "banner", r: "epique", name: "Carbone" },
-  b_circuit: { type: "banner", r: "epique", name: "Circuit" },
-  b_damier: { type: "banner", r: "epique", name: "Damier" },
-  b_topo: { type: "banner", r: "legendaire", name: "Topo" },
-  b_soleil: { type: "banner", r: "legendaire", name: "Couchant" },
-  b_glitch: { type: "banner", r: "legendaire", name: "Glitch" },
-  b_etoiles: { type: "banner", r: "legendaire", name: "Constellation" },
+  b_grid: { type: "banner", r: "rare", name: "GG" },
+  b_points: { type: "banner", r: "rare", name: "Croix" },
+  b_diag: { type: "banner", r: "rare", name: "Pause" },
+  b_lignes: { type: "banner", r: "rare", name: "Pièce" },
+  b_scan: { type: "banner", r: "epique", name: "Cortège" },
+  b_carbon: { type: "banner", r: "epique", name: "Rejouer" },
+  b_circuit: { type: "banner", r: "epique", name: "Damier" },
+  b_damier: { type: "banner", r: "epique", name: "Bouton A" },
+  b_topo: { type: "banner", r: "legendaire", name: "Trophée" },
+  b_soleil: { type: "banner", r: "legendaire", name: "Numéro 1" },
+  b_glitch: { type: "banner", r: "legendaire", name: "Cœur" },
+  b_etoiles: { type: "banner", r: "legendaire", name: "Manette" },
   // couleurs de pseudo
   n_ice: { type: "color", r: "rare", name: "Glacier" },
   n_menthe: { type: "color", r: "rare", name: "Menthe" },
@@ -88,7 +88,9 @@ window.cosTitle = u => { const t = u?.cos?.title && ITEMS[u.cos.title]; return t
 window.cosBanner = u => u?.cos?.banner && ITEMS[u.cos.banner] ? " bn-" + u.cos.banner : "";
 // la bannière animée : une courte vidéo en boucle (rien si « Réduire les animations » est activé : l'image fixe suffit)
 window.cosBannerVid = u => {
-  const b = u?.cos?.banner; if (!b || !ITEMS[b] || matchMedia("(prefers-reduced-motion: reduce)").matches) return "";
+  const b = u?.cos?.banner; if (!b || !ITEMS[b]) return "";
+  if (window.hasBannerArt?.(b)) return bannerArt(b); // nouvelles bannières dessinées en CSS (js/recompenses.js)
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return "";
   return `<video class="bn-vid" src="assets/rewards/${b}.mp4?v=1" autoplay muted loop playsinline disablepictureinpicture aria-hidden="true" onplaying="this.classList.add('on')"></video>`;
 };
 window.lvlChip = u => cloud && u && u.id !== "gone" && !u.demo ? `<span class="lvl" title="${u.xp || 0} XP">Niv. ${levelOf(u.xp).lv}</span>` : "";
@@ -145,7 +147,7 @@ function tileInner(id) {
   if (x) return x;
   if (it.type === "boost") return `<span class="rt-boost">${icon("rocket")}<small>${BOOST_H[it.r]} h</small></span>`;
   if (it.type === "frame") return avatar({ ...u, cos: { frame: id } }, 30);
-  if (it.type === "banner") return `<i class="rt-banner bn-${id}"></i>`;
+  if (it.type === "banner") return `<i class="rt-banner bn-${id}">${window.bannerArt?.(id) || ""}</i>`;
   if (it.type === "color") return `<b class="rt-name" data-nc="${id}">Aa</b>`;
   return `<span class="rt-title">${esc(it.name)}</span>`;
 }
@@ -231,7 +233,7 @@ function cosPreview(id, u) {
   const it = ITEMS[id], x = window.extraCos?.(id, u); if (x) return x;
   if (it.type === "frame") return avatar({ ...u, cos: { frame: id } }, 40);
   if (it.type === "title") return `<span class="ptitle" data-r="${it.r}" data-t="${id}" style="--rc:${RAR[it.r][1]}">${esc(it.name)}</span>`;
-  if (it.type === "banner") return `<i class="ic-banner big bn-${id}"></i>`;
+  if (it.type === "banner") return `<i class="ic-banner big bn-${id}">${window.bannerArt?.(id) || ""}</i>`;
   return `<span class="cname" data-nc="${id}">@${esc(u.handle)}</span>`;
 }
 

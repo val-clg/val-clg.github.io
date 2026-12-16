@@ -1397,16 +1397,8 @@ div.empty::before{content:"";width:96px;height:64px;margin-bottom:4px;background
 .av[class*=" fr-"]::after{content:"";position:absolute;inset:calc(var(--s) * -.315);background:var(--fr) 0 0/3600% 100% no-repeat;pointer-events:none;z-index:1}
 .av.fx[class*=" fr-"]::after{animation:fr3d 3.2s steps(36,jump-none) infinite}
 @keyframes fr3d{to{background-position:100% 0}}
-.fr-f_neon{--fr:url(../assets/rewards/f_neon.webp?v=1)}.fr-f_pixel{--fr:url(../assets/rewards/f_pixel.webp?v=1)}.fr-f_point{--fr:url(../assets/rewards/f_point.webp?v=1)}
-.fr-f_givre{--fr:url(../assets/rewards/f_givre.webp?v=1)}.fr-f_prism{--fr:url(../assets/rewards/f_prism.webp?v=1)}.fr-f_circuit{--fr:url(../assets/rewards/f_circuit.webp?v=1)}
-.fr-f_orbit{--fr:url(../assets/rewards/f_orbit.webp?v=1)}.fr-f_onde{--fr:url(../assets/rewards/f_onde.webp?v=1)}.fr-f_legend{--fr:url(../assets/rewards/f_legend.webp?v=1)}
-.fr-f_eclipse{--fr:url(../assets/rewards/f_eclipse.webp?v=1)}.fr-f_braise{--fr:url(../assets/rewards/f_braise.webp?v=1)}.fr-f_couronne{--fr:url(../assets/rewards/f_couronne.webp?v=1)}
 
 /* bannière : image fixe partout, petite vidéo en boucle derrière le profil */
-.bn-b_grid{background-image:url(../assets/rewards/b_grid.jpg?v=1)}.bn-b_points{background-image:url(../assets/rewards/b_points.jpg?v=1)}.bn-b_diag{background-image:url(../assets/rewards/b_diag.jpg?v=1)}
-.bn-b_lignes{background-image:url(../assets/rewards/b_lignes.jpg?v=1)}.bn-b_scan{background-image:url(../assets/rewards/b_scan.jpg?v=1)}.bn-b_carbon{background-image:url(../assets/rewards/b_carbon.jpg?v=1)}
-.bn-b_circuit{background-image:url(../assets/rewards/b_circuit.jpg?v=1)}.bn-b_damier{background-image:url(../assets/rewards/b_damier.jpg?v=1)}.bn-b_topo{background-image:url(../assets/rewards/b_topo.jpg?v=1)}
-.bn-b_soleil{background-image:url(../assets/rewards/b_soleil.jpg?v=1)}.bn-b_glitch{background-image:url(../assets/rewards/b_glitch.jpg?v=1)}.bn-b_etoiles{background-image:url(../assets/rewards/b_etoiles.jpg?v=1)}
 [class*=" bn-"]{background-size:cover;background-position:center}
 .prof-head[class*=" bn-"],.q-hero[class*=" bn-"],.pv-card[class*=" bn-"]{position:relative;isolation:isolate;overflow:hidden;min-height:118px}
 .prof-head[class*=" bn-"]::after,.q-hero[class*=" bn-"]::after,.pv-card[class*=" bn-"]::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(11,11,13,.82) 0%,rgba(11,11,13,.55) 45%,rgba(11,11,13,.15) 100%)}
@@ -1541,8 +1533,8 @@ video.bn-vid.on{opacity:1}
 @media (prefers-reduced-motion:reduce){.perm-card{animation:none}}
 
 /* ===== cosmétiques uniques (jamais à gagner, donnés en SQL) : Officiel = @klutchy, CEO = les fondateurs ===== */
-.fr-f_officiel{--fr:url(../assets/rewards/f_officiel.webp?v=1)}.fr-f_ceo{--fr:url(../assets/rewards/f_ceo.webp?v=1)}
-.bn-b_officiel{background-image:url(../assets/rewards/b_officiel.jpg?v=1)}.bn-b_ceo{background-image:url(../assets/rewards/b_ceo.jpg?v=1)}
+.fr-f_officiel{--fr:url(../assets/rewards/f_officiel.webp?v=1)}
+.bn-b_officiel{background-image:url(../assets/rewards/b_officiel.jpg?v=1)}
 /* titres : noir profond, la lumière de l'appli fait le tour (Officiel), platine et éclat de diamant (CEO) */
 .ptitle[data-r=unique]{display:inline-flex;align-items:center;gap:6px;padding-left:8px;color:#fff;border:1.5px solid transparent;background:linear-gradient(#09090b,#09090b) padding-box,conic-gradient(from var(--pta),#ff7a2e,#fff,#4d86ff,#0b0b0d 62%,#ff7a2e) border-box;animation:ptSpin 3.2s linear infinite;letter-spacing:.16em}
 .ptitle[data-r=unique]::before{content:"";width:10px;height:10px;flex:none;background:#fff;clip-path:path("M5 0c.3 2.3 2.7 4.7 5 5-2.3.3-4.7 2.7-5 5-.3-2.3-2.7-4.7-5-5 2.3-.3 4.7-2.7 5-5z");filter:drop-shadow(0 0 3px #fff);animation:ptTw 2.4s ease-in-out infinite}

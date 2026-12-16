@@ -1,0 +1,117 @@
+/* Cadres d'avatar, bannières de profil et photo en écusson (décembre 2026).
+   Chargée après killfeed.css. Graine : un objet de jeu énorme coupé par les bords, couleurs d'en-cas de station-service,
+   feuille holographique pour les légendaires. Les couches des cadres et l'image des bannières viennent de js/recompenses.js. */
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+
+/* ---------- photo de profil en écusson, comme le logo ---------- */
+.av{clip-path:polygon(22% 0,100% 0,100% 74%,78% 100%,0 100%,0 26%)!important;border-radius:0!important}
+.av img{clip-path:polygon(22% 0,100% 0,100% 74%,78% 100%,0 100%,0 26%)}
+.av[class*=" fr-"]{clip-path:none!important;border-radius:0!important;overflow:visible}
+.av:has(>.fl){isolation:isolate;background:none!important;box-shadow:none!important}
+.av:has(>.fl)::after{content:none!important}
+.av:has(>.fl)>img{position:relative;z-index:0}
+.fl{position:absolute;z-index:-1;pointer-events:none;clip-path:polygon(22% 0,100% 0,100% 74%,78% 100%,0 100%,0 26%)}
+.fl.face{inset:0;background:hsl(var(--h,265) 55% 45%)}
+.fl.g{background:#0a0b0d}
+.fl.up{z-index:1}
+.foil{background:linear-gradient(115deg,#9fe3c4 0%,#ff7aa8 16%,#e8b20e 32%,#7fd3ff 48%,#c9a6ff 64%,#9fe3c4 80%,#ff7aa8 96%) 0 0/300% 300%;animation:foil 7s linear infinite}
+.fl.foil::after,.b-trophee .foil::after,.b-coeur .foil::after,.b-manette .foil::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.22) 0 1px,transparent 1px 4px);mix-blend-mode:overlay}
+@keyframes foil{to{background-position:300% 300%}}
+@keyframes spin{to{--a:360deg}}
+@keyframes slide{to{background-position:17px 0}}
+@keyframes beat{0%,40%,100%{inset:calc(var(--s) * -.065)}10%{inset:calc(var(--s) * -.141)}20%{inset:calc(var(--s) * -.076)}28%{inset:calc(var(--s) * -.12)}}
+@keyframes chase{to{background-position:9px 0}}
+@keyframes jit{0%,100%{transform:translate(4px,-3px)}25%{transform:translate(-4px,3px)}50%{transform:translate(3px,4px)}75%{transform:translate(-3px,-4px)}}
+.av:not(.fx) .fl{animation:none!important}
+/* CEO : l'écusson jaune du logo */
+.fl.ceo-y{background:#ffd23f}
+.fl.ceo-k{background:#000}
+.fl.ceo-dots{clip-path:none;right:calc(var(--s) * -.1);top:calc(var(--s) * .02);width:calc(var(--s) * .16);height:calc(var(--s) * .5);background:radial-gradient(circle,#000 1.3px,transparent 1.5px) 0 0/5px 5px}
+.fl.ceo-shine{background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.6) 50%,transparent 58%) -200% 0/300% 100% no-repeat;animation:ceoShine 5s ease-in-out infinite}
+@keyframes ceoShine{50%,100%{background-position:200% 0}}
+.fl.ceo-plate{clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);left:50%;bottom:-24px;transform:translateX(-50%);background:#ffd23f;color:#000;font-family:'Barlow Semi Condensed',sans-serif;font-weight:900;font-style:italic;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px;white-space:nowrap;line-height:1.2}
+
+/* ---------- bannières : l'image derrière la photo et le pseudo ---------- */
+.prof-head:has(>.bnr),.q-hero:has(>.bnr),.pv-card:has(>.bnr){position:relative;isolation:isolate;overflow:hidden;background-image:none!important}
+.prof-head:has(>.bnr)::after,.q-hero:has(>.bnr)::after,.pv-card:has(>.bnr)::after{content:none!important}
+.bnr{display:block;position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;font-style:normal}
+.bnr .in{display:block;position:absolute;right:0;top:0;width:390px;height:250px}
+/* le pseudo et les boutons gardent un fond noir pour rester lisibles sur n'importe quelle bannière */
+.prof-head:has(>.bnr) h2,.prof-head:has(>.bnr) .handle,.q-hero:has(>.bnr) h2,.pv-card:has(>.bnr) .pv-who{position:relative;width:fit-content;max-width:100%}
+.prof-head:has(>.bnr) h2::before,.prof-head:has(>.bnr) .handle::before,.q-hero:has(>.bnr) h2::before,.pv-card:has(>.bnr) .pv-who::before{content:"";position:absolute;inset:-3px -8px;background:#0a0b0d;z-index:-1}
+.prof-head:has(>.bnr) .btn.sec,.prof-head:has(>.bnr) .ptitle{background-color:#0a0b0d}
+/* dans les petites vignettes, la bannière est réduite */
+.rt-banner .bnr .in,.ic-banner .bnr .in{transform:scale(.3);transform-origin:100% 0}
+.rt-banner:has(.bnr),.ic-banner:has(.bnr){position:relative;isolation:isolate;overflow:hidden;background-image:none!important}
+.ic-banner:has(.bnr){border:1px solid var(--rc,#2a2c31)}
+.cd{font-family:'Barlow Condensed',sans-serif;font-weight:900;line-height:.8;white-space:nowrap}
+
+.b-gg{background:#e8b20e}
+.b-gg .cd{position:absolute;left:-26px;top:-38px;font-size:380px;letter-spacing:-6px}
+.b-gg .k1{color:#2a0f08;transform:translate(7px,5px)}
+.b-gg .k2{color:#d7261e}
+.b-croix{background:#141012}
+.b-croix i{position:absolute;background:#6e8a1f}
+.b-croix .h{left:120px;top:58px;width:420px;height:136px}
+.b-croix .v{left:262px;top:-90px;width:136px;height:440px}
+.b-croix .r{left:398px;top:58px;width:120px;height:136px;background:#56701a}
+.b-croix .o{left:300px;top:96px;width:60px;height:60px;border-radius:50%;background:#56701a}
+.b-croix .t{left:310px;top:-40px;width:40px;height:30px;background:#56701a;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.b-croix .t2{left:160px;top:106px;width:30px;height:40px;background:#56701a;clip-path:polygon(0 50%,100% 0,100% 100%)}
+.b-pause{background:#3b2417}
+.b-pause i{position:absolute;top:-50px;width:112px;height:360px;background:#9fe3c4}
+.b-pause .a{left:176px} .b-pause .b{left:330px}
+.b-piece{background:#c8461b}
+.b-piece .c{position:absolute;left:150px;top:-120px;width:460px;height:460px;border-radius:50%;background:repeating-conic-gradient(#e9cf9b 0 1.4deg,#c9ae78 1.4deg 2.8deg)}
+.b-piece .c::before{content:"";position:absolute;inset:26px;border-radius:50%;background:#e9cf9b}
+.b-piece .c::after{content:"";position:absolute;inset:52px;border-radius:50%;border:6px solid #c9ae78}
+.b-piece .cd{position:absolute;left:250px;top:-6px;font-size:300px;color:#c8461b}
+.b-cortege{background:#2b2f7a}
+.b-cortege .tr{position:absolute;left:-40px;top:96px;transform:rotate(-14deg);width:1200px;height:40px;animation:march 6s linear infinite}
+.b-cortege .p{position:absolute;width:20px;height:32px;clip-path:polygon(30% 0,70% 0,70% 25%,90% 25%,90% 69%,80% 69%,80% 100%,60% 100%,60% 75%,40% 75%,40% 100%,20% 100%,20% 69%,10% 69%,10% 25%,30% 25%);animation:bob .4s steps(2) infinite}
+.b-cortege .tr.t2{top:-10px;left:-200px;transform:rotate(-14deg) scale(1.9);opacity:.35;animation-duration:9s}
+@keyframes march{to{translate:476px 0}}
+@keyframes bob{50%{margin-top:-3px}}
+.b-rejouer{background:#141012}
+.b-rejouer .cd{position:absolute;left:0;top:-48px;font-size:320px;color:#ff7aa8;animation:mq 9s linear infinite}
+@keyframes mq{to{transform:translateX(-50%)}}
+.b-damier{background:#141012}.b-damier .in{display:flex}
+.b-damier .in>i{flex:none;width:50px;height:330px;margin-top:-40px;background:repeating-conic-gradient(#e9cf9b 0 25%,#141012 0 50%) 0 0/100px 100px;animation:wave 1.6s ease-in-out infinite alternate}
+.b-damier .in>i:nth-child(even){background-position:50px 0}
+@keyframes wave{to{transform:translateY(-22px)}}
+.b-damier .k{position:absolute;left:0;right:0;bottom:0;height:16px;background:#d7261e}
+.b-bouton{background:#2a0f08}
+.b-bouton .c{position:absolute;left:150px;top:-70px;width:400px;height:400px;border-radius:50%;background:#9fe3c4;animation:press 1.8s ease-out infinite}
+.b-bouton .cd{position:absolute;left:258px;top:-20px;font-size:300px;color:#2a0f08}
+.b-bouton .rg{position:absolute;left:150px;top:-70px;width:400px;height:400px;border-radius:50%;border:5px solid #9fe3c4;animation:echo 1.8s ease-out infinite}
+@keyframes press{0%,12%{transform:scale(1)}6%{transform:scale(.95)}}
+@keyframes echo{0%{transform:scale(1);opacity:.9}60%,100%{transform:scale(1.35);opacity:0}}
+.b-trophee{background:#141012}
+.b-trophee .t{position:absolute;left:190px;top:-14px;width:250px;height:290px;clip-path:polygon(18% 0,82% 0,82% 6%,97% 6%,97% 28%,78% 42%,66% 58%,56% 62%,56% 75%,70% 80%,70% 92%,78% 92%,78% 100%,22% 100%,22% 92%,30% 92%,30% 80%,44% 75%,44% 62%,34% 58%,22% 42%,3% 28%,3% 6%,18% 6%)}
+.b-num{background:#141012}
+.b-num .cd{position:absolute;left:170px;top:-70px;font-size:470px;background:linear-gradient(115deg,#9fe3c4 0%,#ff7aa8 16%,#e8b20e 32%,#7fd3ff 48%,#c9a6ff 64%,#9fe3c4 80%,#ff7aa8 96%) 0 0/300% 300%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:foil 7s linear infinite}
+.b-num .er{position:absolute;left:312px;top:34px;font-size:70px;line-height:.8;color:#e8b20e}
+.b-coeur{background:#2a0f08}
+.b-coeur .t{position:absolute;left:150px;top:14px;width:300px;height:258px;clip-path:polygon(14.3% 0,42.9% 0,42.9% 16.7%,57.1% 16.7%,57.1% 0,85.7% 0,85.7% 16.7%,100% 16.7%,100% 50%,85.7% 50%,85.7% 66.7%,71.4% 66.7%,71.4% 83.3%,57.1% 83.3%,57.1% 100%,42.9% 100%,42.9% 83.3%,28.6% 83.3%,28.6% 66.7%,14.3% 66.7%,14.3% 50%,0 50%,0 16.7%,14.3% 16.7%)}
+.b-manette{background:#141012}
+.b-manette .t{position:absolute;left:110px;top:30px;width:480px;height:270px;border-radius:135px}
+.b-manette i{position:absolute;background:#141012;z-index:1}
+.b-manette .dh{left:170px;top:106px;width:72px;height:24px} .b-manette .dv{left:194px;top:82px;width:24px;height:72px}
+.b-manette .b1,.b-manette .b2,.b-manette .b3{width:30px;height:30px;border-radius:50%}
+.b-manette .b1{left:350px;top:70px} .b-manette .b2{left:316px;top:104px} .b-manette .b3{left:384px;top:104px}
+.b-manette .s1{left:244px;top:168px;width:54px;height:54px;border-radius:50%}
+
+.b-ceo{background:#050506}
+.b-ceo .lg{position:absolute;left:16px;top:14px;width:48px}
+.b-ceo .win{position:absolute;left:80px;right:16px;top:0;height:74px;overflow:hidden}
+.b-ceo .roll{animation:cr 15s steps(6) infinite}
+@keyframes cr{to{transform:translateY(-444px)}}
+.b-ceo .roll div{height:74px;display:flex;flex-direction:column;justify-content:center;animation:cf 2.5s ease-in-out infinite}
+@keyframes cf{0%{opacity:0;transform:translateY(6px)}18%,82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-6px)}}
+.b-ceo .roll small{display:block;font-family:'Barlow Semi Condensed',sans-serif;font-weight:700;font-size:11px;letter-spacing:.16em;color:#ffd23f;margin-bottom:2px}
+.b-ceo .roll b{display:block;font-family:'Barlow Semi Condensed',sans-serif;font-weight:800;font-size:20px;line-height:1.15;text-transform:uppercase;font-style:italic;color:#fff}
+.prof-head:has(>.bnr) h2,.prof-head:has(>.bnr) .handle{filter:none!important}
+.prof-head:has(>.b-ceo){padding-top:86px!important}
+.q-hero:has(>.b-ceo),.pv-card:has(>.b-ceo){padding-top:80px!important}
+.bnr.b-ceo .in{left:0;right:auto;width:100%}
+@media (prefers-reduced-motion:reduce){.fl,.bnr *{animation:none!important}}

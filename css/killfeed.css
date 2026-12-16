@@ -206,4 +206,3 @@ mark{background:rgba(255,210,63,.35);color:#fff}
 .drop,.cover .flag,.coverpick .cp-prev,.preview,.up-sound{border-radius:0!important}
 .drop{border-color:rgba(255,255,255,.3)!important;background:transparent!important}
 /* les cadres de la boutique entourent l'avatar : pas de coin coupé quand il en porte un */
-.av[class*=" fr-"]{clip-path:none!important;border-radius:50%!important}
