@@ -46,26 +46,24 @@ insert into quests (id, period, cat, label, metric, goal, xp, item, qty, diff, s
   ('c_msgs50',    'once', 'Social', 'Envoie 50 messages', 'msgs', 50, 100, 'e_rage', 1, 1, 3),
   ('c_msgs5000',  'once', 'Social', 'Envoie 5 000 messages', 'msgs', 5000, 1500, 'e_legend', 1, 4, 9),
   ('c_hub3',      'once', 'Social', 'Rejoins 3 QG', 'hubs', 3, 120, 'j_teleport', 1, 2, 4),
-  ('c_like500',   'once', 'Social', 'Like 500 clips', 'likes_given', 500, 500, 'p_rouge', 1, 3, 9),
-  ('c_lobby25',   'once', 'Social', 'Rejoins 25 lobbies', 'lobbies', 25, 700, 'p_camo', 1, 4, 10),
   ('c_hype10',    'once', 'Hype', 'Distribue 10 Hypes', 'hypes_given', 10, 80, 's_laser', 1, 1, 2),
   ('c_hype250',   'once', 'Hype', 'Distribue 250 Hypes', 'hypes_given', 250, 800, 's_corne', 1, 4, 8),
   ('c_epic3',     'once', 'Hype', 'Fais monter 3 clips au rang Épique', 'epic_clip', 3, 500, 'e_clutch', 1, 3, 6),
   ('c_views50k',  'once', 'Audience', 'Atteins 50 000 vues au total', 'views_got', 50000, 1200, 'k_or', 1, 4, 8),
   ('c_login14',   'once', 'Fidélité', 'Viens 14 jours', 'logins', 14, 250, 's_levelup', 1, 2, 3),
-  ('c_cos25',     'once', 'Fidélité', 'Débloque 25 cosmétiques', 'cosmetics', 25, 800, 'p_prisme', 1, 4, 6),
   -- paliers de niveau encore libres
   ('l_7',  'once', 'Niveau', 'Atteins le niveau 7',  'level', 7,  0, 'e_gg', 1, 2, 7),
   ('l_9',  'once', 'Niveau', 'Atteins le niveau 9',  'level', 9,  0, 's_coin', 1, 2, 9),
-  ('l_11', 'once', 'Niveau', 'Atteins le niveau 11', 'level', 11, 0, 'p_glacier', 1, 2, 11),
   ('l_13', 'once', 'Niveau', 'Atteins le niveau 13', 'level', 13, 0, 'j_eclair', 1, 2, 13),
   ('l_16', 'once', 'Niveau', 'Atteins le niveau 16', 'level', 16, 0, 'k_givre', 1, 3, 16),
-  ('l_19', 'once', 'Niveau', 'Atteins le niveau 19', 'level', 19, 0, 'p_carbone', 1, 3, 19),
   ('l_24', 'once', 'Niveau', 'Atteins le niveau 24', 'level', 24, 0, 's_arcade', 1, 3, 24),
   ('l_26', 'once', 'Niveau', 'Atteins le niveau 26', 'level', 26, 0, 'j_glitch', 1, 3, 26),
   ('l_32', 'once', 'Niveau', 'Atteins le niveau 32', 'level', 32, 0, 'k_holo', 1, 4, 32),
-  ('l_38', 'once', 'Niveau', 'Atteins le niveau 38', 'level', 38, 0, 'p_or', 1, 4, 38),
   ('l_42', 'once', 'Niveau', 'Atteins le niveau 42', 'level', 42, 0, 's_boss', 1, 4, 42),
   ('l_55', 'once', 'Niveau', 'Atteins le niveau 55', 'level', 55, 0, 'j_onde', 1, 4, 55)
 on conflict (id) do update set period = excluded.period, cat = excluded.cat, label = excluded.label, metric = excluded.metric,
   goal = excluded.goal, xp = excluded.xp, item = excluded.item, qty = excluded.qty, diff = excluded.diff, sort = excluded.sort;
+
+-- décembre 2026 : les couleurs de manette (barre du bas) ne se choisissent plus dans Style,
+-- les six objectifs qui en donnaient sont retirés
+delete from quests where id in ('c_like500', 'c_lobby25', 'c_cos25', 'l_11', 'l_19', 'l_38');
