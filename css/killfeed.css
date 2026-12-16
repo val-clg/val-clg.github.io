@@ -167,3 +167,43 @@ mark{background:rgba(255,210,63,.35);color:#fff}
 .top-quests.on .qe-body{stroke:#fff}
 .top-quests .qe-lv{background:#000;color:var(--accent);font-family:var(--display);font-stretch:100%;font-weight:800;border-radius:0;box-shadow:0 0 0 1.5px var(--accent)}
 #splashLogo img{filter:drop-shadow(0 22px 28px rgba(0,0,0,.9)) drop-shadow(0 6px 10px rgba(0,0,0,.7))}
+
+/* ---------- Social : onglets soulignés, cartes et champs à bords droits (remplace social.css) ---------- */
+.inbox>.seg,.seg-lob{gap:18px!important;padding:0!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:none!important}
+.inbox>.seg button,.seg-lob button{flex:none!important;padding:10px 0 11px!important;border-radius:0!important;background:none!important;color:var(--dim)!important;box-shadow:none!important}
+.inbox>.seg button.on,.seg-lob button.on{background:none!important;color:#fff!important;box-shadow:inset 0 -3px 0 var(--accent)!important}
+.inbox>.seg button.on::after,.seg-lob button.on::after{display:none}
+.hub-actions .btn,.hub-tile,.hub-row,.chan-list,.crow,.sys,.nrow,.nrow .thumb,.nrow .btn.sm,.lcard,.lcover,.lhero .lcover.big,.vtile,.clist2 .top .search,.clist2 .top .iconbtn,.composer .iconbtn,#actChips .chip,#lobbyChips .chip,.plat,.slots i{border-radius:0!important}
+.hub-tile,.lcard,.vtile{background:var(--surface)!important;box-shadow:none!important}
+.chan-list{background:var(--surface)}
+.bub .in,.bub.me .in{border-radius:0!important}
+.nrow.unread::before{border-radius:0;background:var(--accent)}
+.lfoot .btn.primary{background:transparent;border:1.5px solid #fff;color:#fff;clip-path:none;font-style:normal}
+.slots i.on,.slots i.f{background:#fff}
+.inbox>.seg button.on .badge,.seg-lob button.on .badge{background:#fff;color:#000}
+
+/* ---------- Profil : en-tête, pseudos de jeu et vitrine à bords droits ---------- */
+.prof-head,.ptitle,.gtag,.gtag b,.vit-tile,.vit-x,.ghype{border-radius:0!important}
+.pav-lvl{border-radius:0!important;background:#000!important;color:var(--accent)!important;font-family:var(--display);font-weight:800;box-shadow:0 0 0 2px var(--accent)!important}
+.gtag{font-family:var(--display);font-weight:700}
+@media (max-width:1023.98px){.top-search,html:where([data-pad]:not([data-pad=""])) .top-search{border-radius:0!important;background:rgba(0,0,0,.45)!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:#fff!important}}
+
+/* ---------- Objectifs : carte du joueur, périodes soulignées, objectifs à bords droits ---------- */
+.q-hero,.quest,.rtile,.q-ok{border-radius:0!important}
+.q-hero,.quest{background:var(--surface)!important;box-shadow:none!important}
+.q-per{border-radius:0!important;background:none!important;border:0!important;border-bottom:1px solid var(--line)!important;padding:0!important;gap:18px!important;justify-content:flex-start}
+.q-per button{flex:none!important;border-radius:0!important;background:none!important;padding:10px 0 11px!important;font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:14px;color:var(--dim)!important;box-shadow:none!important}
+.q-per button.on{background:none!important;color:#fff!important;box-shadow:inset 0 -3px 0 var(--accent)!important}
+.quest i{border-radius:0!important;transform:skewX(-20deg)}
+.q-hero h2,.q-hero b:first-child{font-family:var(--display);font-style:italic;text-transform:uppercase}
+/* un seul bouton jaune : sans lobby ouvert, c'est « Créer un lobby » au centre, et « Créer » en haut passe en contour */
+#p-lobbies:has(.lobby-list .empty .btn.primary) .lob-head .btn.primary{background:transparent;border:1.5px solid #fff;color:#fff;clip-path:none;font-style:normal}
+.nrow .ico{border-radius:0!important}
+
+/* ---------- Publier et fenêtres : titre en capitales penchées, zone de dépôt à bords droits ---------- */
+.sheet h2{font-family:var(--display);font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:-.01em;font-size:26px;line-height:1}
+.sheet h4,.field label{font-family:var(--display);font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.drop,.cover .flag,.coverpick .cp-prev,.preview,.up-sound{border-radius:0!important}
+.drop{border-color:rgba(255,255,255,.3)!important;background:transparent!important}
+/* les cadres de la boutique entourent l'avatar : pas de coin coupé quand il en porte un */
+.av[class*=" fr-"]{clip-path:none!important;border-radius:50%!important}
