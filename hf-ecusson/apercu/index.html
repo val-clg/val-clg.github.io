@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1200, height=630" />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:ital,wght@0,700;1,800&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1200px; height: 630px; overflow: hidden; background: #0a0b0d; }
+      /* Aperçu des liens partagés (Open Graph, 1200×630) : le logo jaune au centre, sur le noir de l'appli */
+      #root { position: relative; width: 1200px; height: 630px; background: #0a0b0d; overflow: hidden; }
+      #logo { position: absolute; left: 180px; top: 150px; width: 840px; height: auto; display: block; }
+      #trait { position: absolute; left: 564px; top: 390px; width: 72px; height: 9px; background: #ffd23f; transform: skewX(-24deg); }
+      #phrase { position: absolute; left: 0; right: 0; top: 424px; text-align: center; font-family: "Barlow Semi Condensed", sans-serif; font-weight: 700; font-size: 38px; letter-spacing: .02em;
+        text-transform: uppercase; color: #c9cbd1; }
+      #bas { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: #ffd23f; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="1" data-width="1200" data-height="630">
+      <img id="logo" class="clip" data-start="0" data-duration="1" data-track-index="0" src="assets/lockup.png" alt="Klutchy" />
+      <div id="trait" class="clip" data-start="0" data-duration="1" data-track-index="1"></div>
+      <div id="phrase" class="clip" data-start="0" data-duration="1" data-track-index="2">Le réseau social des clips de jeux vidéo</div>
+      <div id="bas" class="clip" data-start="0" data-duration="1" data-track-index="3"></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

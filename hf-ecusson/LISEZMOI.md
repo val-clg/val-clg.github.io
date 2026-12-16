@@ -11,6 +11,7 @@ Sources HyperFrames du logo (décembre 2026). L'écusson est commun à tous les 
 | `ecusson-detoure/` | écusson seul sur fond transparent | `assets/brand/k-chrome.png` (carré 400 px) |
 | `logo/` | logo complet écusson + LUTCHY blanc, sur fond sombre | présentations |
 | `logo-detoure/` | logo complet sur fond transparent | `assets/brand/lockup-blanc.png` (1210 px de large) |
+| `apercu/` | aperçu des liens partagés, 1200×630 (logo complet, phrase, traits jaunes) | `assets/brand/apercu.jpg` (augmenter le `?v=N` dans les balises `og:image` et `twitter:image` de `index.html`) |
 | `lancement/` | intro 3D, 1080×1920, 4,4 s | `assets/intro-logo.mp4` + `.jpg` (carré 720 px) |
 
 ## Refaire les images
@@ -18,6 +19,8 @@ Sources HyperFrames du logo (décembre 2026). L'écusson est commun à tous les 
 Dans un dossier, `npx --yes hyperframes@0.10.23 snapshot --at 0.5` donne l'image (dans `.hyperframes/artifacts/snapshots/`), puis :
 
 ```bash
+# aperçu de partage (image de apercu/, 1200×630)
+ffmpeg -y -i apercu.png -q:v 2 assets/brand/apercu.jpg
 # icônes (depuis l'image de icone/)
 for s in 32 180 192 512 1024; do ffmpeg -y -i icone.png -vf "scale=${s}:${s}:flags=lanczos" assets/icons/klutchy-${s}.png; done
 # logo détouré (image de logo-detoure/, 3000×1000)
