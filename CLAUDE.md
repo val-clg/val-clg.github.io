@@ -35,7 +35,7 @@ Deux personnes travaillent sur ce projet, chacune avec son propre Claude. Ce fic
 - `css/finitions.css` : chargée après `arene.css` : écusson des objectifs en haut à gauche (contour qui se remplit avec l'XP), couleur de manette de la boutique reprise par les onglets du haut (`applyPad` dans `js/rewards.js` pose `data-pad` sur `<html>`), statistiques du profil, icônes J'aime / Commentaires / Hype (dégradés `#gLike`, `#gHype` du sprite).
 - `js/ecran.js` : appli installée sur iPhone, hauteur calée sur l'écran physique (`--app-h`, classe `ios-pwa`) et recalée à chaque retour : iOS se trompe parfois de hauteur au relancement et la barre du bas remontait.
 - `sw.js` : service worker (cache hors ligne).
-- `assets/icons/klutchy-*.png` : icônes de l'appli (l'écusson de face). `assets/brand/` : `lockup-blanc.png` (logo complet écusson + LUTCHY blanc, fond transparent) et `k-chrome.png` (l'écusson seul, fond transparent, carré). `assets/intro-logo.mp4` (+ `.jpg`) : intro 3D jouée au lancement, une fois par session. `assets/manette-3d.mp4` : manette 3D de l'écran de connexion et de la page d'installation.
+- `assets/icons/klutchy-*.png` : icônes de l'appli (l'écusson de face). `assets/brand/` : `lockup-blanc.png` (logo complet écusson + LUTCHY blanc, fond transparent) et `k-chrome.png` (l'écusson seul, fond transparent, carré). `assets/intro-logo.mp4` (+ `.jpg`) : intro 3D jouée au tout premier lancement sur l'appareil seulement (`rsp.splashSeen`). `assets/manette-3d.mp4` : manette 3D de l'écran de connexion et de la page d'installation.
 - `assets/i3d/i3d-*.webp` : anciennes icônes 3D de la manette (plus utilisées depuis Arène) (bandes de 20 images : graphite → tour en 3D → chrome). Calculées avec Three.js par `outils/icones-3d/anim3d.html` : lancer `python3 serve.py` dans ce dossier, ouvrir http://127.0.0.1:5188/anim3d.html, les bandes arrivent dans `out/` (à renommer en `.webp`). Si une icône change, augmenter le `?v=N` dans `js/app.js` et `sw.js`.
 - `assets/rewards/` : récompenses en 3D. Cadres = bandes WebP de 36 images (`f_*.webp`) posées autour de l'avatar (`.av[class*=" fr-"]::after`, animées seulement si l'avatar fait 40 px ou plus). Bannières = vidéo en boucle (`b_*.mp4`) derrière le profil et image fixe (`b_*.jpg`) ailleurs. Calculées avec Three.js par `outils/recompenses-3d/` (`cadres.html`, `bannieres.html`) : lancer `python3 serve.py` dans ce dossier (port 5189), ouvrir `cadres.html?export=1&size=240&frames=36` ou `bannieres.html?export=1&frames=96&k=1.5&frames_png=1`, les fichiers arrivent dans `out/`. Si une récompense change, augmenter le `?v=N` dans `css/app.css` (et `js/quests.js` pour les vidéos).
 - `supabase/*.sql` : schéma de la base (tables, règles RLS, fonctions). Peuvent être relancés sans risque.
@@ -65,7 +65,7 @@ Fichiers longs (`app.js` ~1700 lignes, `app.css` ~1600) : lire la partie utile p
 
 ## Tester en local
 
-- Lancer un serveur : `python3 -m http.server 5179`, puis ouvrir http://localhost:5179/?web=1 (`?web=1` évite la page « Installe Klutchy » sur ordinateur).
+- Lancer un serveur : `python3 -m http.server 5179`, puis ouvrir http://localhost:5179/?web=1 (`?web=1` évite la proposition « Installe Klutchy »).
 - Vider le cache du service worker si l'appli ne change pas : dans la console, désinscrire le service worker et vider `caches`.
 - Tester en taille téléphone (375×812) : la barre d'onglets du bas n'apparaît que sur mobile.
 - Vérifier : pas d'erreur dans la console, et les écrans touchés (fil, profil, upload, QG…).
@@ -86,6 +86,10 @@ Fichiers longs (`app.js` ~1700 lignes, `app.css` ~1600) : lire la partie utile p
   - **Classement** (`renderRanking` dans `app.js`) : les clips les plus hypés sur la période (Aujourd'hui, Semaine, Saison, Mes jeux), podium pour les trois premiers puis une liste. Il est calculé sur les clips chargés dans l'appli.
   - Profil sur téléphone : boutons sur toute la largeur sous l'avatar.
 - Plusieurs comptes sur le même téléphone (comme Instagram) : toucher son @ sur son profil, ou appui long sur Profil dans la barre du bas, ouvre la fenêtre « Comptes ». Les sessions Supabase des comptes ajoutés sont gardées sur l'appareil (`rsp.accounts`), comme la session active. La déconnexion ne touche que cet appareil (`scope: "local"`).
+- **Mode invité** (décembre 2026) : sans compte, on regarde Pour toi, Explorer, le Classement, les profils et les commentaires (`enterGuest` dans `app.js`, `cloud.loadPublic`, règles `supabase/11-visiteurs.sql` : lecture seule, profils limités aux colonnes publiques). Le compte n'est demandé qu'au moment d'agir (aimer, hyper, commenter, suivre, publier, Social, Profil, Objectifs), avec la raison, et l'action est faite juste après la connexion. Si la lecture publique n'est pas ouverte côté base, l'appli retombe sur l'écran de connexion.
+- **Installation proposée, jamais imposée** : sur téléphone, Klutchy marche dans le navigateur. Après 3 clips regardés, une carte « Installe Klutchy » apparaît (au plus tous les 3 jours) et ouvre le guide `#gate`, qu'on peut fermer.
+- Liens de clip partagés (`#clip-…`) : ouvrent directement le clip, avec ou sans compte.
+- Toucher l'emblème de rang d'un clip ouvre sa fiche (Hypes, jauge, échelle des rangs) : `rankPop` dans `app.js`.
 - Upload en arrière-plan (pastille de progression en haut), couverture au choix (image de la vidéo ou image importée), barre de progression déplaçable, fenêtres qui se ferment en glissant vers le bas.
 - Plus aucun faux contenu de démo : `demo: false`.
 - Noms internes hérités de Respawn (`RESPAWN_CONFIG`, clés de stockage `rsp.`, base locale `respawn-v2`) : les laisser tels quels, les changer ferait perdre les données des utilisateurs.

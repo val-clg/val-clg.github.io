@@ -108,6 +108,29 @@ export function createCloud(cfg) {
       };
     },
 
+    // Visiteur sans compte (mode invité) : seulement ce qui est public, en lecture seule
+    // (règles de supabase/11-visiteurs.sql ; les profils n'exposent que leurs colonnes publiques).
+    async loadPublic() {
+      const [profiles, games, clips, likes, hypes, comments, follows] = await Promise.all([
+        all(sb.from("profiles").select("id,handle,name,bio,avatar_url,verified,xp,cosmetics,created_at")),
+        all(sb.from("games").select("*").order("created_at", { ascending: false })),
+        all(sb.from("clips").select("*").order("created_at", { ascending: false }).limit(500)),
+        all(sb.from("likes").select("clip_id,uid")),
+        all(sb.from("hypes").select("clip_id,uid,created_at")),
+        all(sb.from("comments").select("*").order("created_at", { ascending: false })),
+        all(sb.from("follows").select("*")),
+      ]);
+      const byClip = (rows, map) => { const o = {}; rows.forEach(r => (o[r.clip_id] ||= []).push(map(r))); return o; };
+      const L = byClip(likes, r => r.uid), H = byClip(hypes, r => ({ u: r.uid, at: ms(r.created_at) })),
+        CM = byClip(comments, r => ({ id: r.id, u: r.uid, t: r.t, hidden: !!r.hidden, at: ms(r.created_at), likes: [] }));
+      return {
+        users: profiles.map(p => ({ id: p.id, handle: p.handle, name: p.name, bio: p.bio, avatar: p.avatar_url, tags: {}, verified: !!p.verified, created: ms(p.created_at), xp: p.xp || 0, cos: p.cosmetics || {} })),
+        games: games.map(g => ({ id: g.id, name: g.name, genre: g.genre, cover: g.cover_url, custom: true, by: g.created_by })),
+        clips: clips.map(c => ({ id: c.id, uid: c.uid, game: c.game, cat: c.cat, cap: c.cap, music: c.music || null, created: ms(c.created_at), src: c.video_url, path: c.video_path, poster: c.poster_url || "", hidden: !!c.hidden, views: c.views || 0, likes: L[c.id] || [], hypes: H[c.id] || [], cm: CM[c.id] || [] })),
+        follows: follows.map(f => ({ from: f.from_id, to: f.to_id, at: ms(f.created_at) })),
+      };
+    },
+
     like: (clip_id, uid, on) => on ? sb.from("likes").insert({ clip_id, uid }).then(ok) : sb.from("likes").delete().match({ clip_id, uid }).then(ok),
     hype: (clip_id, uid, on) => on ? sb.from("hypes").insert({ clip_id, uid }).then(ok) : sb.from("hypes").delete().match({ clip_id, uid }).then(ok),
     save: (clip_id, uid, on) => on ? sb.from("saves").insert({ clip_id, uid }).then(ok) : sb.from("saves").delete().match({ clip_id, uid }).then(ok),

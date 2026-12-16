@@ -236,13 +236,14 @@
     <form id="loginForm" class="hidden">
       <img class="auth-k" src="assets/brand/k-chrome.png?v=2" alt="" aria-hidden="true">
       <h2>Bienvenue sur Klutchy</h2>
-      <p class="sub">Connecte-toi ou crée ton compte avec ton email.</p>
+      <p class="sub" id="liSub">Connecte-toi ou crée ton compte avec ton email.</p>
       <div class="field"><label for="liEmail">Email</label><input id="liEmail" type="email" autocomplete="email" required placeholder="toi@exemple.com"></div>
       <div class="field"><label for="liPass">Mot de passe</label><input id="liPass" type="password" autocomplete="current-password" minlength="6" required placeholder="6 caractères minimum"></div>
       <p class="hint" id="liMsg" style="margin-top:12px;font-size:13px;color:var(--hype);min-height:18px"></p>
       <button class="btn primary" type="submit" style="margin-top:10px">Se connecter</button>
       <button class="btn sec" type="button" id="liSignup" style="width:100%;margin-top:10px;padding:13px">Créer un compte</button>
       <button class="btn ghost hidden" type="button" id="liBack" style="width:100%;margin-top:6px;padding:12px"></button>
+      <button class="btn ghost hidden" type="button" id="liLater" style="width:100%;margin-top:6px;padding:12px">Continuer sans compte</button>
       <p class="legal-links">En créant un compte, tu acceptes les <a href="cgu.html" target="_blank" rel="noopener">Conditions d'utilisation</a> et la <a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a>.<br><a href="mentions-legales.html" target="_blank" rel="noopener">Mentions légales</a> · <button type="button" data-contact>Nous contacter</button></p>
     </form>
 
@@ -616,12 +617,19 @@
 <div class="gate hidden" id="gate">
   <div class="logo"><img class="lockup" src="assets/brand/lockup-blanc.png?v=2" alt="Klutchy"></div>
   <video class="gate-pad" src="assets/manette-3d.mp4?v=3" poster="assets/manette-3d.jpg?v=3" muted loop autoplay playsinline aria-hidden="true"></video>
-  <h1>Installe Klutchy pour entrer</h1>
-  <p class="lead">Klutchy s'utilise comme une app : ajoute-la à ton écran d'accueil, puis ouvre-la depuis l'icône. Ça prend 10 secondes.</p>
+  <h1>Installe Klutchy</h1>
+  <p class="lead">Ajoute Klutchy à ton écran d'accueil : elle s'ouvre en plein écran, comme une app, et peut te prévenir quand on hype tes clips. Ça prend 10 secondes.</p>
   <ol id="gateSteps"></ol>
   <button class="btn primary big hidden" id="gateInstall">Installer Klutchy</button>
   <p class="note" id="gateNote"></p>
+  <button class="btn ghost" id="gateLater" type="button">Plus tard</button>
   <div class="arrow hidden" id="gateArrow"><span>Partager</span><svg><use href="#i-back"/></svg></div>
+</div>
+<div class="inst-card hidden" id="instCard" role="dialog" aria-label="Installer Klutchy">
+  <img src="assets/icons/klutchy-192.png?v=4" alt="">
+  <div class="ic-t"><b>Installe Klutchy</b><small>Plein écran, notifications, ouverture instantanée.</small></div>
+  <button class="btn sec sm" id="instGo" type="button">Installer</button>
+  <button class="inst-x" id="instX" type="button" aria-label="Plus tard"><svg><use href="#i-x"/></svg></button>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <canvas id="fx" aria-hidden="true"></canvas>

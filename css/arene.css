@@ -312,3 +312,47 @@ p,.cap,.empty,.empty p{text-wrap:pretty;overflow-wrap:anywhere}
 .lenis.lenis-smooth iframe{pointer-events:none}
 .lenis.lenis-stopped{overflow:clip}
 @media (prefers-reduced-motion:reduce){:where(button,.btn,[role=button]):active{scale:1}}
+
+/* ---------- fiche du rang (toucher l'emblème en haut à droite du clip) : ancrée sous l'emblème, elle en sort ---------- */
+.rk-badge{padding:0;cursor:pointer}
+.rk-pop{position:absolute;right:12px;z-index:4;width:min(260px,calc(100% - 24px));padding:14px;border-radius:18px;color:var(--text);
+  background:rgba(21,20,26,.86);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);
+  border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 18px 40px -12px rgba(0,0,0,.7);
+  transform-origin:calc(100% - 17px) -8px;animation:rpIn .38s var(--spring) both}
+.rk-pop.out{animation:rpOut .18s ease-in both}
+@keyframes rpIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes rpOut{to{opacity:0;transform:scale(.85)}}
+.rp-head{display:flex;align-items:center;gap:10px}
+.rp-head .rk-ic{width:36px;height:36px;flex:none}
+.rp-head b{display:block;font-family:var(--display);font-stretch:112%;font-style:italic;font-weight:900;text-transform:uppercase;font-size:18px;line-height:1;color:var(--tier-ink)}
+.clip.t-commun .rp-head b{color:#e4e2ea}
+.rp-head small{display:block;margin-top:4px;font-size:12.5px;color:var(--muted)}
+.rp-gauge{display:flex;gap:3px;margin:12px 0 0}
+.rp-gauge i{flex:1;height:5px;border-radius:2px;background:rgba(255,255,255,.14)}
+.rp-gauge i.f{background:var(--hype)}
+.rk-pop p{margin:10px 0 0;font-size:12.5px;line-height:1.35;color:#cfcbda}
+.rp-ladder{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0 0;padding:0}
+.rp-ladder li{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px 6px;border-radius:11px;opacity:.45}
+.rp-ladder li.done{opacity:.75}
+.rp-ladder li.on{opacity:1;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tier) 60%,transparent)}
+.rp-ladder .rk-ic{width:22px;height:22px}
+.rp-ladder span{font-size:10.5px;font-weight:600;white-space:nowrap}
+.rp-ladder small{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.rk-pop,.rk-pop.out{animation:none}}
+
+/* ---------- proposition d'installation (téléphone, dans le navigateur, après 3 clips regardés) ---------- */
+.inst-card{position:fixed;left:10px;right:10px;top:calc(var(--top) + 50px);z-index:40;display:flex;align-items:center;gap:11px;padding:10px 10px 10px 11px;border-radius:20px;
+  background:rgba(27,25,34,.9);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(255,255,255,.08);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 16px 36px -12px rgba(0,0,0,.7);animation:instIn .5s var(--spring) both}
+.inst-card.hidden{display:none}
+@keyframes instIn{from{opacity:0;transform:translateY(-16px) scale(.96)}to{opacity:1;transform:none}}
+.inst-card img{width:40px;height:40px;border-radius:11px;flex:none}
+.inst-card .ic-t{flex:1;min-width:0}
+.inst-card b{display:block;font-size:14px;font-weight:700}
+.inst-card small{display:block;margin-top:2px;font-size:12px;line-height:1.3;color:var(--muted)}
+.inst-card .btn{flex:none;padding:8px 13px;font-size:13px}
+.inst-x{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--muted);background:rgba(255,255,255,.06)}
+.inst-x svg{width:14px;height:14px}
+@media (min-width:1024px) and (min-height:560px){.inst-card{display:none}}
+@media (prefers-reduced-motion:reduce){.inst-card{animation:none}}
+.gate #gateLater{margin-top:10px;width:100%;padding:13px}

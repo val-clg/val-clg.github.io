@@ -360,7 +360,7 @@ function clipHTML(c) {
       <canvas class="fill" width="48" height="27" aria-hidden="true"></canvas>
       ${c.demo ? `<video data-src="${c.src}" poster="${c.poster}" ${S.muted ? "muted" : ""} loop playsinline preload="none"></video>` : `<video data-src="${c.src}" ${c.poster ? `poster="${c.poster}"` : ""} ${S.muted ? "muted" : ""} loop playsinline preload="none"></video>`}
       <div class="shade"></div>
-      <span class="rk-badge" role="img" aria-label="Rang ${t[1]}" title="${t[1]} · ${nx ? `${hc} / ${nx[2]} Hypes pour passer ${nx[1]}` : `${hc} Hypes · rang maximum`}">${rkIcon(t[0])}</span>
+      <button class="rk-badge" data-rank aria-label="Rang ${t[1]} : voir le détail" title="${t[1]} · ${nx ? `${hc} / ${nx[2]} Hypes pour passer ${nx[1]}` : `${hc} Hypes · rang maximum`}">${rkIcon(t[0])}</button>
       <button class="sound" data-sound aria-label="Son">${icon(S.muted ? "muted" : "sound")}</button>
       <span class="paused-ic">${icon("play")}</span>
       <div class="bar" data-seek><i></i><span class="seek-t"></span></div>
@@ -414,7 +414,7 @@ const io = new IntersectionObserver(es => es.forEach(e => {
 const VIEWED = new Set();
 function countView(el) {
   const id = el.dataset.id; clearTimeout(countView.t);
-  countView.t = setTimeout(() => { const c = clipById(id); if (c && active === el) markSeen(id); if (!c || active !== el || VIEWED.has(id) || c.uid === S.session || c.demo) return; VIEWED.add(id); c.views = (c.views || 0) + 1; cloud?.view(id); }, 2000);
+  countView.t = setTimeout(() => { const c = clipById(id); if (c && active === el) markSeen(id); if (!c || active !== el || VIEWED.has(id) || c.uid === S.session || c.demo) return; VIEWED.add(id); c.views = (c.views || 0) + 1; cloud?.view(id); nudgeInstall(); }, 2000);
 }
 // les vidéos ne chargent que près de l'écran : le clip affiché, les deux suivants (prêts à l'avance) et le précédent.
 // Les autres rendent leur mémoire, sinon le téléphone ralentit après quelques dizaines de clips.
@@ -588,6 +588,8 @@ $("#feed").addEventListener("click", e => {
   const v = sec.querySelector("video"), pl = sec.querySelector(".player");
   const center = el => { const r = el.querySelector(".ic").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   let b;
+  if (e.target.closest("[data-rank]")) return rankPop(sec, c);
+  if (e.target.closest(".rk-pop")) return;
   if (e.target.closest("[data-sound]")) { setMuted(!S.muted); store.set("soundPref", S.muted ? "off" : "on"); return; }
   if ((b = e.target.closest("[data-like]"))) return toggleLike(c, ...center(b));
   if ((b = e.target.closest("[data-hype]"))) return toggleHype(c, ...center(b));
@@ -603,11 +605,31 @@ $("#feed").addEventListener("click", e => {
   if (v.paused) { v.play().catch(() => {}); pl.classList.remove("is-paused"); } else { v.pause(); pl.classList.add("is-paused"); }
 });
 $("#feed").addEventListener("dblclick", e => {
-  const sec = e.target.closest(".clip"); if (!sec || e.target.closest(".acts,.sound,.meta,.ctop,.cbot,[data-seek]")) return; const c = clipById(sec.dataset.id);
+  const sec = e.target.closest(".clip"); if (!sec || e.target.closest(".acts,.sound,.meta,.ctop,.cbot,[data-seek],.rk-badge,.rk-pop")) return; const c = clipById(sec.dataset.id);
   sec.querySelector("video").play().catch(() => {}); sec.querySelector(".player").classList.remove("is-paused");
   window.fx3d?.burst(e.clientX, e.clientY, "like-big");
   if (!(c.likes || []).includes(S.session)) toggleLike(c, e.clientX, e.clientY, true);
 });
+// fiche du rang, ancrée sous l'emblème : rang, jauge de Hype, ce qu'il manque, et l'échelle des rangs
+function rankPop(sec, c) {
+  const old = sec.querySelector(".rk-pop"); if (old) return closeRankPop(old);
+  $$(".rk-pop").forEach(closeRankPop);
+  const t = tierOf(c), hc = (c.hypes || []).length, ti = TIERS.indexOf(t), nx = TIERS[ti + 1];
+  const seg = nx ? Math.min(10, nx[2] - t[2]) : 1, got = nx ? Math.round((hc - t[2]) / (nx[2] - t[2]) * seg) : 1;
+  const pop = document.createElement("div"); pop.className = "rk-pop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Rang du clip");
+  pop.innerHTML = `<div class="rp-head">${rkIcon(t[0])}<div><b>${t[1]}</b><small>${hc} Hype${hc > 1 ? "s" : ""}${nx ? ` · encore ${nx[2] - hc} pour passer ${nx[1]}` : " · rang maximum"}</small></div></div>
+    <span class="rp-gauge" aria-hidden="true">${Array.from({ length: seg }, (_, i) => `<i${i < got ? ' class="f"' : ""}></i>`).join("")}</span>
+    <p>Chaque Hype fait monter le clip de rang.</p>
+    <ol class="rp-ladder">${TIERS.map((x, i) => `<li class="${i === ti ? "on" : i < ti ? "done" : ""}">${rkIcon(x[0])}<span>${x[1]}</span><small>${x[2] ? `${x[2]} Hype${x[2] > 1 ? "s" : ""}` : "départ"}</small></li>`).join("")}</ol>`;
+  const bd = sec.querySelector(".rk-badge"); pop.style.top = bd.offsetTop + bd.offsetHeight + 8 + "px";
+  sec.querySelector(".player").appendChild(pop);
+  setTimeout(() => addEventListener("pointerdown", pop._out = e => { if (!pop.contains(e.target) && !e.target.closest("[data-rank]")) closeRankPop(pop); }, true));
+  $("#feed").addEventListener("scroll", pop._sc = () => closeRankPop(pop), { once: true, passive: true });
+}
+function closeRankPop(pop) {
+  if (!pop || pop._closing) return; pop._closing = true; removeEventListener("pointerdown", pop._out, true); $("#feed").removeEventListener("scroll", pop._sc);
+  pop.classList.add("out"); setTimeout(() => pop.parentNode && pop.parentNode.removeChild(pop), 180);
+}
 function deleteClip(c) {
   S.clips = S.clips.filter(x => x !== c);
   if (cloud) remote(cloud.deleteClip(c), () => { S.clips.unshift(c); });
@@ -672,6 +694,7 @@ $("#shSend").onclick = () => {
 /* ================= navigation ================= */
 const FEEDS = ["feed", "following", "results", "single"];
 function setView(v, opts = {}) {
+  if (S.guest && GUEST_WHY[v === "me" ? "me" : v]) return askAccount(GUEST_WHY[v], () => setView(v, opts));
   const fromView = S.view;
   if (!opts.push && !opts.pop && !opts.keepStack && v !== "single") NAV.stack.length = 0;
   if (v === "me") { S.profileUid = S.session; S.profileTab = "clips"; v = "profile"; }
@@ -1321,12 +1344,15 @@ addEventListener("beforeunload", e => { if (UPJOBS.some(j => j.state === "run"))
 
 /* ================= auth ================= */
 let suAvatar = "", suPending = null;
-function showAuth(mode) {
+function showAuth(mode, why = "") {
   $("#boot")?.remove();
   $("#auth").classList.remove("hidden");
   ["authAccounts", "signup1", "signup2", "loginForm"].forEach(id => $("#" + id).classList.add("hidden"));
   if (cloud && mode !== "profile") {
     $("#liPass").value = ""; $("#liMsg").textContent = ""; $("#loginForm").classList.remove("hidden");
+    // invité : on dit pourquoi on demande un compte, et on peut revenir regarder sans compte
+    $("#liSub").textContent = why ? `Crée ton compte ou connecte-toi pour ${why}.` : "Connecte-toi ou crée ton compte avec ton email.";
+    $("#liLater").classList.toggle("hidden", !S.guest);
     const back = ACC.list().find(x => x.uid === sessionStorage.getItem("rsp.adding")), lb = $("#liBack");
     lb.classList.toggle("hidden", !back); if (back) lb.textContent = `Revenir à @${back.handle}`;
     return;
@@ -1377,10 +1403,69 @@ $("#toLogin").onclick = () => showAuth("list");
 $("#authList").onclick = e => { const b = e.target.closest("[data-login]"); if (b) login(b.dataset.login); };
 function login(id) {
   $("#boot")?.remove();
+  const next = leaveGuest(); // un invité qui vient de se connecter : on fera ensuite ce qu'il voulait faire
   S.session = id; if (!cloud) store.set("session", id); $("#auth").classList.add("hidden");
   S.view = "feed"; S.filter = null; S.convId = null; S.ex = { games: [], cats: [] };
   renderMe(); renderTaste(); renderSuggest(); renderBadges(); setView("feed"); window.Quests?.load(true);
   if (cloud) { sessionStorage.removeItem("rsp.adding"); ACC.remember(); }
+  if (next) setTimeout(next, 450); else openFromHash();
+}
+
+/* ================= mode invité =================
+   Sans compte, on regarde « Pour toi », Explorer, le Classement, les profils et les commentaires.
+   Le compte n'est demandé qu'au moment d'agir (aimer, hyper, commenter, suivre, publier, Social, Profil…),
+   avec la raison ; une fois connecté, l'action demandée est faite tout de suite. */
+let guestNext = null;
+async function enterGuest() {
+  let d = null; try { d = await cloud.loadPublic(); } catch (e) { console.warn(e); }
+  if (!d || !d.clips.length) return showAuth("login"); // lecture publique pas encore ouverte côté base : comme avant
+  S.guest = true; S.session = null; document.body.classList.add("guest");
+  Object.assign(S, { users: d.users.concat(DEMO.users), games: d.games, clips: d.clips.filter(c => !c.hidden).concat(DEMO.visible), follows: d.follows, notifs: [], convos: [], saved: {} });
+  S.blocks = new Set(); S.blockedBy = new Set();
+  $("#boot")?.remove(); $("#auth").classList.add("hidden");
+  S.view = "feed"; S.filter = null; S.ex = { games: [], cats: [] };
+  renderTaste(); setView("feed");
+  let inv = null; try { inv = sessionStorage.getItem("rsp.invite"); } catch (e) {}
+  if (inv) return askAccount("rejoindre le QG où tu es invité");
+  openFromHash();
+}
+function leaveGuest() {
+  if (!S.guest) return null;
+  S.guest = false; document.body.classList.remove("guest");
+  const n = guestNext; guestNext = null; return n;
+}
+function askAccount(why, next = null) { guestNext = next; showAuth("login", why); }
+$("#liLater").onclick = () => { guestNext = null; $("#auth").classList.add("hidden"); };
+const GUEST_WHY = { following: "voir les joueurs que tu suis", me: "avoir ton profil", hubs: "rejoindre la communauté", messages: "écrire aux autres joueurs",
+  activity: "voir ton activité", lobbies: "trouver des coéquipiers", lobby: "trouver des coéquipiers", hub: "rejoindre la communauté", chan: "rejoindre la communauté", voice: "rejoindre la communauté", quests: "gagner de l'XP et des récompenses" };
+// toucher une action réservée aux comptes : on l'arrête avant les autres écouteurs, et on la garde pour après
+addEventListener("click", e => {
+  if (!S.guest || e.target.closest("#auth")) return;
+  const t = e.target.closest("[data-like],[data-hype],[data-save],[data-share],[data-report],[data-follow],[data-action],[data-cmlike],#cform");
+  if (!t) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const cid = t.closest(".clip")?.dataset.id;
+  const clip = () => clipById(cid), mid = [innerWidth / 2, innerHeight / 2];
+  if (t.matches("[data-like]")) return askAccount("aimer ce clip", () => { const c = clip(); if (c && !(c.likes || []).includes(S.session)) toggleLike(c, ...mid); });
+  if (t.matches("[data-hype]")) return askAccount("hyper ce clip et le faire monter de rang", () => { const c = clip(); if (c && !(c.hypes || []).some(h => h.u === S.session)) toggleHype(c, ...mid); });
+  if (t.matches("[data-follow]")) { const uid = t.dataset.follow; return askAccount(`suivre @${userById(uid).handle}`, () => { if (!isFollowing(S.session, uid)) toggleFollow(uid); }); }
+  if (t.matches("[data-save]")) return askAccount("garder ce clip");
+  if (t.matches("[data-share]")) return askAccount("partager ce clip");
+  if (t.matches("[data-report]")) return askAccount("signaler ce clip");
+  if (t.matches("[data-action]")) { const a = t.dataset.action; return askAccount(a === "upload" ? "publier ton clip" : "continuer", a === "upload" ? () => $('#pad [data-action="upload"]')?.click() : null); }
+  return askAccount("commenter");
+}, true);
+addEventListener("dblclick", e => {
+  if (!S.guest) return; const sec = e.target.closest("#feed .clip"); if (!sec) return;
+  e.stopImmediatePropagation(); const cid = sec.dataset.id;
+  askAccount("aimer ce clip", () => { const c = clipById(cid); if (c && !(c.likes || []).includes(S.session)) toggleLike(c, innerWidth / 2, innerHeight / 2); });
+}, true);
+document.addEventListener("focusin", e => { if (S.guest && e.target.id === "cinput") { e.target.blur(); askAccount("commenter"); } });
+// lien partagé (#clip-…) : on ouvre directement ce clip
+function openFromHash() {
+  const m = location.hash.match(/^#clip-([\w-]+)$/); if (!m) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  if (clipById(m[1])) openClip(m[1]); else toast("Ce clip n'est plus disponible");
 }
 
 /* ---- cloud login (email + password) ---- */
@@ -1457,7 +1542,7 @@ async function cloudEnter(uid) {
   if (cloud) {
     cloud.onTokens((ev, s) => { if (s && (ev === "TOKEN_REFRESHED" || ev === "SIGNED_IN")) ACC.tokens(s); });
     let uid = null; try { uid = await cloud.session(); } catch (e) {}
-    return uid ? cloudEnter(uid) : showAuth("login");
+    return uid ? cloudEnter(uid) : enterGuest();
   }
   const rows = await db.all();
   S.clips = rows.filter(r => r.blob).map(r => ({ ...r, src: URL.createObjectURL(r.blob) })).concat(demoClips);
@@ -1486,7 +1571,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.ser
 
 
 /* ================= install guide =================
-   On a phone, Klutchy only opens once it's on the home screen (it then runs full screen, like an app).
+   On a phone, Klutchy works in the browser; installing it (full screen, notifications) is offered, never forced.
    Add ?web=1 to the address to skip the guide while testing. */
 const UA = navigator.userAgent;
 const isIOS = /iPhone|iPad|iPod/.test(UA) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(UA));
@@ -1518,9 +1603,24 @@ function renderGate() {
   $("#gateNote").textContent = "Déjà installée ? Ouvre Klutchy depuis ton écran d'accueil.";
 }
 $("#gateInstall").onclick = async () => { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice.catch(() => null); installPrompt = null; renderGate(); };
-const GATED = needGate();
-if (GATED) { $("#gate").classList.remove("hidden"); renderGate(); }
-addEventListener("appinstalled", () => { if (GATED) $("#gateNote").textContent = "C'est installé ! Ouvre Klutchy depuis ton écran d'accueil."; });
+// L'installation n'est plus obligatoire : on regarde d'abord dans le navigateur, puis on la propose
+// sans bloquer (après 3 clips regardés), au plus une fois tous les 3 jours. Le guide #gate s'ouvre à la demande.
+const GATED = false;
+function nudgeInstall() {
+  if (!needGate() || VIEWED.size < 3 || nudgeInstall.done) return;
+  let last = 0; try { last = +localStorage.getItem("rsp.instNudge") || 0; } catch (e) {}
+  if (Date.now() - last < 3 * 864e5) return;
+  nudgeInstall.done = true; $("#instCard").classList.remove("hidden");
+}
+function closeInstCard() { $("#instCard").classList.add("hidden"); try { localStorage.setItem("rsp.instNudge", Date.now()); } catch (e) {} }
+$("#instX").onclick = closeInstCard;
+$("#instGo").onclick = async () => {
+  closeInstCard();
+  if (installPrompt) { installPrompt.prompt(); await installPrompt.userChoice.catch(() => null); installPrompt = null; return renderInstall(); }
+  renderGate(); $("#gate").classList.remove("hidden");
+};
+$("#gateLater").onclick = () => $("#gate").classList.add("hidden");
+addEventListener("appinstalled", () => { $("#instCard").classList.add("hidden"); $("#gateNote").textContent = "C'est installé ! Ouvre Klutchy depuis ton écran d'accueil."; });
 
 /* computer: QR code to open Klutchy on a phone */
 (function () {
@@ -1532,7 +1632,8 @@ addEventListener("appinstalled", () => { if (GATED) $("#gateNote").textContent =
 /* intro au lancement : l'écusson arrive en 3D puis forme KLUTCHY (vidéo faite avec HyperFrames, hf-ecusson/lancement), une fois par session ; un toucher la passe */
 (function () {
   const sp = $("#splash"), v = $("#splashVid");
-  let seen = false; try { seen = sessionStorage.getItem("rsp.splash") === "1"; sessionStorage.setItem("rsp.splash", "1"); } catch (e) {}
+  // l'intro ne se joue qu'au tout premier lancement sur cet appareil : ensuite l'appli s'ouvre directement
+  let seen = false; try { seen = localStorage.getItem("rsp.splashSeen") === "1" || sessionStorage.getItem("rsp.splash") === "1"; localStorage.setItem("rsp.splashSeen", "1"); } catch (e) {}
   const hide = () => { if (sp.classList.contains("out")) return; sp.classList.add("out"); setTimeout(() => sp.remove(), 600); };
   if (seen || GATED || matchMedia("(prefers-reduced-motion: reduce)").matches) { sp.remove(); return; }
   let still = setTimeout(() => { sp.classList.add("still"); setTimeout(hide, 1300); }, 1200); // vidéo pas prête (réseau lent, mode économie d'énergie) : on montre l'image finale
