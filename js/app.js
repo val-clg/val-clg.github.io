@@ -348,23 +348,25 @@ function feedList() {
 // clip rank: Hype makes a clip climb, like loot rarity
 const TIERS = [["commun", "Commun", 0], ["rare", "Rare", 1], ["epique", "Épique", 5], ["legendaire", "Légendaire", 15]];
 function tierOf(c) { const h = (c.hypes || []).length; let t = TIERS[0]; for (const x of TIERS) if (h >= x[2]) t = x; return t; }
+const rkIcon = k => `<svg class="rk-ic" aria-hidden="true"><use href="#rk-${k}"/></svg>`;
 const BUBBLE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>`;
 function clipHTML(c) {
   const g = gameById(c.game), u = userById(c.uid), mine = c.uid === S.session, liked = (c.likes || []).includes(S.session), hyped = (c.hypes || []).some(h => h.u === S.session), hc = (c.hypes || []).length, t = tierOf(c), nc = (c.cm || []).length;
-  // Arène : le rang du clip et sa jauge vers le rang suivant sont en tête du bloc du bas, la Hype est le bouton principal
-  const ti = TIERS.indexOf(t), nx = TIERS[ti + 1], seg = nx ? Math.min(10, nx[2] - t[2]) : 1, got = nx ? Math.round((hc - t[2]) / (nx[2] - t[2]) * seg) : 1;
+  // le rang du clip n'est plus qu'un petit emblème en haut à droite de la vidéo (détail au survol), la Hype reste le bouton principal
+  const nx = TIERS[TIERS.indexOf(t) + 1];
   const boost = (() => { const b = window.activeBoost?.(c); return b ? `<span class="boostchip bt-${b.tier}" title="Clip boosté">${icon("rocket")}Boosté</span>` : ""; })();
   return `<section class="clip t-${t[0]}" data-id="${c.id}">
     <div class="player${c.demo ? " portrait" : ""}">
       <canvas class="fill" width="48" height="27" aria-hidden="true"></canvas>
       ${c.demo ? `<video data-src="${c.src}" poster="${c.poster}" ${S.muted ? "muted" : ""} loop playsinline preload="none"></video>` : `<video data-src="${c.src}" ${c.poster ? `poster="${c.poster}"` : ""} ${S.muted ? "muted" : ""} loop playsinline preload="none"></video>`}
       <div class="shade"></div>
+      <span class="rk-badge" role="img" aria-label="Rang ${t[1]}" title="${t[1]} · ${nx ? `${hc} / ${nx[2]} Hypes pour passer ${nx[1]}` : `${hc} Hypes · rang maximum`}">${rkIcon(t[0])}</span>
       <button class="sound" data-sound aria-label="Son">${icon(S.muted ? "muted" : "sound")}</button>
       <span class="paused-ic">${icon("play")}</span>
       <div class="bar" data-seek><i></i><span class="seek-t"></span></div>
     </div>
     <div class="cbot">
-      <div class="ctop"><span class="tier" title="${nx ? `${hc} / ${nx[2]} Hypes pour passer ${nx[1]}` : "Rang maximum"}"><i class="rk" aria-hidden="true"></i><span class="tx"><b>${t[1]}</b><span class="gauge" aria-hidden="true">${Array.from({ length: seg }, (_, i) => `<i${i < got ? ' class="f"' : ""}></i>`).join("")}</span><small>${nx ? `${hc} Hype${hc > 1 ? "s" : ""} · encore ${nx[2] - hc} pour passer ${nx[1]}` : `${hc} Hypes · rang maximum`}</small></span></span>${boost}</div>
+      <div class="ctop${boost ? "" : " empty"}">${boost}</div>
       <div class="meta">
         <div class="who"><button class="u" data-user="${u.id}">${avatar(u, 38)}<span class="wn"><span${window.cosName?.(u) || ""}>${esc(u.name || u.handle)}${vb(u)}</span><small>@${esc(u.handle)}</small></span></button>${mine || u === GONE ? "" : `<button class="follow-btn ${isFollowing(S.session, u.id) ? "on" : ""}" data-follow="${u.id}">${isFollowing(S.session, u.id) ? "Abonné" : "Suivre"}</button>`}</div>
         <div class="gline"><button class="gchip" data-game="${g.id}"><span class="mini">${art(g)}</span><span class="gn">${esc(g.name)}</span></button><span class="stats">${ago(c.created)} · ${fmt(c.views || 0)} vues</span></div>
@@ -467,7 +469,7 @@ function popBtn(c, k, on) { if (on) $(`#feed .clip[data-id="${c.id}"] [data-${k}
 function refreshClip(c) { // re-render one clip in place without losing scroll
   const el = $(`#feed .clip[data-id="${c.id}"]`); if (!el) return;
   const n = new DOMParser().parseFromString(clipHTML(c), "text/html").querySelector(".clip"), was = TIERS.findIndex(x => el.classList.contains("t-" + x[0])), now = TIERS.indexOf(tierOf(c)), more = el.querySelector(".acts")?.classList.contains("more");
-  for (const k of [".ctop", ".stats", ".acts"]) el.querySelector(k)?.replaceWith(n.querySelector(k));
+  for (const k of [".ctop", ".rk-badge", ".stats", ".acts"]) el.querySelector(k)?.replaceWith(n.querySelector(k));
   if (more) el.querySelector(".acts").classList.add("more");
   TIERS.forEach(x => el.classList.toggle("t-" + x[0], x === TIERS[now]));
   if (now > was && was >= 0) { const p = el.querySelector(".player"); p.classList.remove("rankup"); void p.offsetWidth; p.classList.add("rankup"); setTimeout(() => { if (tierOf(c) !== TIERS[now]) return; window.fx3d?.rankUp ? window.fx3d.rankUp(TIERS[now][1], getComputedStyle(el).getPropertyValue("--tier").trim()) : toast(`Clip passé ${TIERS[now][1]}`); }, 700); }
@@ -701,7 +703,7 @@ function renderRanking() {
   const per = S.rkPer || "semaine", list = rankingList(per), ids = list.map(x => x.c.id);
   const tabs = `<div class="rk-tabs" role="tablist">${RK_PER.map(p => `<button role="tab" data-rkper="${p[0]}" class="${p[0] === per ? "on" : ""}">${p[1]}</button>`).join("")}</div>`;
   const pod = (x, n) => { if (!x) return `<div class="pod-c empty n${n}"></div>`; const t = tierOf(x.c), u = userById(x.c.uid);
-    return `<button class="pod-c n${n} t-${t[0]}" data-rkopen="${x.c.id}"><span class="pod-m">${thumbMedia(x.c)}</span><i class="rk-em" aria-hidden="true"></i><span class="pod-t"><b class="pod-n">${n}</b><span class="pod-cap">${esc(x.c.cap || gameById(x.c.game).name)}</span><small>${icon("bolt")}${x.hs} · @${esc(u.handle)}</small></span></button>`; };
+    return `<button class="pod-c n${n} t-${t[0]}" data-rkopen="${x.c.id}"><span class="pod-m">${thumbMedia(x.c)}</span><i class="rk-em" aria-hidden="true">${rkIcon(t[0])}</i><span class="pod-t"><b class="pod-n">${n}</b><span class="pod-cap">${esc(x.c.cap || gameById(x.c.game).name)}</span><small>${icon("bolt")}${x.hs} · @${esc(u.handle)}</small></span></button>`; };
   const row = (x, i) => { const u = userById(x.c.uid), g = gameById(x.c.game), t = tierOf(x.c);
     return `<button class="rk-row t-${t[0]}" data-rkopen="${x.c.id}"><b class="rk-no">${i + 1}</b><span class="rk-th">${thumbMedia(x.c)}</span><span class="rk-tx"><b>${esc(x.c.cap || g.name)}</b><small>@${esc(u.handle)} · ${esc(g.name)}</small></span><span class="rk-hy">${icon("bolt")}${x.hs}</span></button>`; };
   const body = list.length
