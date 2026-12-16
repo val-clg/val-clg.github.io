@@ -42,12 +42,12 @@ Object.assign(ITEMS, {
   // fonctions
   u_vitrine: { type: "unlock", r: "rare", name: "Vitrine", desc: "Épingle tes 3 meilleurs clips en haut de ton profil." },
 });
-COS_TYPES.push(["pad", "Couleurs de manette"], ["hype", "Sons de Hype"], ["join", "Effets d'arrivée en vocal"], ["card", "Finitions de carte de joueur"], ["emote", "Packs d'emotes"], ["unlock", "Fonctions"]);
-Object.assign(TYPE_NAME, { emote: "Pack d'emotes", hype: "Son de Hype", pad: "Couleur de manette", join: "Effet d'arrivée", card: "Finition de carte", unlock: "Fonction" });
+COS_TYPES.push(["pad", "Couleurs de la barre du bas"], ["hype", "Sons de Hype"], ["join", "Effets d'arrivée en vocal"], ["card", "Finitions de carte de joueur"], ["emote", "Packs d'emotes"], ["unlock", "Fonctions"]);
+Object.assign(TYPE_NAME, { emote: "Pack d'emotes", hype: "Son de Hype", pad: "Couleur de la barre du bas", join: "Effet d'arrivée", card: "Finition de carte", unlock: "Fonction" });
 const TYPE_DESC = {
   emote: "Des emotes à glisser dans les QG, les lobbies et les messages.",
   hype: "Le son que tu entends quand tu mets une Hype.",
-  pad: "La couleur de ta manette, en bas de l'écran sur téléphone.",
+  pad: "La couleur de ta barre d'onglets, en bas de l'écran sur téléphone.",
   join: "L'effet et le son quand tu arrives dans un salon vocal : tout le salon le voit.",
   card: "La finition de ta carte de joueur à partager.",
 };
@@ -134,7 +134,8 @@ const PAD_D = "M0 130 V40 C0 18 12 8 34 8 H120 C138 8 146 22 166 22 H234 C254 22
 window.applyPad = () => {
   const pad = $("#pad"); if (!pad) return; const id = me()?.cos?.pad || "", c = PADS[id] || PADS[""];
   $$("#padFill stop").forEach((s, i) => s.setAttribute("stop-color", c[i]));
-  $$("#pad .psh").forEach(r => r.setAttribute("fill", c[3]));
+  // Arène : la couleur choisie teinte la barre d'onglets du bas
+  pad.style.setProperty("--dock-a", c[0]); pad.style.setProperty("--dock-b", c[2]); pad.style.setProperty("--dock-hi", c[3]);
   pad.dataset.pad = id;
 };
 function padSVG(id) {
