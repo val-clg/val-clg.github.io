@@ -69,6 +69,9 @@
    tout le cadre rapetissait et la barre du bas remontait. Fixé aux quatre bords, il ne dépend plus de ce calcul. */
 @media (max-width:759.98px){
   .phone{position:fixed;inset:0;width:auto;height:auto}
+  /* appli installée sur iPhone : hauteur de l'écran physique (js/ecran.js), jamais celle, parfois fausse, du lancement */
+  html.ios-pwa,html.ios-pwa body{height:var(--app-h,100%);overflow:hidden}
+  html.ios-pwa .phone{bottom:auto;height:var(--app-h,100dvh)}
 }
 
 /* ---------- haut du fil : la capsule et ses deux boutons descendent un peu ---------- */
