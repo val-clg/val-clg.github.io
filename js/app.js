@@ -444,12 +444,12 @@ function countView(el) {
 const ARMED = new Set();
 function warm(el) {
   const n1 = el.nextElementSibling, n2 = n1?.nextElementSibling, near = [el.previousElementSibling, el, n1, n2].filter(x => x?.classList.contains("clip"));
-  near.forEach(x => { const v = x.querySelector("video"); if (!v) return; arm(v, x !== el); ARMED.add(v); if (x === n1) prime(v, x); });
+  near.forEach(x => { const v = x.querySelector("video"); if (!v) return; arm(v, x !== el); ARMED.add(v); if (x === n1 || x === n2) prime(v, x); });
   for (const v of ARMED) if (!v.isConnected || !near.some(x => x.contains(v))) { disarm(v); ARMED.delete(v); }
 }
 function arm(v, ahead) { if (!v?.dataset.src || v.getAttribute("src")) return; v.preload = "auto"; v.src = v.dataset.src; if (ahead) v.load(); }
 function disarm(v) { if (!v.dataset.src || !v.getAttribute("src")) return; v.pause(); v._primed = false; v.removeAttribute("src"); v.load(); }
-// Safari sur iPhone ignore preload : le clip suivant joue une fraction de seconde en muet, caché, pour charger son début
+// Safari sur iPhone ignore preload : les deux clips suivants jouent une fraction de seconde en muet, cachés, pour charger leur début
 function prime(v, el) {
   if (v._primed) return; v._primed = true;
   v.muted = true; v.play().then(() => { if (active !== el) { v.pause(); v.currentTime = 0; } else v.muted = S.muted; }).catch(() => {});
@@ -483,7 +483,7 @@ function renderFeed() {
     v.addEventListener("loadedmetadata", () => { if (v.videoHeight > v.videoWidth) pl.classList.add("portrait"); else pl.classList.add("land"); });
     v.addEventListener("loadeddata", () => paintFill(el)); v.addEventListener("seeked", () => paintFill(el));
     // la comète de chargement n'apparaît que si la vidéo bloque vraiment (pas pour un simple à-coup)
-    v.addEventListener("waiting", () => { clearTimeout(v._w); v._w = setTimeout(() => { if (active === el && v.readyState < 3) pl.classList.add("loading"); }, 350); });
+    v.addEventListener("waiting", () => { clearTimeout(v._w); v._w = setTimeout(() => { if (active === el && v.readyState < 3) pl.classList.add("loading"); }, 1000); });
     ["playing", "canplay"].forEach(ev => v.addEventListener(ev, () => { clearTimeout(v._w); pl.classList.remove("loading"); }));
   });
   const ec = $("#emptyCovers"); if (ec) { tilt(ec); ec.onclick = e => { if (e.target.closest("[data-add]")) return openAddGame(id => openUpload(id)); const c = e.target.closest(".cover"); if (c) openUpload(c.dataset.id); }; }
@@ -609,6 +609,26 @@ function afterFollow(uid) {
 // menu « ⋯ » d'un clip : un seul ouvert, fermé en touchant ailleurs ou en changeant de clip
 function closeMore() { $$(".acts.more").forEach(a => { a.classList.remove("more"); a.querySelector("[data-more]")?.setAttribute("aria-expanded", "false"); }); }
 document.addEventListener("pointerdown", e => { if (!e.target.closest(".more-wrap")) closeMore(); }, true);
+// pause au toucher, tout de suite : sur téléphone, le « click » arrive en retard (le navigateur attend de savoir si c'est un double toucher).
+// On réagit dès que le doigt se lève ; deux touchers rapprochés = j'aime, et la vidéo reprend.
+const TAP_SKIP = ".acts,.sound,[data-sound],.meta,.ctop,.cbot,[data-seek],.bar,.rk-badge,.rk-pop,[data-rank],button,a,[data-user],[data-follow],[data-view],[data-action]";
+let tapDown = null, lastTap = null, tapAt = 0;
+$("#feed").addEventListener("pointerdown", e => { tapDown = e.pointerType === "mouse" ? null : { x: e.clientX, y: e.clientY, t: performance.now() }; }, { passive: true });
+$("#feed").addEventListener("pointerup", e => {
+  const d = tapDown; tapDown = null; if (!d) return;
+  const now = performance.now(); if (now - d.t > 450 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return;
+  const sec = e.target.closest(".clip"); if (!sec || e.target.closest(TAP_SKIP)) return;
+  const c = clipById(sec.dataset.id), v = sec.querySelector("video"), pl = sec.querySelector(".player"); if (!c || !v) return;
+  tapAt = now;
+  if (lastTap && lastTap.sec === sec && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 60) {
+    lastTap = null; v.play().catch(() => {}); pl.classList.remove("is-paused");
+    window.fx3d?.burst(e.clientX, e.clientY, "like-big");
+    if (!(c.likes || []).includes(S.session)) toggleLike(c, e.clientX, e.clientY, true);
+    return;
+  }
+  lastTap = { sec, t: now, x: e.clientX, y: e.clientY };
+  if (v.paused) { v.play().catch(() => {}); pl.classList.remove("is-paused"); } else { v.pause(); pl.classList.add("is-paused"); }
+});
 $("#feed").addEventListener("click", e => {
   if (e.target.closest("[data-user],[data-follow],[data-view],[data-action],a[href]")) return;
   const sec = e.target.closest(".clip"); if (!sec) return; const c = clipById(sec.dataset.id); if (!c) return;
@@ -630,9 +650,11 @@ $("#feed").addEventListener("click", e => {
   if (e.target.closest("[data-report]")) return Mod.report("clip", c.id, `le clip de @${userById(c.uid).handle}`, c.uid);
   if (e.target.closest("[data-del]")) { if (!confirm("Supprimer ce clip ? Il sera effacé pour tout le monde.")) return; deleteClip(c); renderFeed(); return toast("Clip supprimé"); }
   if (e.target.closest(".acts,.meta,.ctop,.cbot,[data-seek]")) return;
+  if (performance.now() - tapAt < 800) return; // déjà fait au toucher
   if (v.paused) { v.play().catch(() => {}); pl.classList.remove("is-paused"); } else { v.pause(); pl.classList.add("is-paused"); }
 });
 $("#feed").addEventListener("dblclick", e => {
+  if (performance.now() - tapAt < 800) return; // double toucher déjà traité
   const sec = e.target.closest(".clip"); if (!sec || e.target.closest(".acts,.sound,.meta,.ctop,.cbot,[data-seek],.rk-badge,.rk-pop")) return; const c = clipById(sec.dataset.id);
   sec.querySelector("video").play().catch(() => {}); sec.querySelector(".player").classList.remove("is-paused");
   window.fx3d?.burst(e.clientX, e.clientY, "like-big");

@@ -36,9 +36,8 @@
 .prof-head:has(>.bnr)::after,.q-hero:has(>.bnr)::after,.pv-card:has(>.bnr)::after{content:none!important}
 .bnr{display:block;position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;font-style:normal}
 .bnr .in{display:block;position:absolute;right:0;top:0;width:390px;height:250px}
-/* le pseudo et les boutons gardent un fond noir pour rester lisibles sur n'importe quelle bannière */
+/* sur une bannière, les boutons gardent un fond noir ; le pseudo et le @ restent lisibles grâce à une ombre douce (css/objets.css) */
 .prof-head:has(>.bnr) h2,.prof-head:has(>.bnr) .handle,.q-hero:has(>.bnr) h2,.pv-card:has(>.bnr) .pv-who{position:relative;width:fit-content;max-width:100%}
-.prof-head:has(>.bnr) h2::before,.prof-head:has(>.bnr) .handle::before,.q-hero:has(>.bnr) h2::before,.pv-card:has(>.bnr) .pv-who::before{content:"";position:absolute;inset:-3px -8px;background:#0a0b0d;z-index:-1}
 .prof-head:has(>.bnr) .btn.sec,.prof-head:has(>.bnr) .ptitle{background-color:#0a0b0d}
 /* dans les petites vignettes, la bannière est réduite */
 .rt-banner .bnr .in,.ic-banner .bnr .in{transform:scale(.3);transform-origin:100% 0}
@@ -110,7 +109,6 @@
 @keyframes cf{0%{opacity:0;transform:translateY(6px)}18%,82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-6px)}}
 .b-ceo .roll small{display:block;font-family:'Barlow Semi Condensed',sans-serif;font-weight:700;font-size:11px;letter-spacing:.16em;color:#ffd23f;margin-bottom:2px}
 .b-ceo .roll b{display:block;font-family:'Barlow Semi Condensed',sans-serif;font-weight:800;font-size:20px;line-height:1.15;text-transform:uppercase;font-style:italic;color:#fff}
-.prof-head:has(>.bnr) h2,.prof-head:has(>.bnr) .handle{filter:none!important}
 .prof-head:has(>.b-ceo){padding-top:86px!important}
 .q-hero:has(>.b-ceo),.pv-card:has(>.b-ceo){padding-top:80px!important}
 .bnr.b-ceo .in{left:0;right:auto;width:100%}

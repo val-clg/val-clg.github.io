@@ -43,9 +43,11 @@
 .paused-ic .pz-bars{display:flex;gap:12px;transform:skewX(-14deg)}
 .paused-ic .pz-bars i{display:block;width:20px;height:62px;background:#fff;outline:3px solid #000}
 .paused-ic b{font-family:var(--display);font-style:italic;font-weight:800;font-size:15px;letter-spacing:.34em;text-transform:uppercase;color:#fff;background:#000;padding:4px 8px 4px 13px;line-height:1}
-.player.is-paused .paused-ic .pz-bars i{animation:pzIn .32s cubic-bezier(.2,.9,.3,1.2) both}
-.player.is-paused .paused-ic .pz-bars i + i{animation-delay:.05s}
-@keyframes pzIn{from{transform:translateY(-14px);opacity:0}}
+.paused-ic{transition:opacity .12s!important}
+.player.is-paused .paused-ic{transition:none!important;scale:.85!important}
+.player.is-paused .paused-ic .pz-bars i{animation:pzIn .16s cubic-bezier(.2,.9,.3,1) both}
+.player.is-paused .paused-ic .pz-bars i + i{animation-delay:.03s}
+@keyframes pzIn{from{transform:translateY(-8px)}}
 @media (prefers-reduced-motion:reduce){.player.is-paused .paused-ic .pz-bars i{animation:none}}
 
 /* ---------- menu « ⋯ » d'un clip ---------- */
@@ -173,5 +175,17 @@
 .cos-prev .ptitle{font-size:10.5px;letter-spacing:.04em;height:19px;padding-right:7px;max-width:100%}
 .cos-prev .ptitle::before{margin-right:6px}
 .cos-prev .ptitle[data-t=t_ceo]{font-size:12px;letter-spacing:.24em;height:22px;padding-right:22px}
-/* sur une bannière, le pseudo garde son fond noir : sans filtre, sinon ce fond passe devant le texte (comme sur le profil) */
-.q-hero:has(>.bnr) h2,.pv-card:has(>.bnr) .pv-who b{filter:none!important}
+/* sur une bannière : plus de cadre noir derrière le pseudo et le @, une ombre douce suffit à les lire */
+.prof-head:has(>.bnr) h2,.prof-head:has(>.bnr) .handle,.q-hero:has(>.bnr) h2,.pv-card:has(>.bnr) .pv-who{text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 14px rgba(0,0,0,.75)}
+.prof-head:has(>.bnr) [data-nc],.q-hero:has(>.bnr) [data-nc],.pv-card:has(>.bnr) [data-nc]{text-shadow:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.95)) drop-shadow(0 0 10px rgba(0,0,0,.7))!important}
+
+/* ---------- objectifs : ce qui reste à récupérer, et les récupérés repliés ---------- */
+.q-sec h4 small .q-left{color:#ffd23f;font-weight:800;margin-right:6px}
+.q-sec h4 small .q-left::after{content:" ·";color:var(--dim)}
+.q-done{margin-top:8px;border-top:1px solid rgba(255,255,255,.08)}
+.q-done summary{list-style:none;display:flex;align-items:center;gap:8px;padding:12px 2px;cursor:pointer;color:var(--muted);font-family:var(--display);font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.04em}
+.q-done summary::-webkit-details-marker{display:none}
+.q-done summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;rotate:45deg;translate:0 -3px;transition:rotate .2s}
+.q-done[open] summary::after{rotate:-135deg;translate:0 2px}
+.q-done .q-ck{display:grid;place-items:center;width:18px;height:18px;background:#4fd18b;color:#000;font-size:12px;font-weight:900}
+.q-done > :not(summary){opacity:.6}

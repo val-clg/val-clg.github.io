@@ -221,7 +221,10 @@ function renderQuests() {
   if (!Q.loaded) body = `<div class="q-load"><span class="loader"></span></div>`;
   else if (Q.tab === "quests") {
     // rangés par période : Quotidien, Hebdo, Mensuel, puis les Permanents (carrière et paliers de niveau)
-    const sec = (title, sub, list) => list.length ? `<div class="q-sec"><h4>${title}<small>${sub}</small></h4>${list.map(questHTML).join("")}</div>` : "";
+    // les objectifs déjà récupérés se rangent dans une ligne repliée en bas : il ne reste en vue que ce qui est à faire ou à récupérer
+    const done = l => { const d = l.filter(q => q.claimed); return d.length ? `<details class="q-done"><summary><span class="q-ck" aria-hidden="true">✓</span>${d.length} récupéré${d.length > 1 ? "s" : ""}</summary>${d.map(questHTML).join("")}</details>` : ""; };
+    const left = l => { const r = ready(l); return r ? `<b class="q-left">${r} à récupérer</b>` : ""; };
+    const sec = (title, sub, list) => list.length ? `<div class="q-sec"><h4>${title}<small>${sub}</small></h4>${order(list.filter(q => !q.claimed)).map(questHTML).join("")}${done(list)}</div>` : "";
     const order = l => l.slice().sort((a, b) => (a.claimed - b.claimed) || ((b.progress >= b.goal) - (a.progress >= a.goal)) || a.sort - b.sort);
     const of = p => Q.list.filter(q => q.period === p && q.cat !== "Niveau"), ready = l => l.filter(q => !q.claimed && q.progress >= q.goal).length;
     const PER = [["day", "Quotidien"], ["week", "Hebdo"], ["month", "Mensuel"], ["once", "Permanents"]].filter(([k]) => k === "once" || of(k).length);
@@ -230,10 +233,10 @@ function renderQuests() {
       return `<button role="tab" aria-selected="${Q.per === k}" data-qper="${k}" class="${Q.per === k ? "on" : ""}">${l}${r ? `<i aria-label="${r} à récupérer"></i>` : ""}</button>`; }).join("")}</div>`;
     if (Q.per === "once") {
       const once = of("once"), cats = [...new Set(once.map(q => q.cat))];
-      body = seg + levelTrack(L.lv) + cats.map(c => { const l = once.filter(q => q.cat === c); return sec(esc(c), `${l.filter(q => q.claimed).length} / ${l.length}`, order(l)); }).join("");
+      body = seg + levelTrack(L.lv) + cats.map(c => { const l = once.filter(q => q.cat === c); return sec(esc(c), left(l) || `${l.filter(q => q.claimed).length} / ${l.length} obtenus`, l); }).join("");
     } else {
       const l = of(Q.per), title = { day: "Objectifs du jour", week: "Objectifs de la semaine", month: "Objectifs du mois" }[Q.per];
-      body = seg + `<div class="q-sec"><h4>${title}<small>${l.filter(q => q.claimed).length} / ${l.length} · nouveaux dans ${resetIn(Q.per)}</small></h4>${order(l).map(questHTML).join("")}</div>`;
+      body = seg + sec(title, `${left(l)}nouveaux dans ${resetIn(Q.per)}`, l);
     }
   }
   el.innerHTML = `
