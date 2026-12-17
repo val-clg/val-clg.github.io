@@ -355,7 +355,7 @@ function clipHTML(c) {
   const g = gameById(c.game), u = userById(c.uid), mine = c.uid === S.session, liked = (c.likes || []).includes(S.session), hyped = (c.hypes || []).some(h => h.u === S.session), hc = (c.hypes || []).length, t = tierOf(c), nc = (c.cm || []).length;
   // le rang du clip n'est plus qu'un petit emblème en haut à droite de la vidéo (détail au survol), la Hype reste le bouton principal
   const nx = TIERS[TIERS.indexOf(t) + 1];
-  const boost = (() => { const b = window.activeBoost?.(c); return b ? `<span class="boostchip bt-${b.tier}" title="Clip boosté">${icon("boost" + ({ rare: 1, epique: 2, legendaire: 3 }[b.tier] || ""))}Boosté</span>` : ""; })();
+  const boost = (() => { const b = window.activeBoost?.(c); return b ? `<span class="boostchip bt-${b.tier}" title="Clip boosté"><span class="bch">${icon("boost" + ({ rare: 1, epique: 2, legendaire: 3 }[b.tier] || ""))}</span>Boosté</span>` : ""; })();
   return `<section class="clip t-${t[0]}" data-id="${c.id}">
     <div class="player${c.demo ? " portrait" : ""}">
       <canvas class="fill" width="48" height="27" aria-hidden="true"></canvas>
@@ -1805,8 +1805,10 @@ addEventListener("appinstalled", () => { $("#instCard").classList.add("hidden");
   const backBtn = cur => [...cur.querySelectorAll('[aria-label="Retour"]')].find(b => b.offsetParent && !b.matches("[data-pback]"));
   document.addEventListener("touchstart", e => {
     g = null; if (isDesk() || e.touches.length > 1 || $(".scrim.open,.comments.open")) return;
-    const cur = viewEl(S.view); if (!cur || !cur.contains(e.target) || blocked(e.target)) return;
-    const st = S.view === "profile" && NAV.stack.length ? NAV.stack[NAV.stack.length - 1] : null, btn = st ? null : backBtn(cur);
+    // un clip ouvert seul (depuis un profil, une grille…) : glisser vers la droite, même sur la vidéo, ramène d'où on vient
+    const single = S.view === "single", cur = viewEl(S.view);
+    if (!cur || !cur.contains(e.target) || (single ? e.target.closest(".bar,[data-seek],.acts,.more-menu,[data-noswipe]") : blocked(e.target))) return;
+    const st = S.view === "profile" && NAV.stack.length ? NAV.stack[NAV.stack.length - 1] : null, btn = st ? null : single ? $("#filterClear") : backBtn(cur);
     if (!st && !btn) return;
     g = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), cur, st, btn, live: false, dx: 0, els: [] };
   }, { passive: true });
@@ -1883,7 +1885,7 @@ addEventListener("appinstalled", () => { $("#instCard").classList.add("hidden");
     const sub = INBOX.includes(S.view) && hasBack(cur);
     const list = sub ? [] : tabs(), i = list.findIndex(b => b?.classList.contains("on"));
     const clip = ["feed", "results", "single"].includes(S.view) ? e.target.closest(".clip") : null;
-    const back = (S.view === "profile" && NAV.stack.length) || hasBack(cur); // vers la droite, c'est le retour arrière qui prend le geste
+    const back = (S.view === "profile" && NAV.stack.length) || S.view === "single" || hasBack(cur); // vers la droite, c'est le retour arrière qui prend le geste
     const prev = !back && i > 0 ? list[i - 1] : null, next = i >= 0 && i < list.length - 1 ? list[i + 1] : null;
     const uid = clip && !next ? clipById(clip.dataset.id)?.uid : null;
     if (!prev && !next && !uid) return;

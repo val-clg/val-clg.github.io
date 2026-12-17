@@ -127,7 +127,7 @@ const poke = () => { clearTimeout(poke.t); poke.t = setTimeout(() => loadQuests(
 function topLevel() {
   const b = $(".top-quests"), r = b?.querySelector(".qe-lv"), u = me(); if (!r) return;
   if (!cloud || !u || u.demo) { r.hidden = true; b.style.setProperty("--xp", 0); return; }
-  const L = levelOf(u.xp || 0); r.hidden = false;
+  const L = levelOf(u.xp || 0); r.hidden = true; // le niveau n'est plus écrit ici : on le prenait pour un nombre de récompenses à récupérer (le contour garde l'XP)
   b.style.setProperty("--xp", Math.max(2, Math.round(L.cur / L.need * 100))); r.textContent = L.lv;
   b.setAttribute("aria-label", `Objectifs, niveau ${L.lv}, ${L.cur} sur ${L.need} XP`);
 }
@@ -332,7 +332,7 @@ async function doBoost() {
   try {
     const ends = await cloud.useBoost(boostClip, boostTier);
     Q.inv["boost_" + boostTier]--; S.boosts.push({ clip_id: boostClip, uid: S.session, tier: boostTier, ends_at: ends });
-    close("boostpick"); toast(`Clip boosté jusqu'à ${hhmm(Date.parse(ends))}`);
+    close("boostpick"); window.boostFX ? boostFX(boostTier, clipById(boostClip), hhmm(Date.parse(ends))) : toast(`Clip boosté jusqu'à ${hhmm(Date.parse(ends))}`);
     const c = clipById(boostClip); if (c && $(`#feed .clip[data-id="${c.id}"]`)) refreshClip(c);
     loadQuests(true); if (S.view === "quests") renderQuests();
   } catch (e) { toast(questErr(e)); b.disabled = false; }

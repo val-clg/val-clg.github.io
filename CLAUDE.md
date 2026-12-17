@@ -102,6 +102,9 @@ Fichiers longs (`app.js` ~1700 lignes, `app.css` ~1600) : lire la partie utile p
 - **Classement** calculé par la base (`supabase/12-classement.sql`, fonction `classement`, appelée par `cloud.ranking`) ; sans réponse, il est calculé sur les clips chargés.
 - Accessibilité : petits textes gris (`--dim`) à 4,5:1 de contraste au moins, contour visible au clavier (`:focus-visible`), lignes de joueurs ouvrables au clavier, réglage « Augmenter le contraste » du téléphone pris en compte.
 - Chargement : une carte de clip en squelette (`#boot`) au lieu d'une roue. Petites vibrations sur le j'aime et la Hype (Android seulement).
+- **Boost** : après « Booster », un écran plein (`boostFX` dans `js/objets.js`) montre la vidéo du clip qui monte avec les chevrons de la rareté, puis jusqu'à quand il passe en avant. Sur le clip, la pastille « Boosté » est une plaque à la couleur du boost avec des chevrons qui montent en boucle.
+- Un clip ouvert seul (depuis un profil, une grille…) se ferme en glissant vers la droite, même sur la vidéo, et ramène où on était (`swipeBack`).
+- L'écusson des objectifs en haut à gauche n'affiche plus le niveau (on le prenait pour un nombre de récompenses à récupérer) : seul son contour suit l'XP, et la pastille dit ce qu'il reste à récupérer.
 - Toucher l'emblème de rang d'un clip ouvre sa fiche (Hypes, jauge, échelle des rangs) : `rankPop` dans `app.js`.
 - Upload en arrière-plan (pastille de progression en haut), couverture au choix (image de la vidéo ou image importée), barre de progression déplaçable, fenêtres qui se ferment en glissant vers le bas.
 - Plus aucun faux contenu de démo : `demo: false`.

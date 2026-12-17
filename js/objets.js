@@ -61,3 +61,18 @@ if (typeof TYPE_DESC !== "undefined") TYPE_DESC.sign = "Un tampon posé sur chac
   window.extraPreview = id => ITEMS[id]?.type === "sign" ? `<div class="pv-clip"><span class="pv-clip-v">${icon("play")}</span>${stamp(id)}</div>` : ep ? ep(id) : "";
   window.extraCos = (id, u) => ITEMS[id]?.type === "sign" ? `<span class="cos-stamp">${stamp(id)}</span>` : ec ? ec(id, u) : "";
 })();
+
+/* ---- boost : l'écran qui suit « Booster ». Les chevrons de l'icône défilent vers le haut comme une voie d'accélération,
+   la couverture du clip monte avec eux, et la plaque dit jusqu'à quand il passe en avant. Toucher pour fermer. ---- */
+window.boostFX = (tier, c, until) => {
+  const rc = RAR[tier]?.[1] || "#ffd23f", name = RAR[tier]?.[0] || "", reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const el = document.createElement("div");
+  el.className = `bfx bfx-${tier}`; el.style.setProperty("--rc", rc); el.setAttribute("role", "status");
+  el.innerHTML = `<div class="bfx-lane" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div>
+    <div class="bfx-card">${c?.poster ? `<img src="${esc(c.poster)}" alt="">` : c?.src ? `<video src="${esc(c.src)}#t=0.3" muted autoplay loop playsinline></video>` : `<span class="bfx-ph"></span>`}<span class="bfx-ic">${window.boostIc?.(tier) || ""}</span></div>
+    <div class="bfx-txt"><b>Clip boosté</b><span class="bfx-tier">Boost ${esc(name)}</span><small>En avant dans « Pour toi » jusqu'à ${esc(until || "")}</small></div>`;
+  document.body.append(el);
+  try { navigator.vibrate?.([12, 50, 12, 50, 30]); } catch (e) {}
+  const bye = () => { if (el.classList.contains("out")) return; el.classList.add("out"); setTimeout(() => el.remove(), 320); };
+  el.addEventListener("click", bye); setTimeout(bye, reduce ? 2200 : 2800);
+};
