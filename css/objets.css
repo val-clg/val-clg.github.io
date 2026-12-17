@@ -227,3 +227,14 @@
 @keyframes bchSheen{0%,60%{background-position:150% 0}100%{background-position:-100% 0}}
 @media (prefers-reduced-motion:reduce){.boostchip,.boostchip .bch svg,.boostchip::after{animation:none!important}}
 .top-quests .qe-lv{display:none!important}
+
+/* ---------- objectifs : « Tout récupérer » et son butin ---------- */
+.q-all{margin:12px 0 2px;display:flex;align-items:center;justify-content:center;gap:10px}
+.q-all small{display:grid;place-items:center;min-width:22px;height:22px;padding:0 6px;background:#000;color:#ffd23f;font-family:var(--display);font-style:normal;font-weight:900;font-size:13px}
+.loot-many h2{font-size:34px}
+.lm{list-style:none;margin:10px 0 4px;padding:0;width:100%;max-height:38vh;overflow:auto;display:grid;gap:6px;text-align:left}
+.lm li{display:flex;align-items:center;gap:10px;padding:8px 10px;background:#131417;border-left:3px solid var(--rc)}
+.lm li b{flex:1;font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:14px;letter-spacing:.03em}
+.lm li small{color:var(--rc);font-weight:700;font-size:12px}
+.lm li .bz{--bs:26px}
+.lm-dot{width:12px;height:12px;flex:none;background:var(--rc);clip-path:var(--ecu)}

@@ -245,6 +245,7 @@ function renderQuests() {
       <div class="q-who"><h2${cosName(u)}>${esc(u.name)}${vb(u)}</h2>${cosTitle(u)}
         <div class="q-lvl"><b>Niveau ${L.lv}</b><div class="q-xpbar"><i style="width:${Math.round(L.cur / L.need * 100)}%"></i></div><small>${L.cur} / ${L.need} XP</small></div></div>
     </div>
+    ${Q.loaded && n >= 2 ? `<button class="btn primary block q-all" data-claimall>Tout récupérer<small>${n}</small></button>` : ""}
     <button class="q-invlink" data-invlink>${boostIc("epique")}<span><b>Ton inventaire</b><small>Boosts et cosmétiques, dans ton profil</small></span>${icon("back")}</button>
     ${body}`;
   const tr = $("#ltrack"), at = tr?.querySelector(".lstep.ready,.lstep.locked"); if (tr && at) tr.scrollLeft = Math.max(0, at.offsetLeft - tr.offsetLeft - 8);
@@ -269,6 +270,32 @@ async function claim(id, btn) {
     showLoot(r); renderQuests();
   } catch (e) { toast(questErr(e)); btn && (btn.disabled = false); loadQuests(true); }
   finally { Q.busy = false; }
+}
+// « Tout récupérer » : une seule tape pour tout ce qui est prêt, puis un seul écran de butin qui résume
+async function claimAll(btn) {
+  const list = claimable(); if (Q.busy || !list.length) return;
+  Q.busy = true; if (btn) { btn.disabled = true; btn.textContent = "Récupération…"; }
+  const u = me(); let xp = 0; const items = [];
+  try {
+    for (const q of list) {
+      try {
+        const r = await cloud.claimQuest(q.id); xp += r.xp || 0; u.xp = (u.xp || 0) + (r.xp || 0); q.claimed = true;
+        if (r.item) { Q.inv[r.item] = ITEMS[r.item]?.type === "boost" ? (Q.inv[r.item] || 0) + (r.qty || 1) : 1; items.push([r.item, r.qty || 1]); }
+      } catch (e) { if (String(e?.message || e).includes("already_claimed")) q.claimed = true; }
+    }
+  } finally { Q.busy = false; }
+  Q.ready = new Set(claimable().map(x => x.id)); qBadges(); renderQuests();
+  if (!xp && !items.length) return toast("Rien n'a pu être récupéré, réessaie");
+  if (items.length < 2) return showLoot({ xp, item: items[0]?.[0], qty: items[0]?.[1] });
+  const before = levelOf((u.xp || 0) - xp).lv, after = levelOf(u.xp).lv;
+  $("#lootBody").innerHTML = `<div class="loot-card loot-many" style="--rc:#ffd23f">
+      <span class="loot-rar">${list.length} récompenses</span>
+      <h2>+${xp} XP</h2>
+      <ul class="lm">${items.map(([id, n]) => { const it = ITEMS[id]; if (!it) return ""; return `<li style="--rc:${RAR[it.r][1]}">${it.type === "boost" ? boostIc(it.r) : `<span class="lm-dot"></span>`}<b>${esc(it.name)}${n > 1 ? ` ×${n}` : ""}</b><small>${RAR[it.r][0]}</small></li>`; }).join("")}</ul>
+      ${after > before ? `<span class="loot-lvl">Niveau ${after} atteint !</span>` : ""}
+      <p class="sub">Tout est rangé dans l'inventaire de ton profil.</p>
+    </div><button class="btn primary block" data-close="loot">Super</button>`;
+  open("loot"); try { navigator.vibrate?.([12, 50, 12, 50, 20]); } catch (e) {}
 }
 function questErr(e) {
   const m = String(e?.message || e);
@@ -354,6 +381,7 @@ document.addEventListener("click", e => {
   if ((t = e.target.closest("[data-invt]"))) { Q.invT = t.dataset.invt; return renderProfile(); }
   if (e.target.closest("[data-invlink]")) { S.profileUid = S.session; S.profileTab = "inv"; return setView("profile", { keepStack: true }); }
   if ((t = e.target.closest("[data-qper]"))) { Q.per = t.dataset.qper; return renderQuests(); }
+  if ((t = e.target.closest("[data-claimall]"))) return claimAll(t);
   if ((t = e.target.closest("[data-claim]"))) return claim(t.dataset.claim, t);
   if ((t = e.target.closest("[data-preview]"))) return openPreview(t.dataset.preview);
   if ((t = e.target.closest("[data-useboost]"))) return openBoostPick(t.dataset.useboost);
