@@ -5,6 +5,10 @@
 
 const RAR = { rare: ["Rare", "#5ab0ff"], epique: ["Épique", "#a970ff"], legendaire: ["Légendaire", "#ff8a2a"], unique: ["Unique", "#f4f4f5"] };
 const BOOST_H = { rare: 1, epique: 6, legendaire: 24 };
+// icône de boost : un écusson à la couleur de la rareté, avec 1, 2 ou 3 chevrons qui montent (le clip remonte dans le fil)
+const BOOST_N = { rare: 1, epique: 2, legendaire: 3 };
+const boostIc = t => `<span class="bz bz-${t}" style="--rc:${RAR[t]?.[1] || "#fff"}" aria-hidden="true"><svg><use href="#i-boost${BOOST_N[t] || 2}"/></svg></span>`;
+window.boostIc = boostIc;
 const ITEMS = {
   boost_rare: { type: "boost", r: "rare", name: "Boost rare", desc: "Ton clip remonte dans « Pour toi » pendant 1 h" },
   boost_epique: { type: "boost", r: "epique", name: "Boost épique", desc: "Ton clip remonte dans « Pour toi » pendant 6 h" },
@@ -115,6 +119,7 @@ async function loadQuests(silent) {
     Q.ready = now; Q.loaded = true;
     qBadges();
     if (S.view === "quests") renderQuests();
+    if (S.view === "profile" && S.profileTab === "inv") renderProfile();
   } catch (e) { console.warn(e); if (/quests|my_quests|42P01|PGRST/.test(e?.message || "")) Q.missing = true; if (S.view === "quests") renderQuests(); }
 }
 const poke = () => { clearTimeout(poke.t); poke.t = setTimeout(() => loadQuests(), 1800); };
@@ -145,7 +150,7 @@ function rewardTile(id, size = 46) {
 function tileInner(id) {
   const it = ITEMS[id], u = me() || { id: "x", name: "?", handle: "toi" }, x = window.extraTile?.(id);
   if (x) return x;
-  if (it.type === "boost") return `<span class="rt-boost">${icon("rocket")}<small>${BOOST_H[it.r]} h</small></span>`;
+  if (it.type === "boost") return `<span class="rt-boost">${boostIc(it.r)}<small>${BOOST_H[it.r]} h</small></span>`;
   if (it.type === "frame") return avatar({ ...u, cos: { frame: id } }, 30);
   if (it.type === "banner") return `<i class="rt-banner bn-${id}">${window.bannerArt?.(id) || ""}</i>`;
   if (it.type === "color") return `<b class="rt-name" data-nc="${id}">Aa</b>`;
@@ -177,12 +182,41 @@ function levelTrack(lv) {
     }).join("")}</div>
     <p class="note">L'XP des objectifs fait monter ton niveau. Chaque palier débloque une récompense, et ton niveau s'affiche sur ton profil.</p></div>`;
 }
+/* ---- inventaire : boosts puis collection de cosmétiques. Affiché dans l'onglet « Inventaire » du profil ---- */
+function invBoosts() {
+  const mine = S.clips.filter(c => c.uid === S.session), act = mine.map(c => [c, activeBoost(c)]).filter(x => x[1]);
+    return `<div class="q-sec"><h4>Boosts<small>Un clip boosté est bien mieux placé dans « Pour toi »</small></h4><div class="boosts">${["rare", "epique", "legendaire"].map(t => {
+      const k = "boost_" + t, n = Q.inv[k] || 0;
+      return `<div class="bcard" style="--rc:${RAR[t][1]}"><span class="bic">${boostIc(t)}</span><b>${RAR[t][0]}</b><small>${BOOST_H[t]} h de boost</small><span class="bqty">×${n}</span><button class="btn sm ${n ? "primary" : "sec"}" data-useboost="${t}" ${n ? "" : "disabled"}>Utiliser</button></div>`;
+    }).join("")}</div>
+    ${act.length ? `<h4 style="margin-top:18px">En cours</h4>${act.map(([c, b]) => `<button class="bact" data-open-clip="${c.id}" style="--rc:${RAR[b.tier][1]}"><span class="bthumb">${thumbMedia(c)}</span><span><b>${esc(c.cap || gameById(c.game).name)}</b><small>Boost ${RAR[b.tier][0].toLowerCase()} · encore ${left(Date.parse(b.ends_at) - Date.now())}</small></span>${boostIc(b.tier)}</button>`).join("")}` : ""}
+    <p class="note" style="margin-top:14px">Gagne des boosts en terminant les objectifs du jour, de la semaine et du mois. Le boost s'ajoute au temps restant si le clip est déjà boosté.</p></div>`;
+}
+function invCollection(u, only) {
+  return COS_TYPES.filter(([type]) => !only || type === only).map(([type, title]) => {
+      const items = Object.entries(ITEMS).filter(([id, it]) => it.type === type && (it.r !== "unique" || (Q.inv[id] || 0) > 0)); // les uniques : seulement chez ceux qui les ont
+      return `<div class="q-sec"><h4>${title}</h4><div class="cos-grid">${items.map(([id, it]) => {
+        const own = (Q.inv[id] || 0) > 0, on = u.cos?.[type] === id, q = Q.list.find(x => x.item === id), eq = window.canEquip ? canEquip(type) : true;
+        return `<button class="cos${own ? "" : " locked"}${on ? " on" : ""}" style="--rc:${RAR[it.r][1]}" ${own && eq ? `data-equip="${type}:${id}"` : `data-preview="${id}"`}>
+          <span class="cos-prev">${cosPreview(id, u)}</span><b>${esc(it.name)}</b><small>${own ? on ? "Équipé" : eq ? RAR[it.r][0] : "Débloqué" : q ? esc(q.cat === "Niveau" ? `Niveau ${q.goal}` : q.label) : "Bientôt"}</small></button>`;
+      }).join("")}</div></div>`;
+    }).join("") + `<p class="note">Les cosmétiques se débloquent avec les objectifs de carrière et les paliers de niveau. Touche un objet débloqué pour l'équiper ou le retirer, ou un objet verrouillé pour le voir sur ton profil.</p>`;
+}
+const INV_SHORT = { boost: "Boosts", frame: "Cadres", title: "Titres", banner: "Bannières", color: "Pseudos", sign: "Tampons", hype: "Sons", join: "Arrivées", card: "Cartes", emote: "Emotes", unlock: "Fonctions" };
+window.invHTML = () => {
+  const u = me(); if (!u || !cloud) return "";
+  if (!Q.loaded) { loadQuests(true); return `<div class="q-load"><span class="loader"></span></div>`; }
+  const cats = [["boost"], ...COS_TYPES].map(([t]) => t).filter(t => t !== "pad"), cur = cats.includes(Q.invT) ? Q.invT : "boost";
+  const count = t => { const l = Object.entries(ITEMS).filter(([id, it]) => it.type === t && (it.r !== "unique" || (Q.inv[id] || 0) > 0)); return t === "boost" ? l.reduce((n, [id]) => n + (Q.inv[id] || 0), 0) : `${l.filter(([id]) => (Q.inv[id] || 0) > 0).length}/${l.length}`; };
+  return `<div class="inv"><div class="inv-cats" role="tablist">${cats.map(t => `<button role="tab" data-invt="${t}" aria-selected="${t === cur}" class="${t === cur ? "on" : ""}">${INV_SHORT[t] || t}<small>${count(t)}</small></button>`).join("")}</div>
+    ${cur === "boost" ? invBoosts() : invCollection(u, cur)}</div>`;
+};
 function renderQuests() {
   const el = $("#p-quests"), u = me(); if (!el || !u) return;
   if (!cloud) { el.innerHTML = `<div class="empty"><h2>Connexion requise</h2><p>Les objectifs fonctionnent quand Klutchy est relié au serveur.</p></div>`; return; }
   if (Q.missing) { el.innerHTML = `<div class="empty"><h2>Mise à jour du serveur nécessaire</h2><p>Lance le fichier <b>supabase/04-objectifs-boosts-cosmetiques.sql</b> sur la base Supabase.</p></div>`; return; }
   const L = levelOf(u.xp), n = claimable().length;
-  const tabs = [["quests", "Objectifs" + (n ? ` · ${n}` : "")], ["inv", "Inventaire"], ["style", "Style"]];
+  Q.tab = "quests";
   let body = "";
   if (!Q.loaded) body = `<div class="q-load"><span class="loader"></span></div>`;
   else if (Q.tab === "quests") {
@@ -201,23 +235,6 @@ function renderQuests() {
       const l = of(Q.per), title = { day: "Objectifs du jour", week: "Objectifs de la semaine", month: "Objectifs du mois" }[Q.per];
       body = seg + `<div class="q-sec"><h4>${title}<small>${l.filter(q => q.claimed).length} / ${l.length} · nouveaux dans ${resetIn(Q.per)}</small></h4>${order(l).map(questHTML).join("")}</div>`;
     }
-  } else if (Q.tab === "inv") {
-    const mine = S.clips.filter(c => c.uid === S.session), act = mine.map(c => [c, activeBoost(c)]).filter(x => x[1]);
-    body = `<div class="q-sec"><h4>Boosts<small>Un clip boosté est bien mieux placé dans « Pour toi »</small></h4><div class="boosts">${["rare", "epique", "legendaire"].map(t => {
-      const k = "boost_" + t, n = Q.inv[k] || 0;
-      return `<div class="bcard" style="--rc:${RAR[t][1]}"><span class="bic">${icon("rocket")}</span><b>${RAR[t][0]}</b><small>${BOOST_H[t]} h de boost</small><span class="bqty">×${n}</span><button class="btn sm ${n ? "primary" : "sec"}" data-useboost="${t}" ${n ? "" : "disabled"}>Utiliser</button></div>`;
-    }).join("")}</div>
-    ${act.length ? `<h4 style="margin-top:18px">En cours</h4>${act.map(([c, b]) => `<button class="bact" data-open-clip="${c.id}" style="--rc:${RAR[b.tier][1]}"><span class="bthumb">${thumbMedia(c)}</span><span><b>${esc(c.cap || gameById(c.game).name)}</b><small>Boost ${RAR[b.tier][0].toLowerCase()} · encore ${left(Date.parse(b.ends_at) - Date.now())}</small></span>${icon("rocket")}</button>`).join("")}` : ""}
-    <p class="note" style="margin-top:14px">Gagne des boosts en terminant les objectifs du jour, de la semaine et du mois. Le boost s'ajoute au temps restant si le clip est déjà boosté.</p></div>`;
-  } else {
-    body = COS_TYPES.map(([type, title]) => {
-      const items = Object.entries(ITEMS).filter(([id, it]) => it.type === type && (it.r !== "unique" || (Q.inv[id] || 0) > 0)); // les uniques : seulement chez ceux qui les ont
-      return `<div class="q-sec"><h4>${title}</h4><div class="cos-grid">${items.map(([id, it]) => {
-        const own = (Q.inv[id] || 0) > 0, on = u.cos?.[type] === id, q = Q.list.find(x => x.item === id), eq = window.canEquip ? canEquip(type) : true;
-        return `<button class="cos${own ? "" : " locked"}${on ? " on" : ""}" style="--rc:${RAR[it.r][1]}" ${own && eq ? `data-equip="${type}:${id}"` : `data-preview="${id}"`}>
-          <span class="cos-prev">${cosPreview(id, u)}</span><b>${esc(it.name)}</b><small>${own ? on ? "Équipé" : eq ? RAR[it.r][0] : "Débloqué" : q ? esc(q.cat === "Niveau" ? `Niveau ${q.goal}` : q.label) : "Bientôt"}</small></button>`;
-      }).join("")}</div></div>`;
-    }).join("") + `<p class="note">Les cosmétiques se débloquent avec les objectifs de carrière et les paliers de niveau. Touche un objet débloqué pour l'équiper ou le retirer, ou un objet verrouillé pour le voir sur ton profil.</p>`;
   }
   el.innerHTML = `
     <div class="q-hero${cosBanner(u)}">${cosBannerVid(u)}
@@ -225,7 +242,7 @@ function renderQuests() {
       <div class="q-who"><h2${cosName(u)}>${esc(u.name)}${vb(u)}</h2>${cosTitle(u)}
         <div class="q-lvl"><b>Niveau ${L.lv}</b><div class="q-xpbar"><i style="width:${Math.round(L.cur / L.need * 100)}%"></i></div><small>${L.cur} / ${L.need} XP</small></div></div>
     </div>
-    <div class="ptabs q-tabs">${tabs.map(([k, l]) => `<button data-qtab="${k}" class="${Q.tab === k ? "on" : ""}">${l}</button>`).join("")}</div>
+    <button class="q-invlink" data-invlink>${boostIc("epique")}<span><b>Ton inventaire</b><small>Boosts et cosmétiques, dans ton profil</small></span>${icon("back")}</button>
     ${body}`;
   const tr = $("#ltrack"), at = tr?.querySelector(".lstep.ready,.lstep.locked"); if (tr && at) tr.scrollLeft = Math.max(0, at.offsetLeft - tr.offsetLeft - 8);
 }
@@ -262,9 +279,9 @@ function showLoot(r) {
   const it = r.item && ITEMS[r.item], rc = it ? RAR[it.r][1] : "#f4f4f5", before = levelOf((me().xp || 0) - (r.xp || 0)).lv, after = levelOf(me().xp).lv;
   $("#lootBody").innerHTML = `<div class="loot-card" style="--rc:${rc}">
       <span class="loot-rar">${it ? RAR[it.r][0] : "Récompense"}</span>
-      ${it && it.type !== "boost" ? profPreview(r.item) : `<span class="loot-ic">${it ? icon("rocket") : icon("target")}</span>`}
+      ${it && it.type !== "boost" ? profPreview(r.item) : `<span class="loot-ic">${it ? boostIc(it.r) : icon("target")}</span>`}
       <h2>${it ? esc(it.name) : `+${r.xp} XP`}</h2>
-      <p class="sub">${it ? (it.desc || (typeof TYPE_DESC !== "undefined" && TYPE_DESC[it.type] ? TYPE_DESC[it.type] + " " : "") + (window.canEquip?.(it.type) === false ? "C'est débloqué !" : "Équipe-le dans l'onglet Style.")) : "Continue comme ça !"}</p>
+      <p class="sub">${it ? (it.desc || (typeof TYPE_DESC !== "undefined" && TYPE_DESC[it.type] ? TYPE_DESC[it.type] + " " : "") + (window.canEquip?.(it.type) === false ? "C'est débloqué !" : "Équipe-le depuis l'inventaire de ton profil.")) : "Continue comme ça !"}</p>
       ${it && r.xp ? `<span class="q-xp">+${r.xp} XP</span>` : ""}
       ${after > before ? `<span class="loot-lvl">Niveau ${after} atteint !</span>` : ""}
     </div><button class="btn primary block" data-close="loot">Super</button>`;
@@ -281,11 +298,11 @@ function profPreview(id) {
 function openPreview(id) {
   const it = ITEMS[id]; if (!it) return;
   const q = Q.list.find(x => x.item === id), own = (Q.inv[id] || 0) > 0, rc = RAR[it.r][1];
-  const how = own ? (it.type === "boost" ? `Tu en as ${Q.inv[id]}.` : window.canEquip?.(it.type) === false ? "Tu l'as déjà." : "Tu l'as déjà : équipe-le dans l'onglet Style.")
+  const how = own ? (it.type === "boost" ? `Tu en as ${Q.inv[id]}.` : window.canEquip?.(it.type) === false ? "Tu l'as déjà." : "Tu l'as déjà : équipe-le depuis l'inventaire de ton profil.")
     : q ? (q.cat === "Niveau" ? `Se débloque au niveau ${q.goal}.` : `Objectif : ${esc(q.label)}.`) : "";
   $("#lootBody").innerHTML = `<div class="loot-card" style="--rc:${rc}">
       <span class="loot-rar">${TYPE_NAME[it.type]} · ${RAR[it.r][0]}</span>
-      ${it.type === "boost" ? `<span class="loot-ic">${icon("rocket")}</span>` : profPreview(id)}
+      ${it.type === "boost" ? `<span class="loot-ic">${boostIc(it.r)}</span>` : profPreview(id)}
       <h2>${esc(it.name)}</h2>
       <p class="sub">${it.desc ? esc(it.desc) + "<br>" : typeof TYPE_DESC !== "undefined" && TYPE_DESC[it.type] ? TYPE_DESC[it.type] + "<br>" : ""}${how}</p>
     </div><button class="btn primary block" data-close="loot">Fermer</button>`;
@@ -300,8 +317,8 @@ function openBoostPick(tier, clipId) {
   const tiers = ["rare", "epique", "legendaire"];
   $("#boostBody").innerHTML = `<h2>Booster un clip</h2>
     <p class="sub">Ton clip passe devant dans « Pour toi » pendant la durée du boost.</p>
-    <div class="bpick">${tiers.map(t => { const n = Q.inv["boost_" + t] || 0; return `<button class="bopt${t === boostTier ? " on" : ""}" data-btier="${t}" style="--rc:${RAR[t][1]}" ${n ? "" : "disabled"}>${icon("rocket")}<b>${RAR[t][0]}</b><small>${BOOST_H[t]} h · ×${n}</small></button>`; }).join("")}</div>
-    ${mine.length ? `<div class="bclips">${mine.map(c => { const b = activeBoost(c); return `<button class="bclip${c.id === boostClip ? " on" : ""}" data-bclip="${c.id}">${thumbMedia(c)}${b ? `<span class="bon" style="--rc:${RAR[b.tier][1]}">${icon("rocket")}${left(Date.parse(b.ends_at) - Date.now())}</span>` : ""}</button>`; }).join("")}</div>`
+    <div class="bpick">${tiers.map(t => { const n = Q.inv["boost_" + t] || 0; return `<button class="bopt${t === boostTier ? " on" : ""}" data-btier="${t}" style="--rc:${RAR[t][1]}" ${n ? "" : "disabled"}>${boostIc(t)}<b>${RAR[t][0]}</b><small>${BOOST_H[t]} h · ×${n}</small></button>`; }).join("")}</div>
+    ${mine.length ? `<div class="bclips">${mine.map(c => { const b = activeBoost(c); return `<button class="bclip${c.id === boostClip ? " on" : ""}" data-bclip="${c.id}">${thumbMedia(c)}${b ? `<span class="bon" style="--rc:${RAR[b.tier][1]}">${icon("boost")}${left(Date.parse(b.ends_at) - Date.now())}</span>` : ""}</button>`; }).join("")}</div>`
       : `<p class="none">Publie d'abord un clip pour pouvoir le booster.</p>`}
     <button class="btn primary block" id="boostGo" disabled>Booster</button>`;
   updBoostGo(); open("boostpick");
@@ -322,15 +339,17 @@ async function doBoost() {
 async function equip(type, id) {
   const u = me(), cos = { ...(u.cos || {}) };
   if (cos[type] === id) delete cos[type]; else cos[type] = id;
-  const prev = u.cos; u.cos = cos; renderQuests();
-  try { const r = await cloud.equip(u.id, cos); u.cos = r.cosmetics || cos; renderQuests(); renderMe(); window.afterEquip?.(type, id); toast(cos[type] ? `${ITEMS[id].name} équipé` : "Retiré"); }
-  catch (e) { u.cos = prev; renderQuests(); toast(errMsg(e)); }
+  const prev = u.cos; u.cos = cos; renderQuests(); if (S.view === "profile") renderProfile();
+  try { const r = await cloud.equip(u.id, cos); u.cos = r.cosmetics || cos; renderQuests(); renderMe(); if (S.view === "profile") renderProfile(); window.afterEquip?.(type, id); toast(cos[type] ? `${ITEMS[id].name} équipé` : "Retiré"); }
+  catch (e) { u.cos = prev; renderQuests(); if (S.view === "profile") renderProfile(); toast(errMsg(e)); }
 }
 
 /* ---- clics ---- */
 document.addEventListener("click", e => {
   let t;
   if ((t = e.target.closest("[data-qtab]"))) { Q.tab = t.dataset.qtab; return renderQuests(); }
+  if ((t = e.target.closest("[data-invt]"))) { Q.invT = t.dataset.invt; return renderProfile(); }
+  if (e.target.closest("[data-invlink]")) { S.profileUid = S.session; S.profileTab = "inv"; return setView("profile", { keepStack: true }); }
   if ((t = e.target.closest("[data-qper]"))) { Q.per = t.dataset.qper; return renderQuests(); }
   if ((t = e.target.closest("[data-claim]"))) return claim(t.dataset.claim, t);
   if ((t = e.target.closest("[data-preview]"))) return openPreview(t.dataset.preview);

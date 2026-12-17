@@ -269,16 +269,18 @@ async function drawCard(u, finId) {
   rr(x, P, P, W - P * 2, H - P * 2, R); x.lineWidth = 10; x.strokeStyle = bd; x.stroke();
   // avatar
   const cx = W / 2, cy = 430, ar = 170, ring = u.cos?.frame && ITEMS[u.cos.frame] ? RAR[ITEMS[u.cos.frame].r][1] : "#3a3a42";
-  x.beginPath(); x.arc(cx, cy, ar + 14, 0, 7); x.fillStyle = ring; x.fill();
-  x.beginPath(); x.arc(cx, cy, ar + 4, 0, 7); x.fillStyle = "#121215"; x.fill();
-  x.save(); x.beginPath(); x.arc(cx, cy, ar, 0, 7); x.clip();
+  // la photo en écusson, comme dans l'appli (mêmes coins coupés que .av dans css/recompenses.css)
+  const ecu = r => { const a = r * 2, l = cx - r, t = cy - r; x.beginPath(); x.moveTo(l + a * .22, t); x.lineTo(l + a, t); x.lineTo(l + a, t + a * .74); x.lineTo(l + a * .78, t + a); x.lineTo(l, t + a); x.lineTo(l, t + a * .26); x.closePath(); };
+  ecu(ar + 14); x.fillStyle = ring; x.fill();
+  ecu(ar + 4); x.fillStyle = "#121215"; x.fill();
+  x.save(); ecu(ar); x.clip();
   const img = await loadImg(u.avatar);
   if (img) { const s = Math.max(ar * 2 / img.width, ar * 2 / img.height); x.drawImage(img, cx - img.width * s / 2, cy - img.height * s / 2, img.width * s, img.height * s); }
   else { x.fillStyle = `hsl(${hue} 55% 45%)`; x.fillRect(cx - ar, cy - ar, ar * 2, ar * 2); x.fillStyle = "#fff"; x.font = `700 150px ${F}`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText((u.name || u.handle || "?")[0].toUpperCase(), cx, cy + 6); }
   x.restore();
   // niveau
   const lv = lvlOf(u); x.font = `800 46px ${F}`; const lw = Math.max(96, x.measureText(String(lv)).width + 50);
-  rr(x, cx + ar * .62 - lw / 2, cy + ar * .62 - 38, lw, 76, 38); x.fillStyle = fin.accent; x.fill(); x.lineWidth = 8; x.strokeStyle = "#121215"; x.stroke();
+  { const bx = cx + ar * .62 - lw / 2, by = cy + ar * .62 - 38; x.beginPath(); x.moveTo(bx + 14, by); x.lineTo(bx + lw, by); x.lineTo(bx + lw - 14, by + 76); x.lineTo(bx, by + 76); x.closePath(); x.fillStyle = fin.accent; x.fill(); x.lineWidth = 8; x.strokeStyle = "#121215"; x.stroke(); }
   x.fillStyle = "#0b0b0d"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(lv, cx + ar * .62, cy + ar * .62 + 2);
   // nom
   x.textBaseline = "alphabetic"; let fs = 96; x.font = `800 ${fs}px ${F}`;

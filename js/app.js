@@ -346,7 +346,8 @@ function feedList() {
   return forYou(all).slice(0, 90);
 }
 // clip rank: Hype makes a clip climb, like loot rarity
-const TIERS = [["commun", "Commun", 0], ["rare", "Rare", 1], ["epique", "Épique", 5], ["legendaire", "Légendaire", 15]];
+// seuils de Hype (décembre 2026) : un Légendaire doit rester exceptionnel. Mêmes seuils en base (supabase/13-objets-et-rangs.sql)
+const TIERS = [["commun", "Commun", 0], ["rare", "Rare", 3], ["epique", "Épique", 15], ["legendaire", "Légendaire", 50]];
 function tierOf(c) { const h = (c.hypes || []).length; let t = TIERS[0]; for (const x of TIERS) if (h >= x[2]) t = x; return t; }
 const rkIcon = k => `<svg class="rk-ic" aria-hidden="true"><use href="#rk-${k}"/></svg>`;
 const BUBBLE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>`;
@@ -354,7 +355,7 @@ function clipHTML(c) {
   const g = gameById(c.game), u = userById(c.uid), mine = c.uid === S.session, liked = (c.likes || []).includes(S.session), hyped = (c.hypes || []).some(h => h.u === S.session), hc = (c.hypes || []).length, t = tierOf(c), nc = (c.cm || []).length;
   // le rang du clip n'est plus qu'un petit emblème en haut à droite de la vidéo (détail au survol), la Hype reste le bouton principal
   const nx = TIERS[TIERS.indexOf(t) + 1];
-  const boost = (() => { const b = window.activeBoost?.(c); return b ? `<span class="boostchip bt-${b.tier}" title="Clip boosté">${icon("rocket")}Boosté</span>` : ""; })();
+  const boost = (() => { const b = window.activeBoost?.(c); return b ? `<span class="boostchip bt-${b.tier}" title="Clip boosté">${icon("boost" + ({ rare: 1, epique: 2, legendaire: 3 }[b.tier] || ""))}Boosté</span>` : ""; })();
   return `<section class="clip t-${t[0]}" data-id="${c.id}">
     <div class="player${c.demo ? " portrait" : ""}">
       <canvas class="fill" width="48" height="27" aria-hidden="true"></canvas>
@@ -362,11 +363,11 @@ function clipHTML(c) {
       <div class="shade"></div>
       <button class="rk-badge" data-rank aria-label="Rang ${t[1]} : voir le détail" title="${t[1]} · ${nx ? `${hc} / ${nx[2]} Hypes pour passer ${nx[1]}` : `${hc} Hypes · rang maximum`}">${rkIcon(t[0])}</button>
       <button class="sound" data-sound aria-label="Son">${icon(S.muted ? "muted" : "sound")}</button>
-      <span class="paused-ic">${icon("play")}</span>
+      <span class="paused-ic" aria-hidden="true"><span class="pz-bars"><i></i><i></i></span><b>Pause</b></span>
       <div class="bar" data-seek><i></i><span class="seek-t"></span></div>
     </div>
     <div class="cbot">
-      <div class="ctop${boost ? "" : " empty"}">${boost}</div>
+      <div class="ctop${boost || window.clipStamp?.(u) ? "" : " empty"}">${boost}${window.clipStamp?.(u) || ""}</div>
       <div class="meta">
         <div class="who"><button class="u" data-user="${u.id}">${avatar(u, 38)}<span class="wn"><span${window.cosName?.(u) || ""}>${esc(u.name || u.handle)}${vb(u)}</span><small>@${esc(u.handle)}</small></span></button>${mine || u === GONE ? "" : `<button class="follow-btn ${isFollowing(S.session, u.id) ? "on" : ""}" data-follow="${u.id}">${isFollowing(S.session, u.id) ? "Abonné" : "Suivre"}</button>`}</div>
         <div class="gline"><button class="gchip" data-game="${g.id}"><span class="mini">${art(g)}</span><span class="gn">${esc(g.name)}</span></button><span class="stats">${ago(c.created)} · ${fmt(c.views || 0)} vues</span></div>
@@ -376,13 +377,17 @@ function clipHTML(c) {
       <div class="acts">
         <button data-like class="${liked ? "liked" : ""}" aria-label="J'aime"><span class="ic">${icon("heart")}</span><span class="n">${fmt(likeCount(c))}</span></button>
         <button data-comments aria-label="${nc} commentaire${nc > 1 ? "s" : ""}"><span class="ic">${icon("chat")}</span><span class="n">${fmt(nc)}</span></button>
-        <button data-hype class="hyp ${hyped ? "hyped" : ""}" aria-label="Hype"><span class="ic">${icon("bolt")}</span><span class="n">${hyped ? "Hypé" : "Hype"}</span><b class="hcnt" aria-label="${hc} Hype${hc > 1 ? "s" : ""}${nx ? ` sur ${nx[2]} pour passer ${nx[1]}` : ""}">${hc}${nx ? `<small>/${nx[2]}</small>` : ""}</b></button>
-        <button class="x ${mySaved().has(c.id) ? "saved" : ""}" data-save aria-label="Garder"><span class="ic">${icon("save")}</span></button>
-        <button class="x" data-share aria-label="Partager"><span class="ic">${icon("share")}</span></button>
-        ${mine || c.demo || !cloud ? "" : `<button class="x" data-report aria-label="Signaler ce clip"><span class="ic">${icon("flag")}</span></button>`}
-        ${mine && cloud ? `<button class="x" data-boost aria-label="Booster">${"<span class=\"ic\">" + icon("rocket") + "</span>"}</button>` : ""}
-        ${mine ? `<button class="x" data-del aria-label="Supprimer"><span class="ic">${icon("trash")}</span></button>` : ""}
-        <button data-more aria-label="Plus d'actions"><span class="ic">${icon("dots")}</span></button>
+        <button data-hype class="hyp ${hyped ? "hyped" : ""}" aria-label="Hype"><span class="ic">${icon("bolt")}</span><span class="n">${hyped ? "Hypé" : "Hype"}</span></button>
+        <div class="more-wrap">
+          <button data-more aria-label="Plus d'actions" aria-haspopup="menu" aria-expanded="false"><span class="ic">${icon("dots")}</span></button>
+          <div class="more-menu" role="menu">
+            <button class="mi ${mySaved().has(c.id) ? "saved" : ""}" data-save role="menuitem"><span class="ic">${icon("save")}</span><span class="ml">${mySaved().has(c.id) ? "Retirer des gardés" : "Garder"}</span></button>
+            <button class="mi" data-share role="menuitem"><span class="ic">${icon("share")}</span><span class="ml">Partager</span></button>
+            ${mine && cloud ? `<button class="mi" data-boost role="menuitem"><span class="ic">${icon("boost")}</span><span class="ml">Booster</span></button>` : ""}
+            ${mine || c.demo || !cloud ? "" : `<button class="mi" data-report role="menuitem"><span class="ic">${icon("flag")}</span><span class="ml">Signaler</span></button>`}
+            ${mine ? `<button class="mi danger" data-del role="menuitem"><span class="ic">${icon("trash")}</span><span class="ml">Supprimer</span></button>` : ""}
+          </div>
+        </div>
       </div>
     </div>
   </section>`;
@@ -576,12 +581,12 @@ function toggleHype(c, x, y) {
   c.hypes ||= []; const i = c.hypes.findIndex(h => h.u === S.session);
   if (i >= 0) { const old = c.hypes.splice(i, 1)[0]; persistClip(c); unnotify(c.uid, "hype", c.id); learn(c, -2); refreshClip(c);
     remote(!c.demo && cloud?.hype(c.id, S.session, false), () => { c.hypes.push(old); refreshClip(c); });
-    return toast(`Hype retiré. Il t'en reste ${hypesLeft()} aujourd'hui`); }
+    return; }
   const left = hypesLeft(); if (left <= 0) return toast("Plus de Hype aujourd'hui. Tu en récupères 3 demain");
   c.hypes.push({ u: S.session, at: Date.now() }); persistClip(c); learn(c, 4);
   remote(!c.demo && cloud?.hype(c.id, S.session, true), () => { c.hypes = c.hypes.filter(h => h.u !== S.session); refreshClip(c); });
   window.fx3d?.burst(x, y, "hype"); buzz([12, 40, 16]); notify(c.uid, "hype", { clipId: c.id });
-  refreshClip(c); popBtn(c, "hype", true); window.hypeSound?.(); toast(`Clip hypé : il remonte dans Pour toi. ${left - 1} Hype${left - 1 > 1 ? "s" : ""} restant${left - 1 > 1 ? "s" : ""} aujourd'hui`);
+  refreshClip(c); popBtn(c, "hype", true); window.hypeSound?.(); // pas de message : il cachait l'animation et la vidéo
 }
 function toggleFollow(uid) {
   if (uid === S.session) return;
@@ -601,23 +606,27 @@ function afterFollow(uid) {
   renderSuggest();
 }
 
+// menu « ⋯ » d'un clip : un seul ouvert, fermé en touchant ailleurs ou en changeant de clip
+function closeMore() { $$(".acts.more").forEach(a => { a.classList.remove("more"); a.querySelector("[data-more]")?.setAttribute("aria-expanded", "false"); }); }
+document.addEventListener("pointerdown", e => { if (!e.target.closest(".more-wrap")) closeMore(); }, true);
 $("#feed").addEventListener("click", e => {
   if (e.target.closest("[data-user],[data-follow],[data-view],[data-action],a[href]")) return;
   const sec = e.target.closest(".clip"); if (!sec) return; const c = clipById(sec.dataset.id); if (!c) return;
   const v = sec.querySelector("video"), pl = sec.querySelector(".player");
   const center = el => { const r = el.querySelector(".ic").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   let b;
+  if (e.target.closest(".more-menu")) setTimeout(closeMore, 0); // un choix du menu « ⋯ » le referme
   if (e.target.closest("[data-rank]")) return rankPop(sec, c);
   if (e.target.closest(".rk-pop")) return;
   if (e.target.closest("[data-sound]")) { setMuted(!S.muted); store.set("soundPref", S.muted ? "off" : "on"); return; }
   if ((b = e.target.closest("[data-like]"))) return toggleLike(c, ...center(b));
   if ((b = e.target.closest("[data-hype]"))) return toggleHype(c, ...center(b));
   if (e.target.closest("[data-comments]")) return openComments(c);
-  if ((b = e.target.closest("[data-save]"))) { const list = S.saved[S.session] ||= []; toggleIn(list, c.id); save.saved(); const on = list.includes(c.id); b.classList.toggle("saved", on); learn(c, on ? 2 : -2);
+  if ((b = e.target.closest("[data-save]"))) { const list = S.saved[S.session] ||= []; toggleIn(list, c.id); save.saved(); const on = list.includes(c.id); b.classList.toggle("saved", on); b.querySelector(".ml") && (b.querySelector(".ml").textContent = on ? "Retirer des gardés" : "Garder"); learn(c, on ? 2 : -2);
     remote(!c.demo && cloud?.save(c.id, S.session, on), () => { toggleIn(list, c.id); b.classList.toggle("saved", !on); }); return toast(on ? "Ajouté à tes clips gardés" : "Retiré"); }
   if (e.target.closest("[data-share]")) return openShare(c);
   if (e.target.closest("[data-game]")) { const id = e.target.closest("[data-game]").dataset.game; S.filter = { games: [id], cats: [] }; S.ex = { games: [id], cats: [] }; return setView("results"); }
-  if ((b = e.target.closest("[data-more]"))) return b.closest(".acts").classList.toggle("more");
+  if ((b = e.target.closest("[data-more]"))) { const a = b.closest(".acts"), on = !a.classList.contains("more"); closeMore(); a.classList.toggle("more", on); b.setAttribute("aria-expanded", on); return; }
   if (e.target.closest("[data-report]")) return Mod.report("clip", c.id, `le clip de @${userById(c.uid).handle}`, c.uid);
   if (e.target.closest("[data-del]")) { if (!confirm("Supprimer ce clip ? Il sera effacé pour tout le monde.")) return; deleteClip(c); renderFeed(); return toast("Clip supprimé"); }
   if (e.target.closest(".acts,.meta,.ctop,.cbot,[data-seek]")) return;
@@ -984,7 +993,7 @@ function renderProfile() {
   const clips = S.clips.filter(c => c.uid === u.id).sort((a, b) => b.created - a.created);
   const likes = clips.reduce((s, c) => s + (c.likes || []).length, 0), hypes = clips.reduce((s, c) => s + (c.hypes || []).length, 0);
   const tags = PLATFORMS.filter(p => u.tags?.[p.k]);
-  const tabs = [["clips", "Clips"], ...(mine ? [["saved", "Gardés"]] : []), ["hyped", "Hypés"]];
+  const tabs = [["clips", "Clips"], ...(mine ? [["saved", "Gardés"]] : []), ["hyped", "Hypés"], ...(mine && cloud ? [["inv", "Inventaire"]] : [])];
   if (!tabs.some(t => t[0] === S.profileTab)) S.profileTab = "clips";
   let list = clips;
   if (S.profileTab === "saved") { const s = mySaved(); list = S.clips.filter(c => s.has(c.id)); }
@@ -1002,6 +1011,7 @@ function renderProfile() {
     <div class="ptabs">${tabs.map(([k, l]) => `<button data-ptab="${k}" class="${S.profileTab === k ? "on" : ""}">${l}</button>`).join("")}</div>
     ${S.blocks?.has(u.id) ? `<p class="none">Tu as bloqué @${esc(u.handle)}. Vous ne voyez plus vos contenus et vous ne pouvez plus vous écrire. <button class="link" data-unblock="${u.id}">Débloquer</button></p>`
       : S.blockedBy?.has(u.id) ? `<p class="none">Ce profil n'est pas disponible.</p>`
+      : S.profileTab === "inv" ? window.invHTML?.() || ""
       : list.length ? `<div class="grid">${list.map(tile).join("")}</div>` : `<p class="none">${emptyTxt}</p>`}`;
   $("#pMsg")?.addEventListener("click", () => openConv(getOrCreateDM(u.id).id));
 }
