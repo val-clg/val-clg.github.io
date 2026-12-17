@@ -1,0 +1,177 @@
+/* ===================== Objets, avatars et clip (décembre 2026, style Killfeed) =====================
+   Chargée en dernier. Rassemble :
+   - la photo de profil en écusson partout (plus aucun rond : photo, anneaux, effets d'arrivée, compte) ;
+   - l'icône pause du clip et le menu « ⋯ » ;
+   - les icônes de boost (chevrons penchés : 1 rare, 2 épique, 3 légendaire) ;
+   - les titres en plaques de killfeed (dont CEO et Officiel) ;
+   - les nouveaux cadres, bannières et tampons de clip (js/objets.js) ;
+   - l'inventaire dans le profil. */
+
+:root{--ecu:polygon(22% 0,100% 0,100% 74%,78% 100%,0 100%,0 26%)}
+
+/* ---------- photo de profil : toujours l'écusson ---------- */
+.av img,.av[class*=" fr-"] img{border-radius:0!important;width:100%;height:100%;object-fit:cover}
+.av[class*=" fr-"] > img{clip-path:var(--ecu)}
+/* les contours qui suivaient un rond passent par un filtre posé sur le parent : ils prennent la forme de l'écusson */
+.av-stack .av{border:0!important}
+.av-stack{filter:drop-shadow(2px 0 0 var(--bg)) drop-shadow(-2px 0 0 var(--bg)) drop-shadow(0 2px 0 var(--bg)) drop-shadow(0 -2px 0 var(--bg))}
+.crow .av-stack .av,.thread .head .av-stack .av{border:0!important}
+.prof-head .pav .av{box-shadow:none!important}
+.vtile .av{transition:filter .15s}
+.vtile.talk > .av{filter:drop-shadow(3px 0 0 #4fd18b) drop-shadow(-3px 0 0 #4fd18b) drop-shadow(0 3px 0 #4fd18b) drop-shadow(0 -3px 0 #4fd18b)}
+.vtile.talk > .av[class*=" fr-"]{filter:drop-shadow(0 0 0 transparent)}
+.vtile.talk:has(> .av[class*=" fr-"]){outline:2px solid #4fd18b;outline-offset:-2px}
+/* effets d'arrivée en vocal : l'onde et l'éclair prennent la forme de l'écusson */
+.vtile.jf::before,.jfx-demo::before{border-radius:0!important;clip-path:var(--ecu)}
+.jf-j_eclair::before{border:0!important;box-shadow:none!important;background:#fff}
+.jf-j_onde::before{border:0!important;box-shadow:none!important;background:#ff8a2a}
+.jf-j_eclair::before,.jf-j_onde::before{-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);padding:3px}
+.jf-j_onde::before{padding:4px}
+.jf-j_teleport::before{border-radius:0!important;clip-path:polygon(18% 0,100% 0,82% 100%,0 100%)}
+/* passage d'un compte à l'autre : plus d'anneau d'éclipse, un écusson qui s'ouvre */
+.acc-switch .pav::before{border-radius:0!important;border:0!important;box-shadow:none!important;width:150%;height:150%;left:-25%;top:-25%;margin:0;transform:none;background:var(--accent);clip-path:var(--ecu);
+  -webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);padding:3px;box-sizing:border-box;animation:ecuOpen .7s cubic-bezier(.22,1,.36,1) both}
+.acc-switch .pav::after{display:none}
+@keyframes ecuOpen{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
+/* pastille de niveau : un petit parallélogramme, comme l'écusson */
+.pav-lvl{clip-path:polygon(18% 0,100% 0,82% 100%,0 100%);box-shadow:none!important;outline:0;padding:0 10px!important;min-width:34px!important}
+/* butin et aperçu : le cadre se pose sans être coupé */
+.loot-card .pv-card .av,.cos-prev .av{overflow:visible}
+
+/* ---------- pause : comme l'écran pause d'un jeu ---------- */
+.paused-ic{width:auto!important;height:auto!important;border-radius:0!important;background:none!important;display:flex!important;flex-direction:column;align-items:center;gap:10px;scale:.85}
+.paused-ic .pz-bars{display:flex;gap:12px;transform:skewX(-14deg)}
+.paused-ic .pz-bars i{display:block;width:20px;height:62px;background:#fff;outline:3px solid #000}
+.paused-ic b{font-family:var(--display);font-style:italic;font-weight:800;font-size:15px;letter-spacing:.34em;text-transform:uppercase;color:#fff;background:#000;padding:4px 8px 4px 13px;line-height:1}
+.player.is-paused .paused-ic .pz-bars i{animation:pzIn .32s cubic-bezier(.2,.9,.3,1.2) both}
+.player.is-paused .paused-ic .pz-bars i + i{animation-delay:.05s}
+@keyframes pzIn{from{transform:translateY(-14px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.player.is-paused .paused-ic .pz-bars i{animation:none}}
+
+/* ---------- menu « ⋯ » d'un clip ---------- */
+.acts .more-wrap{position:relative;flex:none;display:flex}
+.acts .more-wrap > [data-more]{flex:none}
+.acts.more .more-wrap > [data-more]{background:#fff;color:#000}
+.more-menu{display:none;position:absolute;right:0;bottom:calc(100% + 8px);z-index:30;min-width:212px;background:#0a0b0d;border:1px solid rgba(255,255,255,.18);padding:4px}
+.acts.more .more-menu{display:block;animation:mmIn .18s cubic-bezier(.2,.9,.3,1) both}
+@keyframes mmIn{from{opacity:0;transform:translateY(6px)}}
+.more-menu::after{content:"";position:absolute;right:16px;bottom:-7px;width:12px;height:7px;background:rgba(255,255,255,.18);clip-path:polygon(0 0,100% 0,50% 100%)}
+.acts .more-menu .mi{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;height:46px;min-width:0;flex:none;padding:0 12px;background:none!important;border:0!important;
+  font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.04em;text-transform:uppercase;color:#fff;text-align:left}
+.acts .more-menu .mi + .mi{box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.acts .more-menu .mi:active{background:rgba(255,255,255,.08)!important}
+.acts .more-menu .mi .ic svg{width:19px;height:19px}
+.acts .more-menu .mi.saved{color:var(--accent)}
+.acts .more-menu .mi.danger{color:var(--like)}
+/* le bouton « Booster » de l'ancienne rangée n'existe plus : tout passe par le menu */
+.acts > .x{display:none!important}
+@media (min-width:1024px){.more-menu{bottom:auto;top:calc(100% + 8px)}.more-menu::after{bottom:auto;top:-7px;clip-path:polygon(50% 0,100% 100%,0 100%)}}
+
+/* ---------- icônes de boost ---------- */
+.bz{--bs:40px;width:var(--bs);height:var(--bs);display:inline-grid;place-items:center;flex:none;background:var(--rc);color:#0a0b0d;clip-path:var(--ecu)}
+.bz svg{width:66%;height:66%}
+.bz-legendaire{background:linear-gradient(115deg,#ffd23f 0%,#ff8a2a 45%,#ffd23f 60%,#ff8a2a 100%) 0 0/250% 100%;animation:bzFoil 3.5s linear infinite}
+@keyframes bzFoil{to{background-position:250% 0}}
+.rt-boost{gap:3px}
+.rt-boost .bz{--bs:calc(var(--ts,46px) * .56)}
+.rt-boost small{font-family:var(--display);font-weight:800;font-size:11px;color:#fff}
+.bcard .bic{width:auto;height:auto;background:none;border-radius:0}
+.bcard .bic .bz{--bs:46px}
+.bopt .bz{--bs:34px}
+.bact .bz{--bs:28px;margin-left:auto}
+.loot-ic:has(.bz){background:none;border-radius:0;width:auto;height:auto}
+.loot-ic .bz{--bs:92px}
+.q-invlink .bz{--bs:34px}
+.boostchip svg,.bclip .bon svg{width:13px;height:13px}
+.acts .more-menu [data-boost] .ic{color:#ffd23f}
+@media (prefers-reduced-motion:reduce){.bz-legendaire{animation:none}}
+
+/* ---------- titres : plaques de killfeed ---------- */
+.ptitle,.ptitle[data-r]{display:inline-flex;align-items:center;gap:0;height:22px;margin-top:5px;padding:0 10px 0 0;border:0!important;border-radius:0!important;background:#000!important;color:#fff;
+  font-family:var(--display);font-style:italic;font-weight:800;font-size:12.5px;line-height:1;letter-spacing:.07em;text-transform:uppercase;text-shadow:none;
+  clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);animation:none;overflow:hidden;position:relative;white-space:nowrap}
+.ptitle::before,.ptitle[data-r]::before{content:"";align-self:stretch;width:10px;height:auto;margin-right:9px;flex:none;background:var(--rc);clip-path:polygon(7px 0,100% 0,3px 100%,0 100%);filter:none;animation:none;transform:none;position:static}
+.ptitle::after,.ptitle[data-r]::after{content:none;animation:none}
+/* le nombre de traits dit la rareté : 1 rare, 2 épique, 3 légendaire */
+.ptitle[data-r=epique]::before{width:16px;background:linear-gradient(90deg,var(--rc) 0 6px,transparent 6px 9px,var(--rc) 9px)}
+.ptitle[data-r=legendaire]::before{width:22px;background:linear-gradient(90deg,var(--rc) 0 6px,transparent 6px 9px,var(--rc) 9px 14px,transparent 14px 17px,var(--rc) 17px)}
+.ptitle[data-r=legendaire]{color:#ffc53d}
+.ptitle[data-r=legendaire]::before{background:linear-gradient(90deg,#ffd23f 0 6px,transparent 6px 9px,#ff8a2a 9px 14px,transparent 14px 17px,#ffd23f 17px)}
+/* uniques */
+.ptitle[data-t=t_officiel]{background:#fff!important;color:#000}
+.ptitle[data-t=t_officiel]::before{background:#000;width:10px}
+/* CEO : la plaque jaune du logo, un K noir à gauche et la trame de billes à droite */
+.ptitle[data-t=t_ceo],.prof-head:has(>.bnr) .ptitle[data-t=t_ceo]{height:26px;padding:0 28px 0 0;background:#ffd23f!important;color:#000;font-size:14px;font-weight:900;letter-spacing:.32em;
+  clip-path:polygon(9px 0,100% 0,100% 62%,calc(100% - 9px) 100%,0 100%,0 38%)}
+.ptitle[data-t=t_ceo]::before{content:"K";display:grid;place-items:center;width:24px;margin-right:10px;background:#000;color:#ffd23f;font-family:"Barlow Condensed",var(--display);font-style:italic;font-weight:900;font-size:17px;letter-spacing:0;
+  clip-path:polygon(9px 0,100% 0,calc(100% - 4px) 100%,0 100%,0 38%)}
+.ptitle[data-t=t_ceo]::after{content:"";position:absolute;right:6px;top:4px;bottom:4px;width:14px;background:radial-gradient(circle,#000 1.1px,transparent 1.4px) 0 0/4.5px 4.5px;animation:none}
+.prof-head:has(>.bnr) .ptitle:not([data-t=t_ceo]):not([data-t=t_officiel]){background-color:#000!important}
+
+/* ---------- nouveaux cadres ---------- */
+.fl.tape{clip-path:polygon(0 8%,6% 0,12% 10%,18% 0,24% 8%,30% 0,70% 0,76% 8%,82% 0,88% 10%,94% 0,100% 8%,100% 92%,94% 100%,88% 90%,82% 100%,76% 92%,70% 100%,30% 100%,24% 92%,18% 100%,12% 90%,6% 100%,0 92%);
+  width:calc(var(--s) * .62);height:calc(var(--s) * .2);background:rgba(255,226,140,.82)}
+.fl.tape.t1{left:calc(var(--s) * -.2);top:calc(var(--s) * .02);transform:rotate(-40deg)}
+.fl.tape.t2{right:calc(var(--s) * -.2);bottom:calc(var(--s) * .04);transform:rotate(-40deg)}
+.fl.cart-pins{clip-path:none;left:24%;right:24%;bottom:calc(var(--s) * -.13);height:calc(var(--s) * .07);background:repeating-linear-gradient(90deg,#e8b20e 0 3px,transparent 3px 6px)}
+.fl.cart-lbl{clip-path:none;left:50%;top:calc(var(--s) * -.12);transform:translateX(-50%);background:#d7261e;color:#fff;font-family:"Barlow Condensed",var(--display);font-weight:900;font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:2px 6px;line-height:1.1}
+.fl.hp-hit{background:conic-gradient(from var(--a),transparent 0 74%,rgba(255,77,106,.9) 74% 80%,transparent 80%);animation:spin 14s linear infinite}
+.fl.hp-plate{clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%);left:50%;bottom:-22px;transform:translateX(-50%);background:#4fd18b;color:#000;font-family:"Barlow Condensed",var(--display);font-weight:900;font-size:11px;letter-spacing:.08em;padding:3px 8px;white-space:nowrap;line-height:1.1}
+
+/* ---------- nouvelles bannières ---------- */
+.b-manche{background:#101a2a}
+.b-manche .n{position:absolute;left:170px;top:-92px;font-size:440px;color:#4da3ff}
+.b-manche .m{position:absolute;left:40px;top:150px;font-size:64px;letter-spacing:.06em;text-transform:uppercase;color:#fff;transform:skewX(-10deg)}
+.b-continue{background:#0a0b0d}
+.b-continue .w{position:absolute;left:24px;top:18px;font-size:58px;text-transform:uppercase;color:#ff4d6a;letter-spacing:.02em}
+.b-continue .cnt{position:absolute;left:210px;top:-6px;width:170px;height:260px;overflow:hidden}
+.b-continue .strip{display:flex;flex-direction:column;animation:cdown 10s steps(10) infinite}
+.b-continue .strip .cd{display:block;height:260px;font-size:300px;line-height:260px;color:#fff;text-align:center}
+@keyframes cdown{to{transform:translateY(-2600px)}}
+.b-record{background:#141012}
+.b-record .cd{position:absolute;text-transform:uppercase;background:linear-gradient(115deg,#9fe3c4 0%,#ff7aa8 16%,#e8b20e 32%,#7fd3ff 48%,#c9a6ff 64%,#9fe3c4 80%,#ff7aa8 96%) 0 0/300% 300%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:foil 7s linear infinite}
+.b-record .l1{left:60px;top:4px;font-size:120px}
+.b-record .l2{left:40px;top:104px;font-size:150px}
+.b-record .l3{left:0;top:226px;font-size:28px;letter-spacing:.1em;animation:foil 7s linear infinite,mq 12s linear infinite}
+.b-officiel{background:#ffd23f}
+.b-officiel .kbig{position:absolute;left:150px;top:-60px;width:330px;filter:none}
+@media (prefers-reduced-motion:reduce){.b-continue .strip,.b-record .cd{animation:none}}
+
+/* ---------- tampons de clip ---------- */
+.stamp{display:inline-flex;align-items:center;flex:none;padding:5px 10px;border:2px solid var(--rc);outline:1px solid var(--rc);outline-offset:2px;color:var(--rc);background:rgba(0,0,0,.55);
+  font-family:"Barlow Condensed",var(--display);font-weight:900;font-size:15px;line-height:1;letter-spacing:.06em;text-transform:uppercase;transform:rotate(-6deg);white-space:nowrap}
+.stamp[data-r=legendaire]{border-color:#ffd23f;outline-color:#ffd23f;color:transparent;background-image:linear-gradient(115deg,#9fe3c4 0%,#ff7aa8 20%,#ffd23f 40%,#7fd3ff 60%,#c9a6ff 80%,#9fe3c4 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;animation:ptFoil 5s linear infinite}
+.st-sg_impossible{animation:ptFoil 5s linear infinite,stJit 2.6s steps(1) infinite!important}
+@keyframes stJit{0%,92%,100%{transform:rotate(-6deg)}94%{transform:rotate(-6deg) translate(3px,-1px)}96%{transform:rotate(-6deg) translate(-3px,1px)}}
+.ctop .stamp{margin-left:auto}
+.rt-stamp .stamp{font-size:10px;padding:3px 5px;border-width:1.5px;outline:0}
+.cos-stamp .stamp{font-size:13px}
+.pv-clip{position:relative;width:150px;height:200px;margin:4px auto 0;background:linear-gradient(160deg,#2a2c31,#131417);display:grid;place-items:center}
+.pv-clip-v svg{width:36px;height:36px;fill:rgba(255,255,255,.5)}
+.pv-clip .stamp{position:absolute;right:8px;top:12px}
+@media (prefers-reduced-motion:reduce){.stamp,.st-sg_impossible{animation:none!important}}
+
+/* ---------- inventaire (onglet du profil) ---------- */
+.inv{padding:4px 0 24px}
+.inv-cats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:2px 0 6px;padding-bottom:2px}
+.inv-cats::-webkit-scrollbar{display:none}
+.inv-cats button{flex:none;display:flex;align-items:baseline;gap:6px;padding:8px 12px;border:1px solid rgba(255,255,255,.16);color:var(--muted);font-family:var(--display);font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.03em;border-radius:0}
+.inv-cats button small{font-size:11.5px;color:var(--dim);font-weight:700}
+.inv-cats button.on{background:#fff;color:#000;border-color:#fff}
+.inv-cats button.on small{color:#000;opacity:.6}
+.inv .q-sec{margin-top:12px}
+.q-invlink{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0 4px;padding:12px;border:1px solid rgba(255,255,255,.16);text-align:left;border-radius:0}
+.q-invlink > span:not(.bz){flex:1;display:flex;flex-direction:column;gap:2px}
+.q-invlink b{font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:15px}
+.q-invlink small{color:var(--muted);font-size:12.5px}
+.q-invlink > svg{width:16px;height:16px;rotate:180deg;color:var(--dim)}
+.bz svg{width:76%;height:76%}
+.bcard{border-radius:0!important}
+/* un seul bouton jaune par écran : « Utiliser » passe en contour blanc */
+.bcard .btn.primary{background:transparent!important;border:1.5px solid #fff!important;color:#fff!important;clip-path:none!important;box-shadow:none!important}
+.cos{border-radius:0!important}
+.cos-prev .ptitle{font-size:10.5px;letter-spacing:.04em;height:19px;padding-right:7px;max-width:100%}
+.cos-prev .ptitle::before{margin-right:6px}
+.cos-prev .ptitle[data-t=t_ceo]{font-size:12px;letter-spacing:.24em;height:22px;padding-right:22px}
+/* sur une bannière, le pseudo garde son fond noir : sans filtre, sinon ce fond passe devant le texte (comme sur le profil) */
+.q-hero:has(>.bnr) h2,.pv-card:has(>.bnr) .pv-who b{filter:none!important}
