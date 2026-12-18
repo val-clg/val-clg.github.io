@@ -7,5 +7,5 @@ window.RESPAWN_CONFIG = {
   // Comptes et clips de démo (extraits de bandes-annonces officielles Steam). Mets false pour le vrai lancement.
   demo: false,
   // adresse du relais Cloudflare R2 des vidéos (outils/r2-videos/LISEZMOI.md). Vide : les vidéos restent dans Supabase.
-  mediaUrl: "",
+  mediaUrl: "https://klutchy-media.r2-videos.workers.dev",
 };
