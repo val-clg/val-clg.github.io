@@ -41,6 +41,16 @@ npx --yes wrangler@4 deploy
 
 La dernière commande affiche l'adresse du relais, du type `https://klutchy-media.<ton-sous-domaine>.workers.dev`. Il reste à la mettre dans `mediaUrl` de `js/config.js`, augmenter la version de `sw.js` et publier.
 
+## Travailler à deux
+
+Le compte Cloudflare appartient au propriétaire. Pour que Tom puisse aussi modifier ou redéployer le relais : le propriétaire l'invite dans **Manage Account › Members › Invite**, avec le rôle **Administrator** (pas « Super Administrator », qui donne aussi la facturation). Tom accepte l'invitation, puis lance `npx --yes wrangler@4 login` sur son ordinateur avec **ses propres** identifiants. `account_id` dans `wrangler.toml` envoie le relais sur le bon compte.
+
+Aucun mot de passe ni jeton dans le dépôt : chacun se connecte avec ses accès, comme pour Supabase et GitHub.
+
+## Alerte de dépense
+
+Dans le tableau de bord Cloudflare : **Billing › Billable Usage › Budget alerts**, créer une alerte à 1 $. C'est un e-mail envoyé quand la dépense du mois (tous produits) dépasse ce montant, le lendemain du dépassement.
+
 ## Tester le relais sans compte
 
 `npx --yes wrangler@4 dev --local` lance le relais sur l'ordinateur avec un faux R2. Testé le 18 décembre : refus sans session, refus dans le dossier d'un autre, envoi, lecture entière, lecture par morceaux (réponse 206), suppression.

@@ -2,6 +2,8 @@
 name = "klutchy-media"
 main = "worker.js"
 compatibility_date = "2026-12-01"
+# compte Cloudflare du propriétaire (pas un secret) : un membre invité (Tom) déploie au même endroit
+account_id = "b039bd06e5efd751e77f6ad0c022bc79"
 
 [[r2_buckets]]
 binding = "MEDIA"
