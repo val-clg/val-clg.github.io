@@ -8,6 +8,30 @@ export function createCloud(cfg) {
   const ms = s => new Date(s).getTime();
   const now = () => new Date().toISOString();
 
+  /* vidéos et couvertures des clips : sur Cloudflare R2 quand cfg.mediaUrl est rempli (visionnages gratuits, voir outils/r2-videos),
+     sinon dans le stockage Supabase comme avant. Un chemin « r2:… » dit où le fichier se trouve, pour pouvoir le supprimer. */
+  const MEDIA = (cfg.mediaUrl || "").replace(/\/$/, "");
+  const token = async () => (await sb.auth.getSession()).data.session?.access_token;
+  function send(method, url, body, headers, onProgress = () => {}) {
+    return new Promise((res, rej) => {
+      const x = new XMLHttpRequest(); x.open(method, url);
+      for (const [k, v] of Object.entries(headers)) x.setRequestHeader(k, v);
+      x.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+      x.onload = () => x.status < 300 ? res() : rej(new Error((() => { try { return JSON.parse(x.responseText).message; } catch (e) { return "upload " + x.status; } })()));
+      x.onerror = () => rej(new Error("Failed to fetch"));
+      x.send(body);
+    });
+  }
+  async function mediaPut(key, body, type, onProgress) {
+    await send("PUT", `${MEDIA}/${key}`, body, { Authorization: "Bearer " + await token(), "Content-Type": type }, onProgress);
+    return `${MEDIA}/${key}`;
+  }
+  async function removeClipFile(path) {
+    if (!path) return;
+    if (path.startsWith("r2:")) { if (MEDIA) await fetch(`${MEDIA}/${path.slice(3)}`, { method: "DELETE", headers: { Authorization: "Bearer " + await token() } }).catch(() => {}); return; }
+    await sb.storage.from("clips").remove([path]).catch(() => {});
+  }
+
   async function uploadImage(uid, dataUrl, name) {
     if (!dataUrl || !dataUrl.startsWith("data:")) return dataUrl || "";
     const blob = await (await fetch(dataUrl)).blob(), path = `${uid}/${name}-${Date.now()}.jpg`;
@@ -53,6 +77,7 @@ export function createCloud(cfg) {
           if (paths.length) await sb.storage.from(bucket).remove(paths);
         } catch (e) { console.warn(e); }
       }
+      if (MEDIA) await fetch(`${MEDIA}/_account`, { method: "DELETE", headers: { Authorization: "Bearer " + await token() } }).catch(e => console.warn(e));
       ok(await sb.rpc("delete_my_account")); await sb.auth.signOut({ scope: "local" });
     },
 
@@ -65,7 +90,7 @@ export function createCloud(cfg) {
     modQueue: () => sb.rpc("mod_queue").then(ok),
     async modAct(kind, target, action) {
       const path = ok(await sb.rpc("mod_act", { p_kind: kind, p_target: target, p_action: action }));
-      if (path) await sb.storage.from("clips").remove([path]).catch(() => {});
+      await removeClipFile(path);
     },
     pushRegister: sub => { const j = sub.toJSON(); return sb.rpc("push_register", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth }).then(ok); },
     pushUnregister: endpoint => sb.rpc("push_unregister", { p_endpoint: endpoint }).then(ok),
@@ -149,22 +174,21 @@ export function createCloud(cfg) {
     },
     // sent with XHR so the app can show real upload progress
     async uploadClip(uid, meta, file, poster, onProgress = () => {}) {
-      const ext = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4", path = `${uid}/${meta.id}.${ext}`;
-      const posterP = uploadImage(uid, poster, `poster-${meta.id}`).catch(() => "");
-      const token = (await sb.auth.getSession()).data.session?.access_token;
-      await new Promise((res, rej) => {
-        const x = new XMLHttpRequest();
-        x.open("POST", `${cfg.supabaseUrl}/storage/v1/object/clips/${path}`);
-        x.setRequestHeader("Authorization", "Bearer " + token); x.setRequestHeader("apikey", cfg.supabaseAnonKey);
-        x.setRequestHeader("Content-Type", file.type || "video/mp4"); x.setRequestHeader("cache-control", "max-age=31536000");
-        x.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
-        x.onload = () => x.status < 300 ? res() : rej(new Error((() => { try { return JSON.parse(x.responseText).message; } catch (e) { return "upload " + x.status; } })()));
-        x.onerror = () => rej(new Error("Failed to fetch"));
-        x.send(file);
-      });
-      const video_url = sb.storage.from("clips").getPublicUrl(path).data.publicUrl, poster_url = await posterP;
-      ok(await sb.from("clips").insert({ id: meta.id, uid, game: meta.game, cat: meta.cat, cap: meta.cap, video_url, video_path: path, poster_url, ...(meta.music ? { music: meta.music } : {}) }));
-      return { src: video_url, path, poster: poster_url };
+      const ext = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4", type = file.type || "video/mp4";
+      let video_url, video_path, posterP;
+      if (MEDIA) {
+        const key = `clips/${uid}/${meta.id}.${ext}`;
+        posterP = poster?.startsWith("data:") ? fetch(poster).then(r => r.blob()).then(b => mediaPut(`posters/${uid}/${meta.id}.jpg`, b, "image/jpeg")).catch(() => "") : Promise.resolve(poster || "");
+        video_url = await mediaPut(key, file, type, onProgress); video_path = "r2:" + key;
+      } else {
+        const path = `${uid}/${meta.id}.${ext}`;
+        posterP = uploadImage(uid, poster, `poster-${meta.id}`).catch(() => "");
+        await send("POST", `${cfg.supabaseUrl}/storage/v1/object/clips/${path}`, file, { Authorization: "Bearer " + await token(), apikey: cfg.supabaseAnonKey, "Content-Type": type, "cache-control": "max-age=31536000" }, onProgress);
+        video_url = sb.storage.from("clips").getPublicUrl(path).data.publicUrl; video_path = path;
+      }
+      const poster_url = await posterP;
+      ok(await sb.from("clips").insert({ id: meta.id, uid, game: meta.game, cat: meta.cat, cap: meta.cap, video_url, video_path, poster_url, ...(meta.music ? { music: meta.music } : {}) }));
+      return { src: video_url, path: video_path, poster: poster_url };
     },
     view: id => sb.rpc("add_view", { clip: id }).then(() => {}, () => {}),
 
@@ -180,7 +204,7 @@ export function createCloud(cfg) {
     equip: (uid, cosmetics) => sb.from("profiles").update({ cosmetics }).eq("id", uid).select("cosmetics").single().then(ok),
     async deleteClip(c) {
       ok(await sb.from("clips").delete().eq("id", c.id));
-      if (c.path) await sb.storage.from("clips").remove([c.path]);
+      await removeClipFile(c.path);
     },
     async createConvo(uid, c) {
       ok(await sb.from("convos").insert({ id: c.id, is_group: c.group, name: c.name || "", created_by: uid }));

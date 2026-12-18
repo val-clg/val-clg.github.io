@@ -1,0 +1,15 @@
+# Relais des vidéos de Klutchy sur Cloudflare R2 (voir LISEZMOI.md)
+name = "klutchy-media"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "klutchy-media"
+
+[vars]
+SUPABASE_URL = "https://zlvogqqhmseedrnoemrg.supabase.co"
+# clé « publishable » : publique, la même que dans js/config.js
+SUPABASE_KEY = "sb_publishable_7OT1P4DzasD_zd_vvUDCew_dOWO2pst"
+ALLOWED_ORIGINS = "https://val-clg.github.io,http://localhost:5179"
+MAX_MB = "60"

@@ -22,7 +22,7 @@ self.addEventListener("fetch", e => {
     // app files: network first so updates show up, cache as offline fallback
     e.respondWith(fetch(req).then(res => { if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } return res; })
       .catch(() => caches.match(req).then(r => r || caches.match("index.html"))));
-  } else if (/\/storage\/v1\/object\/public\/images\//.test(url.pathname)) {
+  } else if (/\/storage\/v1\/object\/public\/images\//.test(url.pathname) || /^\/posters\/[0-9a-f-]{36}\//.test(url.pathname)) { // couvertures sur R2 aussi
     // couvertures des clips et avatars : chaque fichier a un nom unique, on les garde pour les revoir hors connexion
     e.respondWith(caches.open(IMG).then(c => c.match(req.url).then(r => r || fetch(req.url, { mode: "cors", credentials: "omit" }).catch(() => fetch(req)).then(res => {
       if (res.ok) { c.put(req.url, res.clone()); c.keys().then(k => k.length > 150 && Promise.all(k.slice(0, k.length - 150).map(x => c.delete(x)))); }

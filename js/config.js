@@ -6,4 +6,6 @@ window.RESPAWN_CONFIG = {
   supabaseAnonKey: "sb_publishable_7OT1P4DzasD_zd_vvUDCew_dOWO2pst",
   // Comptes et clips de démo (extraits de bandes-annonces officielles Steam). Mets false pour le vrai lancement.
   demo: false,
+  // adresse du relais Cloudflare R2 des vidéos (outils/r2-videos/LISEZMOI.md). Vide : les vidéos restent dans Supabase.
+  mediaUrl: "",
 };
