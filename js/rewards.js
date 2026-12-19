@@ -248,7 +248,15 @@ function nameFill(x, u, X0, X1) {
   const c = u.cos?.color;
   if (c === "n_chrome") { const g = x.createLinearGradient(X0, 0, X1, 0); g.addColorStop(0, "#8a8a94"); g.addColorStop(.45, "#ffffff"); g.addColorStop(1, "#8a8a94"); return g; }
   if (c === "n_prisme") { const g = x.createLinearGradient(X0, 0, X1, 0); ["#ff6b6b", "#ffb020", "#f5f55a", "#5bd68a", "#5ab0ff", "#ff6fcf"].forEach((k, i, a) => g.addColorStop(i / (a.length - 1), k)); return g; }
-  if (c && ITEMS[c]) { const s = document.createElement("b"); s.dataset.nc = c; document.body.appendChild(s); const col = getComputedStyle(s).color; s.remove(); return col; }
+  if (c && ITEMS[c]) {
+    // les couleurs de pseudo sont des dégradés posés sur le texte (couleur du texte transparente) : on reprend les teintes du dégradé,
+    // sinon le nom était invisible sur la carte
+    const s = document.createElement("b"); s.dataset.nc = c; s.textContent = "x"; document.body.appendChild(s);
+    const cs = getComputedStyle(s), col = cs.color, stops = cs.backgroundImage.split(/,\s*(?=(?:repeating-)?(?:linear|radial|conic)-gradient|url\()/)[0].match(/rgba?\([^)]*\)/g) || []; s.remove();
+    if (!/^rgba\(0, 0, 0, 0\)$|^transparent$/.test(col) && cs.webkitTextFillColor !== "rgba(0, 0, 0, 0)") return col;
+    if (stops.length > 1) { const g = x.createLinearGradient(X0, 0, X1, 0); stops.forEach((k, i, a) => g.addColorStop(i / (a.length - 1), k)); return g; }
+    if (stops.length) return stops[0];
+  }
   return "#f4f4f5";
 }
 async function drawCard(u, finId) {

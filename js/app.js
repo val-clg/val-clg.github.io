@@ -232,7 +232,7 @@ function coverHTML(g, on, check = true) {
   const flag = g.custom ? '<span class="flag">Ajouté</span>' : g.isNew ? '<span class="flag new">Nouveau</span>' : "";
   return `<button class="cover ${on ? "on" : ""}" data-id="${g.id}" title="${esc(g.name)}"><span class="art">${check ? '<span class="ck"></span>' : ""}${flag}${art(g)}</span><span class="name">${esc(g.name)}</span></button>`;
 }
-const addCardHTML = () => `<button class="cover add" data-add><span class="art"><span>${icon("plus")}Ton jeu n'est pas là ?</span></span><span class="name">Ajouter un jeu</span></button>`;
+const addCardHTML = () => `<button class="cover add" data-add><span class="art"><span>${icon("plus")}Ton jeu n'est pas là&nbsp;?</span></span><span class="name">Ajouter un jeu</span></button>`;
 const hoverable = matchMedia("(hover: hover)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 function tilt(el) {
   if (!hoverable || el.dataset.tilt) return; el.dataset.tilt = 1;
@@ -383,7 +383,7 @@ function clipHTML(c) {
           <div class="more-menu" role="menu">
             <button class="mi ${mySaved().has(c.id) ? "saved" : ""}" data-save role="menuitem"><span class="ic">${icon("save")}</span><span class="ml">${mySaved().has(c.id) ? "Retirer des gardés" : "Garder"}</span></button>
             <button class="mi" data-share role="menuitem"><span class="ic">${icon("share")}</span><span class="ml">Partager</span></button>
-            ${mine && !c.demo ? `<button class="mi" data-tiktok role="menuitem"><span class="ic">${icon("share")}</span><span class="ml">Exporter pour TikTok</span></button>` : ""}
+            ${mine && !c.demo ? `<button class="mi" data-tiktok role="menuitem"><span class="ic">${icon("download")}</span><span class="ml">Exporter pour TikTok</span></button>` : ""}
             ${mine && cloud ? `<button class="mi" data-boost role="menuitem"><span class="ic">${icon("boost")}</span><span class="ml">Booster</span></button>` : ""}
             ${mine || c.demo || !cloud ? "" : `<button class="mi" data-report role="menuitem"><span class="ic">${icon("flag")}</span><span class="ml">Signaler</span></button>`}
             ${mine ? `<button class="mi danger" data-del role="menuitem"><span class="ic">${icon("trash")}</span><span class="ml">Supprimer</span></button>` : ""}

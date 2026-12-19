@@ -501,10 +501,10 @@ $("#nlGo").onclick = async () => {
 /* ================= explications à la découverte =================
    La première fois qu'on ouvre une partie de l'app, une petite fiche explique à quoi elle sert. */
 const INTROS = {
-  feed: ["home", "Pour toi", "Ton fil de clips, mélangé et personnalisé.", ["Fais défiler vers le haut pour passer au clip suivant.", "Double-tape pour aimer. ⚡ <b>Hype</b> pousse un clip en avant (3 par jour).", "Plus tu regardes, likes et gardes, plus le fil te ressemble."]],
+  feed: ["home", "Pour toi", "Ton fil de clips, mélangé et personnalisé.", ["Fais défiler vers le haut pour passer au clip suivant.", "Double-tape pour aimer. <b>Hype</b> pousse un clip en avant (3 par jour).", "Plus tu regardes, likes et gardes, plus le fil te ressemble."]],
   explore: ["compass", "Explorer", "Choisis précisément ce que tu veux voir.", ["Près de 1 000 jeux, avec filtres par genre.", "Sélectionne des jeux et des types de clips, puis « Voir les clips ».", "Ton jeu manque ? Tu peux l'ajouter."]],
   lobbies: ["users", "Lobbies", "Trouve des joueurs pour une partie, maintenant ou plus tard.", ["Crée un lobby : jeu, mode (1v1, squad…), plateforme et nombre de places.", "Les autres le rejoignent jusqu'à ce qu'il soit complet.", "Dans le lobby, vous voyez vos identifiants de jeu et vous discutez pour vous inviter."]],
-  hubs: ["msg", "QG", "Tes serveurs, comme sur Discord.", ["Un QG regroupe des salons textuels (#général, #clips…) et des salons vocaux.", "Crée le tien, public ou privé avec un code d'invitation.", "Le QG officiel Klutchy est ouvert à tous."]],
+  hubs: ["shield", "QG", "Tes serveurs, comme sur Discord.", ["Un QG regroupe des salons textuels (#général, #clips…) et des salons vocaux.", "Crée le tien, public ou privé avec un code d'invitation.", "Le QG officiel Klutchy est ouvert à tous."]],
   voice: ["sound", "Salon vocal", "Tu parles en direct avec les autres membres.", ["Coupe ton micro ou le son avec les boutons du bas.", "Tu peux continuer à naviguer : la barre en haut te garde connecté.", "Jusqu'à 8 personnes par salon vocal."]],
   messages: ["msg", "Messages", "Tes discussions privées et tes groupes.", ["Écris à un joueur depuis son profil ou avec le crayon.", "Crée un groupe et renomme-le quand tu veux.", "Partage un clip dans une discussion depuis le bouton Partager."]],
 };

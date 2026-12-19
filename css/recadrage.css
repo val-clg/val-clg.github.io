@@ -1,0 +1,158 @@
+/* Recadrage (19 décembre 2026) : chargée en dernier. Petites corrections d'alignement et de place, écran par écran,
+   pour que rien ne se chevauche ni ne touche les bords. Pas de nouveau style ici : seulement des marges, des tailles et des coupures. */
+
+/* ---- Profil : le cadre de l'avatar déborde de la photo (jusqu'à ~18 px), et certains ont une plaque dessous
+   (Fondateur, PV, Escouade). On leur garde la place pour qu'ils ne mordent plus sur « Modifier le profil » ou « Suivre ». */
+.prof-head>.pav:has(.av[class*=" fr-"]){margin:16px 18px 16px 16px}
+.prof-head>.pav:has(.ceo-plate,.hp-plate,.esc-slots){margin-bottom:30px}
+
+/* ---- Haut des pages sous la barre du haut (Explorer) : la barre a grandi (16 px au lieu de 8), le titre la touchait */
+@media (max-width:1023.98px){
+  .page.explore{padding-top:calc(76px + var(--top))}
+}
+
+/* ---- Classement : une place vide du podium prenait le style des écrans vides (div.empty : grande marge, hauteur pleine)
+   et sortait de l'écran à droite. */
+.pod-c.empty{min-height:0;padding:0;gap:0}
+
+/* ---- Social (QG, Messages, Activité, Lobbies) sur téléphone : mêmes marges que le titre et les onglets (16 px),
+   et plus de saut de 2 px quand on passe d'Activité à Lobbies (deux conteneurs différents). */
+@media (max-width:1023.98px){
+  #inbox>h2.soc-title{margin-top:2px}
+  #hubsPane,#activity{padding-left:16px;padding-right:16px}
+  #activity{padding-top:16px}
+  /* la rangée de filtres d'Activité défile jusqu'au bord de l'écran, comme celle des Lobbies */
+  #actChips{margin:0 -16px 10px;padding:0 16px}
+  /* Messages : le champ de recherche a la même hauteur que le bouton crayon, et les mêmes marges que le reste */
+  .clist2 .top{padding:10px 16px 12px;align-items:stretch}
+}
+
+/* ---- Écrans vides (« Rien de neuf », « Aucun lobby ouvert »…) : titre dans la police des titres, comme partout ailleurs */
+div.empty h2{font-family:var(--display);font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:-.01em;font-size:22px;line-height:1.1}
+
+/* ---- Même chose pour l'en-tête des Objectifs et la carte de joueur : le cadre et sa plaque ne touchent plus le pseudo ni le titre */
+.q-hero>.av[class*=" fr-"],.pv-card .av[class*=" fr-"]{margin:calc(var(--s) * .16) calc(var(--s) * .2) calc(var(--s) * .16) calc(var(--s) * .18)}
+.q-hero>.av:has(.ceo-plate,.hp-plate,.esc-slots),.pv-card .av:has(.ceo-plate,.hp-plate,.esc-slots){margin-bottom:calc(var(--s) * .32)}
+
+/* ---- Objectifs › Paliers de niveau : le bouton « Prendre » était coupé (« PR… ») dans sa tuile trop étroite,
+   et la tuile gardait des coins arrondis alors que tout est à bords droits */
+.lstep{width:92px;border-radius:0}
+.lstep .btn{width:100%;padding:6px 8px;font-size:12px;letter-spacing:.02em}
+
+/* ---- Inventaire › Titres : les plaques longues (« Légende vivante », « Collectionneur »…) étaient coupées.
+   La vignette prend toute la largeur de la case et la plaque se resserre un peu. */
+.cos .cos-prev:has(.ptitle){width:calc(100% + 14px);margin:0 -7px}
+.cos-prev .ptitle:not([data-t=t_ceo]){font-size:10px;letter-spacing:0;padding-right:5px}
+.cos-prev .ptitle:not([data-t=t_ceo])::before{margin-right:4px}
+
+/* ---- Bords droits partout (choix Killfeed) : quelques vignettes gardaient des coins arrondis */
+.ic-banner,.ic-banner.big{border-radius:0}
+.emo,.emo-btn span,.emo-pop,.rt-card{border-radius:0}
+
+/* ---- Inventaire › Emotes : un pack aux mots longs (« CLUTCH ») passait sur trois lignes et la dernière emote
+   recouvrait le nom du pack. L'aperçu se resserre pour tenir sur deux lignes. */
+.cos-emos .emo{font-size:9px;height:18px;min-width:22px;padding:0 4px}
+/* la phrase d'explication sous la collection ne colle plus à la dernière case */
+.inv .note{margin-top:16px}
+
+/* ---- Inventaire › Boosts : les trois cartes (Rare, Épique, Légendaire) dépassaient de 13 px à droite de l'écran */
+.boosts{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bcard{min-width:0;padding-left:6px;padding-right:6px}
+.bcard .btn{padding-left:4px;padding-right:4px}
+
+/* ---- Commentaires : la fenêtre gardait l'ancien habillage (coins arrondis, champ en pilule) alors que toutes les
+   autres fenêtres du bas sont à bords droits. Même fond, même trait du haut et même titre que les autres fenêtres. */
+.comments{border-radius:0;background:#0f1013;border-top:2px solid var(--line)}
+.comments .grab{border-radius:0}
+.comments header #cTitle{font-family:var(--display);font-weight:800;font-style:italic;text-transform:uppercase;font-size:16px;letter-spacing:.01em}
+.cform{padding-left:16px;padding-right:16px}
+.cform input{border-radius:0;background:transparent;border:1.5px solid rgba(255,255,255,.25)}
+.cform input:focus{border-color:#fff}
+
+/* ---- Haut du fil : chaque onglet (Suivis, Explorer, Pour toi) gardait un flou « verre » de l'ancien habillage,
+   qui dessinait trois blocs de teintes différentes sur la vidéo. Plus de verre (choix Killfeed) : les mots
+   restent lisibles grâce à une ombre douce, comme le pseudo sur les bannières. */
+@media (max-width:1023.98px){
+  .topbar>button:nth-child(-n+3){-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:none!important;border-color:transparent!important;text-shadow:0 1px 2px rgba(0,0,0,.7),0 0 12px rgba(0,0,0,.45)!important}
+}
+
+/* ---- Haut du fil : l'écusson des objectifs et la loupe sont sur la même marge (18 px) que les boutons Son et Rang
+   du clip juste en dessous (ils étaient à 12 px d'un côté, 18 px de l'autre). */
+@media (max-width:1023.98px){
+  .top-quests{left:14px!important}
+  .top-search{right:18px!important}
+}
+
+/* ---- Menu « ⋯ » d'un clip : « Exporter pour TikTok » passait sur deux lignes */
+.more-menu{min-width:236px}
+.acts .more-menu .mi .ml{white-space:nowrap}
+
+/* ---- Recherche : les onglets (Tout, Joueurs, Clips, Jeux) prennent le même style que tous les autres onglets
+   (capitales penchées, trait jaune), le premier mot s'aligne sur la marge, et les vignettes de clip sont à bords droits */
+.stabs{gap:18px}
+.stabs button{padding:10px 0 11px;font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:15px;letter-spacing:.02em;color:var(--dim);border-bottom:0;margin-bottom:0}
+.stabs button.on{color:#fff;box-shadow:inset 0 -3px 0 var(--accent)!important}
+.stabs button span{text-transform:none}
+.ctile .v{border-radius:0}
+
+/* ---- Listes (joueurs, commentaires, activité, conversations) : un avatar à cadre ne touche plus le pseudo à côté */
+.urow>.av[class*=" fr-"],.cm>.av[class*=" fr-"],.nrow>.av[class*=" fr-"],.crow>.av[class*=" fr-"],.hmsg>.av[class*=" fr-"]{margin-left:calc(var(--s) * .12);margin-right:calc(var(--s) * .12)}
+
+/* ---- Publier : « Tu joues sur quoi ? » prend le style des autres intitulés (Légende, Jeu), et les cinq consoles
+   tiennent sur une rangée qui défile jusqu'au bord, comme les filtres des Lobbies, au lieu de « Téléphone » seul en dessous */
+.up-guide .ug-q{font-family:var(--display);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.up-guide .ug-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px}
+.up-guide .ug-chips::-webkit-scrollbar{display:none}
+.up-guide .ug-chips .chip{flex:none}
+
+/* ---- Modifier le profil : « Nom d'utilisateur » et les comptes de jeu étaient arrondis, contrairement aux autres champs */
+.prefix,.tagfields .prefix b{border-radius:0}
+.install-tip,.stepper,.stepper button,.perm-ic,.intro-ic{border-radius:0}
+.menu button,.menu .menu-a{border-radius:0}
+
+/* ---- Carte de joueur : « Partager » et « Enregistrer » font la même largeur (comme « Fermer » dessous),
+   et la phrase sur les finitions ne colle plus aux boutons */
+.card-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card-acts .btn{width:100%;min-width:0}
+#lootBody .card-acts + .note{margin-top:12px;font-size:13px;color:var(--muted);text-align:center;line-height:1.45}
+
+/* ---- Comptes : le « + » d'ajout de compte était un rond, alors que les photos de profil sont des écussons et tout est à bords droits */
+.acc-plus{border-radius:0!important}
+
+/* ---- Recherche : rangée « Joueurs » (et membres d'un QG) : les cadres ne touchent plus le @pseudo ni le voisin,
+   et les jeux en tendance sont des étiquettes à bords droits comme les autres filtres */
+.people{gap:18px;padding:10px 4px 4px}
+.people>button>.av[class*=" fr-"]{margin-bottom:calc(var(--s) * .16)}
+.trend-chips button,.trend-chips .mini{border-radius:0}
+.new-pill{border-radius:0}
+
+/* ---- Profil sur ordinateur : les statistiques et la grille de clips étaient collées à gauche (42 px de décalage)
+   alors que l'en-tête, la bio et les onglets sont centrés */
+@media (min-width:1024px) and (min-height:560px){
+  #profile>.pstats,#profile>.grid,#profile>.inv,#profile>.none{margin-left:auto!important;margin-right:auto!important}
+}
+
+/* ---- Lobbies sur ordinateur : le titre, les onglets et l'en-tête étaient collés à gauche alors que la recherche
+   et la liste sont centrées. Tout suit la même colonne de 880 px. */
+@media (min-width:1024px) and (min-height:560px){
+  #p-lobbies>.soc-title,#p-lobbies>.seg-lob,#p-lobbies>.lob-head{max-width:880px;margin-left:auto!important;margin-right:auto!important}
+  #p-lobbies>.chips.scroll{max-width:912px;margin-left:auto!important;margin-right:auto!important}
+}
+
+/* ---- QG et Activité sur ordinateur : une seule colonne centrée de 880 px. Les titres de section et la recherche
+   du QG avaient leurs propres marges et sortaient de la colonne (18 px de décalage) ; Activité était collée à gauche. */
+@media (min-width:1024px) and (min-height:560px){
+  #hubsPane>*,#activity>*{max-width:880px;margin-left:auto!important;margin-right:auto!important}
+  #activity>#actChips{max-width:880px;padding:0}
+}
+
+/* ---- Fil sur ordinateur : la colonne d'infos à droite de la vidéo est étroite (~270 px) et les compteurs
+   de J'aime et de commentaires étaient écrasés à 3 px (le « 0 » coupé ressemblait à un « 1 »).
+   Les deux boutons gardent la place de leur icône et de leur nombre, la Hype prend le reste. */
+@media (min-width:1024px) and (min-height:560px){
+  .cbot .acts>button:not(.hyp){flex:0 0 auto;min-width:max-content;padding:0 9px;gap:6px}
+  .cbot .acts>.hyp{flex:1 1 0;min-width:0}
+}
+
+/* ---- Explorer : « Choisis un jeu ou un type » était coupé de quelques pixels dans le bouton du bas */
+.ex-cta .btn{padding-left:14px;padding-right:14px;min-width:0}
