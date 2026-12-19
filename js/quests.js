@@ -164,7 +164,7 @@ function questHTML(q) {
     <div class="q-rewrow">
       ${it ? rewardTile(q.item) : `<span class="rtile xp"><b>XP</b></span>`}
       <span class="q-rinfo">${it ? `<b style="color:${RAR[it.r][1]}">${esc(it.name)}</b><small>${TYPE_NAME[it.type]} ${RAR[it.r][0].toLowerCase()}${q.xp ? ` · +${q.xp} XP` : ""}</small>` : `<b>+${q.xp} XP</b><small>Fait monter ton niveau</small>`}</span>
-      ${q.claimed ? `<span class="q-ok" aria-label="Récupéré">✓</span>` : `<button class="btn ${done ? "primary" : "sec"} sm" data-claim="${q.id}" ${done ? "" : "disabled"}>${done ? "Récupérer" : "En cours"}</button>`}
+      ${q.claimed ? `<span class="q-ok" aria-label="Récupéré">✓</span>` : !done && /^c_ref/.test(q.id) ? `<button class="btn sec sm" data-qinvite>Inviter</button>` : `<button class="btn ${done ? "primary" : "sec"} sm" data-claim="${q.id}" ${done ? "" : "disabled"}>${done ? "Récupérer" : "En cours"}</button>`}
     </div>
   </div>`;
 }
@@ -382,6 +382,7 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-invlink]")) { S.profileUid = S.session; S.profileTab = "inv"; return setView("profile", { keepStack: true }); }
   if ((t = e.target.closest("[data-qper]"))) { Q.per = t.dataset.qper; return renderQuests(); }
   if ((t = e.target.closest("[data-claimall]"))) return claimAll(t);
+  if (e.target.closest("[data-qinvite]")) return inviteFriend();
   if ((t = e.target.closest("[data-claim]"))) return claim(t.dataset.claim, t);
   if ((t = e.target.closest("[data-preview]"))) return openPreview(t.dataset.preview);
   if ((t = e.target.closest("[data-useboost]"))) return openBoostPick(t.dataset.useboost);

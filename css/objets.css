@@ -238,3 +238,28 @@
 .lm li small{color:var(--rc);font-weight:700;font-size:12px}
 .lm li .bz{--bs:26px}
 .lm-dot{width:12px;height:12px;flex:none;background:var(--rc);clip-path:var(--ecu)}
+
+/* ---- Publier : guide de sa console (upGuide dans app.js) ---- */
+.up-guide{margin:12px 0 4px}
+.up-guide .ug-q{margin:0 0 8px;font:600 13px/1.3 var(--body,inherit);color:var(--dim)}
+.up-guide .ug-chips{display:flex;flex-wrap:wrap;gap:6px}
+.up-guide .ug-chips .chip{padding:6px 12px;font-size:13px}
+.up-guide .ug-tip{margin-top:10px;font-size:13px;line-height:1.45}
+.up-guide .ug-share{display:block;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);color:#fff}
+.up-guide .ug-share b,.up-guide .ug-tip b{color:#ffd23f}
+
+/* ---- « Exporter pour TikTok » (exportTikTok dans app.js) ---- */
+.xport{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:24px;background:rgba(10,11,13,.82)}
+.xport .xp-card{width:min(360px,100%);padding:22px 20px;background:#131417;border:1px solid rgba(255,255,255,.08)}
+.xport .xp-card>b{display:block;font:800 italic 22px/1.1 var(--display,inherit);text-transform:uppercase}
+.xport .xp-card p{margin:10px 0 14px;color:var(--dim);font-size:14px;line-height:1.4}
+.xport .xp-bar{display:block;height:6px;background:#1b1d21;overflow:hidden}
+.xport .xp-bar i{display:block;height:100%;width:0;background:#ffd23f;transition:width .3s}
+.xport .xp-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.xport .xp-act .btn{flex:1 1 auto;justify-content:center;text-decoration:none}
+
+/* ---- cadre Escouade (parrainage, 3 amis) ---- */
+@keyframes escRoll{to{background-position:17px 0}}
+.fl.esc-slots{clip-path:none;left:50%;bottom:calc(var(--s) * -.27);transform:translateX(-50%);display:flex;gap:calc(var(--s) * .04);padding:calc(var(--s) * .035) calc(var(--s) * .05);background:#0a0b0d;border:1px solid #ffd23f}
+.fl.esc-slots b{width:calc(var(--s) * .09);height:calc(var(--s) * .09);background:#ffd23f;transform:skewX(-14deg)}
+@media (prefers-reduced-motion:reduce){.fl[style*="escRoll"]{animation:none!important}}

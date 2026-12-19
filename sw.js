@@ -1,6 +1,6 @@
 // Service worker: lets Klutchy open like an installed app and work offline.
 // Bump VERSION whenever app files change so installed copies update.
-const VERSION = "klutchy-v83";
+const VERSION = "klutchy-v84";
 const IMG = "klutchy-images"; // gardé d'une version à l'autre
 const SHELL = [
   "./", "index.html", "css/app.css", "css/arene.css", "css/finitions.css", "css/social.css", "css/killfeed.css", "css/recompenses.css", "css/objets.css", "js/ecran.js", "js/config.js", "js/app.js", "js/social.js", "js/quests.js", "js/recompenses.js", "js/moderation.js", "js/permissions.js", "js/rewards.js", "js/objets.js", "js/editor.js", "js/desktop.js", "js/cloud.js", "js/compress.js", "js/fx3d.js", "js/smooth.js", "manifest.webmanifest",
@@ -12,10 +12,21 @@ self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== IMG).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== IMG && k !== "klutchy-partage").map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
   const req = e.request;
+  // « Partager › Klutchy » depuis une autre appli (Android, appli installée) : on garde la vidéo, puis on ouvre Publier
+  if (req.method === "POST" && new URL(req.url).pathname.endsWith("/partage")) {
+    e.respondWith((async () => {
+      try {
+        const f = (await req.formData()).get("video");
+        if (f && f.size) await (await caches.open("klutchy-partage")).put("partage-video", new Response(f, { headers: { "content-type": f.type || "video/mp4", "x-name": encodeURIComponent(f.name || "clip.mp4") } }));
+      } catch (err) {}
+      return Response.redirect(new URL("./?partage=1", self.registration?.scope || self.location.href).href, 303);
+    })());
+    return;
+  }
   if (req.method !== "GET" || req.headers.has("range") || /\.mp4($|\?)/.test(req.url)) return; // let video streaming go straight to the network
   const url = new URL(req.url);
   if (url.origin === location.origin) {

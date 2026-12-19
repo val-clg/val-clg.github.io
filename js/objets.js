@@ -16,6 +16,8 @@ Object.assign(ITEMS, {
   t_zerolag: { type: "title", r: "rare", name: "Zéro lag" },
   t_remontada: { type: "title", r: "epique", name: "Remontada" },
   t_inarretable: { type: "title", r: "legendaire", name: "Inarrêtable" },
+  t_recruteur: { type: "title", r: "rare", name: "Recruteur" },     // parrainage : 1 ami
+  f_escouade: { type: "frame", r: "epique", name: "Escouade" },     // parrainage : 3 amis (introuvable autrement)
   sg_oklm: { type: "sign", r: "rare", name: "Oklm" },
   sg_tkt: { type: "sign", r: "rare", name: "Tkt" },
   sg_carre: { type: "sign", r: "epique", name: "C'est carré" },
@@ -37,6 +39,8 @@ if (typeof TYPE_DESC !== "undefined") TYPE_DESC.sign = "Un tampon posé sur chac
     f_pv: [["", `inset:${S_(-.13)};background:repeating-conic-gradient(from var(--a),#4fd18b 0 10deg,#0a0b0d 10deg 13deg);animation:spin 14s linear infinite`],
       ["hp-hit", `inset:${S_(-.13)}`], ["g", `inset:${S_(-.04)}`], ["up hp-plate", ""]],
     f_officiel: [["", `inset:${S_(-.1)};background:#fff`], ["g", `inset:${S_(-.035)}`]],
+    // Escouade : bande de chantier jaune et noire qui défile, et 4 places d'escouade allumées en bas
+    f_escouade: [["", `inset:${S_(-.12)};background:repeating-linear-gradient(-45deg,#ffd23f 0 6px,#0a0b0d 6px 12px);background-size:17px 17px;animation:escRoll 1.6s linear infinite`], ["g", `inset:${S_(-.035)}`], ["up esc-slots", ""]],
   };
   const A = {
     b_manche: ["b-manche", '<span class="cd n">3</span><span class="cd m">Manche</span>'],
@@ -47,7 +51,7 @@ if (typeof TYPE_DESC !== "undefined") TYPE_DESC.sign = "Un tampon posé sur chac
   const fl = window.frameLayers, ba = window.bannerArt, hb = window.hasBannerArt;
   window.frameLayers = (id, size) => {
     const l = L[id]; if (!l) return fl ? fl(id, size) : "";
-    return l.filter(([c]) => !/hp-plate|cart-lbl/.test(c) || size >= 64).map(([c, s]) => `<i class="fl ${c}"${s ? ` style="${s}"` : ""}>${c.includes("hp-plate") ? "100 PV" : c.includes("cart-lbl") ? "Klutchy" : ""}</i>`).join("") + '<i class="fl face"></i>';
+    return l.filter(([c]) => !/hp-plate|cart-lbl|esc-slots/.test(c) || size >= 64).map(([c, s]) => `<i class="fl ${c}"${s ? ` style="${s}"` : ""}>${c.includes("hp-plate") ? "100 PV" : c.includes("cart-lbl") ? "Klutchy" : c.includes("esc-slots") ? "<b></b><b></b><b></b><b></b>" : ""}</i>`).join("") + '<i class="fl face"></i>';
   };
   window.bannerArt = id => { const a = A[id]; return a ? `<i class="bnr ${a[0]}" aria-hidden="true"><span class="in">${a[1]}</span></i>` : ba ? ba(id) : ""; };
   window.hasBannerArt = id => !!A[id] || !!hb?.(id);
