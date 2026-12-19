@@ -54,6 +54,7 @@ Fichiers longs (`app.js` ~1700 lignes, `app.css` ~1600) : lire la partie utile p
   - lecture : `supabase db query --remote=pyrnslaiyxkdfbpmdefk --read-only "select …"`
   - écriture : `supabase db query --remote=pyrnslaiyxkdfbpmdefk --yes "update …"`
   - un fichier : `supabase db query --remote=pyrnslaiyxkdfbpmdefk --yes -f supabase/xx.sql`
+- Lien local de la CLI : `supabase/.temp` n'est plus suivi par git (19 décembre 2026), chacun garde son propre lien. Après un `git pull` qui l'a retiré, ou sur une nouvelle machine : `supabase link --project-ref pyrnslaiyxkdfbpmdefk`.
 - Sécurité par RLS : chaque table a ses règles. Les nouvelles colonnes sensibles sont protégées par des triggers (ex. `profiles.verified`, `clips.views`).
 - **Badge certifié** : ne se donne qu'en SQL (`update profiles set verified = true where handle = '…'`). Personne ne peut se l'attribuer depuis l'appli.
 - **Modération** (`supabase/08-moderation.sql`, `js/moderation.js`) : signaler (clip, commentaire, profil, message par appui long), bloquer, masquage automatique après 3 signalements, comptes suspendus (`profiles.banned`), formulaire « Nous contacter » (table `contact_messages`, aussi sans compte via `?web=1&contact=1`). Le rôle de modérateur ne se donne qu'en SQL (`update profiles set is_mod = true where handle = '…'`) ; un modérateur voit « Modération » dans Profil › Paramètres. Les stores exigent de traiter les signalements sous 24 h.
