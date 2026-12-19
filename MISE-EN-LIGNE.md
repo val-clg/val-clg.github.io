@@ -2,7 +2,7 @@
 
 - **Adresse de l'app :** https://val-clg.github.io
 - **Code :** https://github.com/val-clg/val-clg.github.io (chaque modification envoyée sur GitHub met le site à jour en une minute environ)
-- **Serveur :** Supabase, projet `zlvogqqhmseedrnoemrg`
+- **Serveur :** Supabase, projet `pyrnslaiyxkdfbpmdefk`
 
 ## Base de données (Supabase → SQL Editor → New query → Run)
 

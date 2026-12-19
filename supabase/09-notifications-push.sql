@@ -55,7 +55,7 @@ begin
     k := 'message';
   end if;
   perform net.http_post(
-    url := 'https://zlvogqqhmseedrnoemrg.supabase.co/functions/v1/push',
+    url := 'https://pyrnslaiyxkdfbpmdefk.supabase.co/functions/v1/push',
     body := jsonb_build_object(k, new.id),
     headers := '{"Content-Type": "application/json"}'::jsonb,
     timeout_milliseconds := 5000

@@ -49,11 +49,11 @@ Fichiers longs (`app.js` ~1700 lignes, `app.css` ~1600) : lire la partie utile p
 
 ## Supabase
 
-- Projet : `zlvogqqhmseedrnoemrg` (https://zlvogqqhmseedrnoemrg.supabase.co).
+- Projet : `pyrnslaiyxkdfbpmdefk` (https://pyrnslaiyxkdfbpmdefk.supabase.co). Organisation Supabase « Klutchy », région Paris. Depuis le 19 décembre 2026 : l'ancien projet `zlvogqqhmseedrnoemrg` (organisation « Respawn ») était bloqué jusqu'au 8 janvier pour dépassement de bande passante ; tout a été copié ici (comptes avec leurs mots de passe, toutes les tables, vérifiées ligne par ligne). L'ancien projet est gardé intact comme sauvegarde, avec les anciennes photos de profil (à recopier après le 8 janvier). Tom doit être invité dans l'organisation « Klutchy » (Organization › Team) pour y accéder.
 - Lancer du SQL depuis le terminal (après `supabase login`) :
-  - lecture : `supabase db query --remote=zlvogqqhmseedrnoemrg --read-only "select …"`
-  - écriture : `supabase db query --remote=zlvogqqhmseedrnoemrg --yes "update …"`
-  - un fichier : `supabase db query --remote=zlvogqqhmseedrnoemrg --yes -f supabase/xx.sql`
+  - lecture : `supabase db query --remote=pyrnslaiyxkdfbpmdefk --read-only "select …"`
+  - écriture : `supabase db query --remote=pyrnslaiyxkdfbpmdefk --yes "update …"`
+  - un fichier : `supabase db query --remote=pyrnslaiyxkdfbpmdefk --yes -f supabase/xx.sql`
 - Sécurité par RLS : chaque table a ses règles. Les nouvelles colonnes sensibles sont protégées par des triggers (ex. `profiles.verified`, `clips.views`).
 - **Badge certifié** : ne se donne qu'en SQL (`update profiles set verified = true where handle = '…'`). Personne ne peut se l'attribuer depuis l'appli.
 - **Modération** (`supabase/08-moderation.sql`, `js/moderation.js`) : signaler (clip, commentaire, profil, message par appui long), bloquer, masquage automatique après 3 signalements, comptes suspendus (`profiles.banned`), formulaire « Nous contacter » (table `contact_messages`, aussi sans compte via `?web=1&contact=1`). Le rôle de modérateur ne se donne qu'en SQL (`update profiles set is_mod = true where handle = '…'`) ; un modérateur voit « Modération » dans Profil › Paramètres. Les stores exigent de traiter les signalements sous 24 h.

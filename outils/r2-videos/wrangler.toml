@@ -10,8 +10,8 @@ binding = "MEDIA"
 bucket_name = "klutchy-media"
 
 [vars]
-SUPABASE_URL = "https://zlvogqqhmseedrnoemrg.supabase.co"
+SUPABASE_URL = "https://pyrnslaiyxkdfbpmdefk.supabase.co"
 # clé « publishable » : publique, la même que dans js/config.js
-SUPABASE_KEY = "sb_publishable_7OT1P4DzasD_zd_vvUDCew_dOWO2pst"
+SUPABASE_KEY = "sb_publishable_xPolTtFVXAzA-tiHJMw2iA_FT63aWnH"
 ALLOWED_ORIGINS = "https://val-clg.github.io,http://localhost:5179"
 MAX_MB = "60"

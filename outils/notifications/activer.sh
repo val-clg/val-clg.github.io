@@ -5,7 +5,7 @@
 # Prérequis : `supabase login` et Node.js. Relancer le script ne recrée pas les clés si elles existent déjà.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-REF=zlvogqqhmseedrnoemrg
+REF=pyrnslaiyxkdfbpmdefk
 
 if supabase secrets list --project-ref "$REF" 2>/dev/null | grep -q VAPID_PUBLIC; then
   echo "Les clés existent déjà : on ne les change pas (sinon les téléphones abonnés ne recevraient plus rien)."
