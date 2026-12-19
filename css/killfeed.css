@@ -206,3 +206,40 @@ mark{background:rgba(255,210,63,.35);color:#fff}
 .drop,.cover .flag,.coverpick .cp-prev,.preview,.up-sound{border-radius:0!important}
 .drop{border-color:rgba(255,255,255,.3)!important;background:transparent!important}
 /* les cadres de la boutique entourent l'avatar : pas de coin coupé quand il en porte un */
+/* emblèmes de rang des clips : des pin's émaillés (symboles #rk-* de index.html, 19 décembre 2026).
+   Le pin a son propre contour de métal : plus de case noire derrière lui sur le clip ni sur le podium. */
+.rk-badge{background:none!important;border:0!important;box-shadow:none!important;width:38px;height:38px}
+.rk-badge .rk-ic,.rk-ic{width:28px;height:28px;filter:none}
+.rk-em,.rk-em .rk-ic{width:26px;height:26px}
+.rp-ladder .rk-ic{width:24px;height:24px}
+.rp-head .rk-ic{width:40px;height:40px}
+/* au toucher : le pin s'enfonce tout de suite, sans attendre le relâchement */
+.rk-badge .rk-ic{transition:transform .1s ease-out}
+.rk-badge:active .rk-ic{transform:scale(.86)}
+/* légendaire : un seul éclat quand le clip arrive à l'écran, pas de boucle qui distrait */
+.clip.on.t-legendaire .rk-badge .rk-ic{animation:rkGlint .9s cubic-bezier(.22,1,.36,1) .35s 1 both}
+@keyframes rkGlint{0%{filter:none}35%{filter:brightness(1.55)}100%{filter:none}}
+/* montée de rang : le pin d'avant se pose, la Hype en fait tomber un coin (vers le bas, avec la gravité),
+   et au même instant il prend l'émail du nouveau rang avec un petit rebond. Le légendaire n'a plus de coin à perdre :
+   l'écusson s'allume en feuille dorée. */
+.rankup-fx .ru-rk{width:104px;height:104px;margin:-52px;filter:none}
+.rankup-fx .ru-old{animation:ruOld .44s cubic-bezier(.22,1,.36,1) both}
+.rankup-fx .ru-new{animation:ruNew .5s cubic-bezier(.34,1.5,.5,1) .4s both}
+.rankup-fx .ru-cut{--dx:-34px;--rot:-75deg;opacity:0;animation:ruCut .75s cubic-bezier(.5,0,.9,.5) .4s forwards}
+.rankup-fx .ru-epique .ru-cut{--dx:30px;--rot:65deg}
+.rankup-fx .ru-legendaire .ru-new{animation:ruNew .5s cubic-bezier(.34,1.5,.5,1) .4s both,ruFoil .7s ease-out .4s both}
+@keyframes ruOld{0%{opacity:0;transform:scale(.7)}40%{opacity:1;transform:none}99%{opacity:1}100%{opacity:0;transform:none}}
+@keyframes ruNew{0%{opacity:0;transform:scale(1.14)}1%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes ruCut{0%{opacity:1;transform:none}100%{opacity:0;transform:translate(var(--dx),96px) rotate(var(--rot))}}
+@keyframes ruFoil{0%{filter:brightness(1.9)}100%{filter:none}}
+@media (prefers-reduced-motion:reduce){
+  .rk-badge .rk-ic,.clip.on.t-legendaire .rk-badge .rk-ic{transition:none;animation:none}
+  .rankup-fx .ru-old,.rankup-fx .ru-cut{display:none}
+  .rankup-fx .ru-new,.rankup-fx .ru-legendaire .ru-new{animation:ruFade .25s ease both}
+  @keyframes ruFade{from{opacity:0}to{opacity:1}}
+}
+/* échelle des rangs (fiche d'un clip) : les rangs atteints en couleur, ceux à gagner en silhouette grise
+   (on voit déjà le coin qu'il faudra couper), le rang actuel encadré */
+.rp-ladder li,.rp-ladder li.done{opacity:1}
+.rp-ladder li:not(.on):not(.done) .rk-ic{filter:grayscale(1) brightness(.75);opacity:.55}
+.rp-ladder li:not(.on):not(.done) span{color:var(--dim)}

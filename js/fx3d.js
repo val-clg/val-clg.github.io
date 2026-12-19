@@ -122,8 +122,11 @@ function rankUp(name, color) {
   const host = cv?.parentElement || document.body;
   const el = document.createElement("div"); el.className = "rankup-fx"; el.setAttribute("role", "status");
   el.style.setProperty("--rc", color || "#ffb020");
-  const rk = { "Rare": "rare", "Épique": "epique", "Légendaire": "legendaire" }[name]; // l'emblème 3D du nouveau rang tourne au centre de l'anneau
-  el.innerHTML = `<div class="ru-stage"><i class="ru-ring"></i>${rk ? `<svg class="ru-rk" aria-hidden="true"><use href="#rk-${rk}"/></svg>` : ""}<i class="ru-star"></i></div><small>Clip passé</small><b></b>`;
+  // le pin du rang d'avant apparaît, la Hype en fait tomber un coin, et il devient le pin du nouveau rang
+  const rk = { "Rare": "rare", "Épique": "epique", "Légendaire": "legendaire" }[name];
+  const was = { rare: "commun", epique: "rare", legendaire: "epique" }[rk];
+  const pin = (id, cls) => `<svg class="ru-rk ${cls}" aria-hidden="true"><use href="#rk-${id}"/></svg>`;
+  el.innerHTML = `<div class="ru-stage ru-${rk || "x"}"><i class="ru-ring"></i>${rk ? pin(was, "ru-old") + pin(rk, "ru-new") + (rk !== "legendaire" ? pin("cut-" + rk, "ru-cut") : "") : ""}<i class="ru-star"></i></div><small>Clip passé</small><b></b>`;
   el.querySelector("b").textContent = name;
   host.appendChild(el);
   const r = el.querySelector(".ru-stage").getBoundingClientRect();

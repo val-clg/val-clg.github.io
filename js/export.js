@@ -12,7 +12,7 @@ export const supported = () => typeof VideoEncoder !== "undefined" && typeof Vid
 // d = { src, handle, tier: [clé, nom, couleur], hypes, site }. onProgress(0..1). Renvoie un File MP4.
 export async function tiktok(d, onProgress = () => {}) {
   const blob = await fetch(d.src, { mode: "cors", credentials: "omit" }).then(r => { if (!r.ok) throw new Error("video " + r.status); return r.blob(); });
-  const [logo, rank] = await Promise.all([img("assets/brand/k-chrome.png?v=3"), img(`assets/ranks/rk_${d.tier[0]}.webp?v=1`).catch(() => null)]);
+  const [logo, rank] = await Promise.all([img("assets/brand/k-chrome.png?v=3"), img(`assets/ranks/rk_${d.tier[0]}.svg?v=2`).catch(() => null)]);
   await Promise.all(['800 italic 80px "Barlow Semi Condensed"', '700 40px "Barlow"'].map(f => document.fonts.load(f).catch(() => {})));
 
   const input = new Input({ source: new BlobSource(blob), formats: ALL_FORMATS });
