@@ -5,6 +5,11 @@ compatibility_date = "2026-12-01"
 # compte Cloudflare du propriétaire (pas un secret) : un membre invité (Tom) déploie au même endroit
 account_id = "b039bd06e5efd751e77f6ad0c022bc79"
 
+# chaque jour à 6 h 17 (UTC) : une petite lecture de la base, pour que Supabase gratuit ne la mette jamais en pause
+# (pause automatique après 7 jours sans aucune requête). Voir `scheduled` dans worker.js.
+[triggers]
+crons = ["17 6 * * *"]
+
 [[r2_buckets]]
 binding = "MEDIA"
 bucket_name = "klutchy-media"

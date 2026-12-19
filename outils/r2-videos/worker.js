@@ -10,6 +10,11 @@ const KEY_RE = /^(clips|posters|images)\/([0-9a-f-]{36})\/[A-Za-z0-9._-]{1,100}$
 const IMMUABLE = "public, max-age=31536000, immutable"; // un fichier ne change jamais : chaque envoi a un nom neuf
 
 export default {
+  // tâche quotidienne (wrangler.toml › triggers) : garder le projet Supabase gratuit actif
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(fetch(`${env.SUPABASE_URL}/rest/v1/games?select=id&limit=1`, { headers: { apikey: env.SUPABASE_KEY } })
+      .then(r => console.log("Supabase gardé actif :", r.status)));
+  },
   async fetch(req, env) {
     const url = new URL(req.url), cors = corsHeaders(req, env);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });

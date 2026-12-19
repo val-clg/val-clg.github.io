@@ -525,6 +525,9 @@ $("#clipGuideBtn")?.addEventListener("click", () => open("clipguide"));
 /* ================= branchement sur la navigation de l'app ================= */
 window.Social = {
   views: ["hubs", "hub", "chan", "voice", "lobbies", "lobby"],
+  // appli en arrière-plan : fermer le direct du Social ; au retour, réafficher l'écran (qui recharge et se réabonne)
+  sleep() { socUnsub(); Voice.peeks.forEach(c => sb()?.removeChannel(c)); Voice.peeks = []; },
+  wake(v) { if (this.views.includes(v)) this.render(v); },
   render(v) {
     if (!["chan", "lobby"].includes(v)) socUnsub();
     if (v !== "hub" && Voice.peeks.length) { Voice.peeks.forEach(c => sb()?.removeChannel(c)); Voice.peeks = []; }

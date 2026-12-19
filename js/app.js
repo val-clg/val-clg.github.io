@@ -1643,6 +1643,20 @@ function startLive() {
   unsub = cloud.subscribe(resync); poll = setInterval(resync, 60000); addEventListener("focus", resync);
 }
 function stopLive() { unsub && unsub(); unsub = null; clearInterval(poll); removeEventListener("focus", resync); }
+// Direct économe : Supabase gratuit n'accepte que 200 connexions en direct à la fois. 20 s après que l'appli passe
+// en arrière-plan (téléphone verrouillé, autre appli), on ferme toutes ses connexions, sauf pendant un appel vocal ;
+// au retour, on rebranche et on rattrape ce qui a changé. Ne compte ainsi que qui a vraiment l'appli sous les yeux.
+let liveNapT = null, liveNap = false;
+document.addEventListener("visibilitychange", () => {
+  if (!cloud || !S.session) return;
+  clearTimeout(liveNapT);
+  if (document.hidden) liveNapT = setTimeout(() => {
+    if (!document.hidden) return;
+    if (typeof Voice !== "undefined" && Voice.ch) return;
+    stopLive(); window.Social?.sleep(); liveNap = true;
+  }, 20000);
+  else if (liveNap) { liveNap = false; startLive(); resync(); window.Social?.wake(S.view); }
+});
 async function cloudEnter(uid) {
   S.session = uid;
   try { await sync(); } catch (e) {
