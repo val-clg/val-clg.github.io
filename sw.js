@@ -1,6 +1,6 @@
 // Service worker: lets Klutchy open like an installed app and work offline.
 // Bump VERSION whenever app files change so installed copies update.
-const VERSION = "klutchy-v81";
+const VERSION = "klutchy-v82";
 const IMG = "klutchy-images"; // gardé d'une version à l'autre
 const SHELL = [
   "./", "index.html", "css/app.css", "css/arene.css", "css/finitions.css", "css/social.css", "css/killfeed.css", "css/recompenses.css", "css/objets.css", "js/ecran.js", "js/config.js", "js/app.js", "js/social.js", "js/quests.js", "js/recompenses.js", "js/moderation.js", "js/permissions.js", "js/rewards.js", "js/objets.js", "js/editor.js", "js/desktop.js", "js/cloud.js", "js/compress.js", "js/fx3d.js", "js/smooth.js", "manifest.webmanifest",
@@ -22,7 +22,7 @@ self.addEventListener("fetch", e => {
     // app files: network first so updates show up, cache as offline fallback
     e.respondWith(fetch(req).then(res => { if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } return res; })
       .catch(() => caches.match(req).then(r => r || caches.match("index.html"))));
-  } else if (/\/storage\/v1\/object\/public\/images\//.test(url.pathname) || /^\/posters\/[0-9a-f-]{36}\//.test(url.pathname)) { // couvertures sur R2 aussi
+  } else if (/\/storage\/v1\/object\/public\/images\//.test(url.pathname) || /^\/(posters|images)\/[0-9a-f-]{36}\//.test(url.pathname)) { // couvertures et photos sur R2 aussi
     // couvertures des clips et avatars : chaque fichier a un nom unique, on les garde pour les revoir hors connexion
     e.respondWith(caches.open(IMG).then(c => c.match(req.url).then(r => r || fetch(req.url, { mode: "cors", credentials: "omit" }).catch(() => fetch(req)).then(res => {
       if (res.ok) { c.put(req.url, res.clone()); c.keys().then(k => k.length > 150 && Promise.all(k.slice(0, k.length - 150).map(x => c.delete(x)))); }

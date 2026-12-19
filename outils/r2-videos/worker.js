@@ -6,7 +6,7 @@
    - DELETE /_account         : supprimer tous ses fichiers (suppression du compte)
    Clés acceptées : clips/<id utilisateur>/<nom> et posters/<id utilisateur>/<nom>. */
 
-const KEY_RE = /^(clips|posters)\/([0-9a-f-]{36})\/[A-Za-z0-9._-]{1,100}$/;
+const KEY_RE = /^(clips|posters|images)\/([0-9a-f-]{36})\/[A-Za-z0-9._-]{1,100}$/;
 const IMMUABLE = "public, max-age=31536000, immutable"; // un fichier ne change jamais : chaque envoi a un nom neuf
 
 export default {
@@ -74,7 +74,7 @@ async function isMod(req, env, uid) {
   return !!(await r.json())[0]?.is_mod;
 }
 async function wipe(env, uid) {
-  for (const p of ["clips/", "posters/"]) {
+  for (const p of ["clips/", "posters/", "images/"]) {
     let cursor;
     do {
       const l = await env.MEDIA.list({ prefix: `${p}${uid}/`, cursor });

@@ -152,7 +152,7 @@ $("#nhGo").onclick = async () => {
   const b = $("#nhGo"); b.disabled = true; b.textContent = "Création…";
   try {
     let icon_url = "";
-    if (nhIcon) { const blob = await (await fetch(nhIcon)).blob(), path = `${S.session}/hub-${Date.now()}.jpg`; await q(sb().storage.from("images").upload(path, blob, { contentType: "image/jpeg" })); icon_url = sb().storage.from("images").getPublicUrl(path).data.publicUrl; }
+    if (nhIcon) icon_url = await cloud.image(S.session, nhIcon, "hub");
     const h = await q(sb().from("hubs").insert({ name: $("#nhName").value.trim(), about: $("#nhAbout").value.trim(), color: nhColor, icon_url, is_public: $("#nhPublic").checked, owner: S.session }).select().single());
     close("newhub"); toast("QG créé"); await loadHubs(); openHub(h.id);
   } catch (e) { toast(errMsg(e)); } finally { b.disabled = false; b.textContent = "Créer le QG"; }

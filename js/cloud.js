@@ -35,6 +35,7 @@ export function createCloud(cfg) {
   async function uploadImage(uid, dataUrl, name) {
     if (!dataUrl || !dataUrl.startsWith("data:")) return dataUrl || "";
     const blob = await (await fetch(dataUrl)).blob(), path = `${uid}/${name}-${Date.now()}.jpg`;
+    if (MEDIA) return mediaPut(`images/${path}`, blob, "image/jpeg"); // photos de profil, icônes de QG, couvertures de jeu : sur R2 (bande passante gratuite)
     ok(await sb.storage.from("images").upload(path, blob, { contentType: "image/jpeg" })); // chemin toujours nouveau : pas d'« upsert », qui exige des droits de lecture et de mise à jour que le stockage ne donne pas
     return sb.storage.from("images").getPublicUrl(path).data.publicUrl;
   }
@@ -42,6 +43,7 @@ export function createCloud(cfg) {
 
   return {
     sb,
+    image: uploadImage,
     async session() { const { data } = await sb.auth.getSession(); return data.session?.user?.id || null; },
     async signIn(email, password) { return ok(await sb.auth.signInWithPassword({ email, password })).user.id; },
     async signUp(email, password) {
