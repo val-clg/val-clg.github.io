@@ -4,7 +4,10 @@
    - PUT /<clé>               : envoyer un fichier, seulement dans son propre dossier (session Klutchy vérifiée auprès de Supabase)
    - DELETE /<clé>            : supprimer un de ses fichiers (un modérateur peut supprimer celui d'un autre)
    - DELETE /_account         : supprimer tous ses fichiers (suppression du compte)
-   Clés acceptées : clips/<id utilisateur>/<nom> et posters/<id utilisateur>/<nom>. */
+   - GET /c/<id du clip>      : page d'aperçu d'un clip partagé (couverture, @pseudo, rang) pour Discord, WhatsApp…,
+                                qui renvoie aussitôt vers le clip dans l'appli
+   - tâche quotidienne        : une lecture de la base pour que Supabase gratuit ne la mette pas en pause
+   Clés acceptées : clips/, posters/ et images/ + <id utilisateur>/<nom>. */
 
 const KEY_RE = /^(clips|posters|images)\/([0-9a-f-]{36})\/[A-Za-z0-9._-]{1,100}$/;
 const IMMUABLE = "public, max-age=31536000, immutable"; // un fichier ne change jamais : chaque envoi a un nom neuf
@@ -20,6 +23,8 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     const key = decodeURIComponent(url.pathname.slice(1));
     try {
+      const pv = /^c\/([0-9a-f-]{36})$/.exec(key);
+      if (pv && (req.method === "GET" || req.method === "HEAD")) return await preview(env, pv[1], url);
       if (req.method === "GET" || req.method === "HEAD") return await serve(req, env, key, cors);
       const user = await who(req, env);
       if (key === "_account" && req.method === "DELETE") { await wipe(env, user.id); return json({ ok: true }, 200, cors); }
@@ -102,3 +107,36 @@ function corsHeaders(req, env) {
 }
 const httpErr = (status, message) => Object.assign(new Error(message), { status });
 const json = (o, status, cors) => new Response(JSON.stringify(o), { status, headers: { ...cors, "content-type": "application/json; charset=utf-8" } });
+
+// aperçu d'un clip partagé : les robots de Discord, WhatsApp, iMessage… lisent les balises, les gens sont renvoyés vers l'appli
+const RANKS = [["Légendaire", 50], ["Épique", 15], ["Rare", 3]];
+const escH = s => String(s ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+async function preview(env, id, url) {
+  const app = env.APP_URL || "https://val-clg.github.io/", dest = app + url.search + "#clip-" + id, h = { apikey: env.SUPABASE_KEY };
+  let clip = null, user = null, hypes = 0;
+  try {
+    clip = (await (await fetch(`${env.SUPABASE_URL}/rest/v1/clips?id=eq.${id}&select=uid,cap,poster_url`, { headers: h })).json())[0] || null;
+    if (clip) {
+      const [u, r] = await Promise.all([
+        fetch(`${env.SUPABASE_URL}/rest/v1/profiles?id=eq.${clip.uid}&select=handle,name`, { headers: h }).then(r => r.json()),
+        fetch(`${env.SUPABASE_URL}/rest/v1/hypes?clip_id=eq.${id}&select=clip_id`, { headers: { ...h, Prefer: "count=exact", Range: "0-0" } }),
+      ]);
+      user = u[0] || null; hypes = Number((r.headers.get("content-range") || "/0").split("/")[1]) || 0;
+    }
+  } catch (e) {}
+  const rank = RANKS.find(([, n]) => hypes >= n)?.[0];
+  const title = user ? `@${user.handle} sur Klutchy${rank ? ` · clip ${rank}` : ""}` : "Klutchy";
+  const desc = clip?.cap || (rank ? `${hypes} Hypes. Regarde ce clip sur Klutchy, le réseau des clips de jeux vidéo.` : "Regarde ce clip sur Klutchy, le réseau des clips de jeux vidéo.");
+  const image = clip?.poster_url || app + "assets/brand/apercu.jpg?v=2";
+  const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${escH(title)}</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0a0b0d">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Klutchy"><meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="${escH(url.origin + url.pathname)}"><meta property="og:title" content="${escH(title)}">
+<meta property="og:description" content="${escH(desc)}"><meta property="og:image" content="${escH(image)}">
+<meta name="twitter:card" content="summary_large_image"><meta name="description" content="${escH(desc)}">
+<meta http-equiv="refresh" content="0;url=${escH(dest)}"><link rel="canonical" href="${escH(dest)}"></head>
+<body style="background:#0a0b0d;color:#fff;font-family:system-ui;text-align:center;padding:40px">
+<p><a href="${escH(dest)}" style="color:#ffd23f">Ouvrir le clip sur Klutchy</a></p>
+<script>location.replace(${JSON.stringify(dest).replace(/</g, "\\u003c")})</script></body></html>`;
+  return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" } });
+}

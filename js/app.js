@@ -383,6 +383,7 @@ function clipHTML(c) {
           <div class="more-menu" role="menu">
             <button class="mi ${mySaved().has(c.id) ? "saved" : ""}" data-save role="menuitem"><span class="ic">${icon("save")}</span><span class="ml">${mySaved().has(c.id) ? "Retirer des gardés" : "Garder"}</span></button>
             <button class="mi" data-share role="menuitem"><span class="ic">${icon("share")}</span><span class="ml">Partager</span></button>
+            ${mine && !c.demo ? `<button class="mi" data-tiktok role="menuitem"><span class="ic">${icon("share")}</span><span class="ml">Exporter pour TikTok</span></button>` : ""}
             ${mine && cloud ? `<button class="mi" data-boost role="menuitem"><span class="ic">${icon("boost")}</span><span class="ml">Booster</span></button>` : ""}
             ${mine || c.demo || !cloud ? "" : `<button class="mi" data-report role="menuitem"><span class="ic">${icon("flag")}</span><span class="ml">Signaler</span></button>`}
             ${mine ? `<button class="mi danger" data-del role="menuitem"><span class="ic">${icon("trash")}</span><span class="ml">Supprimer</span></button>` : ""}
@@ -401,11 +402,25 @@ function endHTML() {
 }
 // clavier : Entrée ou Espace ouvre aussi un profil depuis une ligne de joueur ou un nom (lecteurs d'écran, clavier d'ordinateur)
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches?.('[role="link"][tabindex="0"]')) { e.preventDefault(); e.target.click(); } });
+/* Parrainage (supabase/14-parrainage.sql) : chaque lien partagé porte ?ref=ton @. Un nouveau compte venu par ce lien
+   est compté pour toi : 1 ami = titre « Recruteur », 3 amis = cadre « Escouade ». */
+const refQ = () => { const u = me(); return u?.handle ? "?ref=" + encodeURIComponent(u.handle) : ""; };
 function inviteFriend() {
-  const url = location.origin + location.pathname, text = "Viens poster tes meilleurs moments de jeu sur Klutchy";
+  const url = location.origin + location.pathname + refQ(), text = "Viens poster tes meilleurs moments de jeu sur Klutchy";
   if (navigator.share) return navigator.share({ title: "Klutchy", text, url }).catch(() => {});
-  navigator.clipboard?.writeText(`${text} : ${url}`).catch(() => {}); toast("Lien d'invitation copié");
+  navigator.clipboard?.writeText(`${text} : ${url}`).catch(() => {}); toast("Lien copié · 3 amis inscrits = le cadre Escouade");
 }
+(() => { // arrivée par un lien d'invitation : on garde le @ jusqu'à l'inscription
+  const p = new URLSearchParams(location.search), r = p.get("ref"); if (!r) return;
+  if (/^[\w.]{2,30}$/.test(r)) try { localStorage.setItem("rsp.ref", r); } catch (e) {}
+  p.delete("ref"); history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p : "") + location.hash);
+})();
+window.checkRef = () => {
+  let r = null; try { r = localStorage.getItem("rsp.ref"); } catch (e) {}
+  if (!r || !cloud || !me() || me().handle === r) return;
+  try { localStorage.removeItem("rsp.ref"); } catch (e) {}
+  cloud.sb.rpc("claim_referral", { code: r }).then(() => {}, () => {}); // la base ne compte que les comptes de moins de 7 jours
+};
 document.addEventListener("click", e => {
   if (e.target.closest("[data-invite]")) return inviteFriend();
   if (e.target.closest("[data-top]")) { const f = $("#feed"); f.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
@@ -607,6 +622,30 @@ function afterFollow(uid) {
 }
 
 // menu « ⋯ » d'un clip : un seul ouvert, fermé en touchant ailleurs ou en changeant de clip
+/* « Exporter pour TikTok » (js/export.js) : la vidéo refaite en vertical avec @pseudo et carte de fin du rang */
+const TIER_COLOR = { commun: "#ffffff", rare: "#4da3ff", epique: "#b97bff", legendaire: "#ffc53d" };
+async function exportTikTok(c) {
+  const box = document.createElement("div"); box.className = "xport"; let gone = false;
+  box.innerHTML = `<div class="xp-card" role="dialog" aria-label="Exporter pour TikTok"><b>Exporter pour TikTok</b><p id="xpTxt">Préparation de la vidéo…</p><span class="xp-bar"><i id="xpBar"></i></span><div class="xp-act" id="xpAct"><button class="btn sec" data-xclose>Annuler</button></div></div>`;
+  document.body.append(box);
+  box.onclick = e => { if (e.target.closest("[data-xclose]") || e.target === box) { gone = true; box.remove(); } };
+  try {
+    const m = await import("./export.js");
+    if (!m.supported()) throw new Error("unsupported");
+    const t = tierOf(c), u = userById(c.uid);
+    const file = await m.tiktok({ src: c.src, handle: u.handle, tier: [t[0], t[1], TIER_COLOR[t[0]]], hypes: (c.hypes || []).length, site: location.host },
+      p => { if (!gone) { $("#xpBar").style.width = Math.round(p * 100) + "%"; $("#xpTxt").textContent = `Fabrication de la vidéo… ${Math.round(p * 100)} %`; } });
+    if (gone) return;
+    const url = URL.createObjectURL(file), share = navigator.canShare?.({ files: [file] });
+    $("#xpTxt").textContent = share ? "C'est prêt. Choisis TikTok dans la liste de partage." : "C'est prêt. Enregistre la vidéo, puis publie-la sur TikTok.";
+    $("#xpBar").style.width = "100%";
+    $("#xpAct").innerHTML = `${share ? `<button class="btn primary" data-xshare>Partager</button>` : ""}<a class="btn ${share ? "sec" : "primary"}" href="${url}" download="${file.name}">Enregistrer</a><button class="btn sec" data-xclose>Fermer</button>`;
+    $("#xpAct").querySelector("[data-xshare]")?.addEventListener("click", () => navigator.share({ files: [file], title: "Mon clip sur Klutchy" }).catch(() => {}));
+  } catch (e) {
+    console.warn(e); if (gone) return;
+    $("#xpTxt").textContent = /unsupported/.test(e.message) ? "Ton navigateur ne sait pas fabriquer la vidéo. Essaie avec Chrome ou un iPhone à jour." : "La vidéo n'a pas pu être préparée. Réessaie dans un instant.";
+  }
+}
 function closeMore() { $$(".acts.more").forEach(a => { a.classList.remove("more"); a.querySelector("[data-more]")?.setAttribute("aria-expanded", "false"); }); }
 document.addEventListener("pointerdown", e => { if (!e.target.closest(".more-wrap")) closeMore(); }, true);
 // pause au toucher, tout de suite : sur téléphone, le « click » arrive en retard (le navigateur attend de savoir si c'est un double toucher).
@@ -645,6 +684,7 @@ $("#feed").addEventListener("click", e => {
   if ((b = e.target.closest("[data-save]"))) { const list = S.saved[S.session] ||= []; toggleIn(list, c.id); save.saved(); const on = list.includes(c.id); b.classList.toggle("saved", on); b.querySelector(".ml") && (b.querySelector(".ml").textContent = on ? "Retirer des gardés" : "Garder"); learn(c, on ? 2 : -2);
     remote(!c.demo && cloud?.save(c.id, S.session, on), () => { toggleIn(list, c.id); b.classList.toggle("saved", !on); }); return toast(on ? "Ajouté à tes clips gardés" : "Retiré"); }
   if (e.target.closest("[data-share]")) return openShare(c);
+  if (e.target.closest("[data-tiktok]")) return exportTikTok(c);
   if (e.target.closest("[data-game]")) { const id = e.target.closest("[data-game]").dataset.game; S.filter = { games: [id], cats: [] }; S.ex = { games: [id], cats: [] }; return setView("results"); }
   if ((b = e.target.closest("[data-more]"))) { const a = b.closest(".acts"), on = !a.classList.contains("more"); closeMore(); a.classList.toggle("more", on); b.setAttribute("aria-expanded", on); return; }
   if (e.target.closest("[data-report]")) return Mod.report("clip", c.id, `le clip de @${userById(c.uid).handle}`, c.uid);
@@ -735,7 +775,9 @@ function renderShare() {
 }
 $("#shList").onclick = e => { const b = e.target.closest("[data-key]"); if (!b) return; toggleIn(shPick, b.dataset.key); renderShare(); };
 $("#shSearch").addEventListener("input", renderShare);
-const clipUrl = c => location.origin + location.pathname + "#clip-" + c.id;
+// lien partagé : par le relais (aperçu propre au clip : couverture, @pseudo, rang), qui renvoie vers l'appli
+const MEDIA_URL = (window.RESPAWN_CONFIG?.mediaUrl || "").replace(/\/$/, "");
+const clipUrl = c => MEDIA_URL && !c.demo ? `${MEDIA_URL}/c/${c.id}${refQ()}` : location.origin + location.pathname + refQ() + "#clip-" + c.id;
 $("#shCopy").onclick = () => { navigator.clipboard?.writeText(clipUrl(shClip)).catch(() => {}); learn(shClip, 1); toast("Lien copié"); };
 // partager vers les autres applis du téléphone (WhatsApp, Instagram, Snap…) : le lien ouvre le clip, même sans compte
 async function shareNative(c) {
@@ -1162,7 +1204,7 @@ $("#acDelete").onclick = async () => {
 };
 
 /* ================= inbox: notifications ================= */
-const NTYPES = { like: ["heart", "var(--like)", "a aimé ton clip"], comment: ["chat", "var(--accent)", "a commenté"], hype: ["bolt", "var(--hype)", "a hypé ton clip, il remonte dans Pour toi"], follow: ["user", "var(--accent)", "s'est abonné à toi"], cmlike: ["heart", "var(--like)", "a aimé ton commentaire"], lobby: ["swords", "var(--accent)", "a rejoint ton lobby"] };
+const NTYPES = { referral: ["user", "#ffd23f", "a rejoint Klutchy grâce à toi"], like: ["heart", "var(--like)", "a aimé ton clip"], comment: ["chat", "var(--accent)", "a commenté"], hype: ["bolt", "var(--hype)", "a hypé ton clip, il remonte dans Pour toi"], follow: ["user", "var(--accent)", "s'est abonné à toi"], cmlike: ["heart", "var(--like)", "a aimé ton commentaire"], lobby: ["swords", "var(--accent)", "a rejoint ton lobby"] };
 function renderInbox(v, opts) {
   $("#activity").classList.toggle("hidden", v !== "activity"); $("#msgs").classList.toggle("hidden", v !== "messages"); $("#hubsPane").classList.toggle("hidden", v !== "hubs");
   if (v === "activity") renderActivity(); else { if (opts.conv) S.convId = opts.conv; renderConvs(); renderThread(); }
@@ -1188,7 +1230,7 @@ $("#activity").addEventListener("click", e => {
   let t;
   if (e.target.closest("[data-follow],[data-user]")) return;
   if ((t = e.target.closest("[data-af]"))) { S.actFilter = t.dataset.af; return renderActivity(); }
-  if ((t = e.target.closest("[data-n]"))) { const n = S.notifs.find(x => x.id === t.dataset.n); if (!n) return; if (n.type === "follow") return openProfile(n.from); if (n.type === "lobby") return setView("lobbies"); if (n.clipId) { S.back = "activity"; openClip(n.clipId); if (n.type === "comment" || n.type === "cmlike") { const c = clipById(n.clipId); if (c) openComments(c); } } }
+  if ((t = e.target.closest("[data-n]"))) { const n = S.notifs.find(x => x.id === t.dataset.n); if (!n) return; if (n.type === "follow" || n.type === "referral") return openProfile(n.from); if (n.type === "lobby") return setView("lobbies"); if (n.clipId) { S.back = "activity"; openClip(n.clipId); if (n.type === "comment" || n.type === "cmlike") { const c = clipById(n.clipId); if (c) openComments(c); } } }
 });
 
 /* ================= inbox: messages ================= */
@@ -1346,8 +1388,37 @@ function openUpload(gameId) {
   if (upFile && !gameId) { $("#upDraft").classList.remove("hidden"); return open("upload"); }
   $("#upDraft").classList.add("hidden");
   upFile = null; upCat = null; upGame = gameId || null; upLimit = 35; upPoster = ""; upPosterOwn = false; $("#coverPick").style.display = "none"; $("#uTitle").value = ""; $("#uSearch").value = ""; $("#preview").style.display = "none"; $("#drop").style.display = ""; $("#file").value = "";
-  window.Editor?.reset(); renderUpGames(); chipCats($("#uCats"), [], id => { upCat = id; checkUp(); }, true); checkUp(); open("upload");
+  window.Editor?.reset(); renderUpGames(); chipCats($("#uCats"), [], id => { upCat = id; checkUp(); }, true); checkUp(); upGuide(); open("upload");
 }
+/* Le clip coincé sur la console est ce qui fait abandonner : dans Publier, on demande une fois sur quoi on joue
+   et on montre tout de suite comment avoir la vidéo sur son téléphone (le choix est gardé : rsp.platform). */
+const GUIDE = {
+  ps: ["PlayStation", "Sur la PS5 : Paramètres › Captures et diffusions › Captures › active « Téléchargement automatique ». Puis sur ton téléphone : appli <b>PlayStation App</b> › Bibliothèque › Captures › enregistre la vidéo."],
+  xbox: ["Xbox", "Tes captures partent en ligne toutes seules. Sur ton téléphone : appli <b>Xbox</b> › ta bibliothèque › Captures › « Enregistrer »."],
+  switch: ["Switch", "Sur la console : Album › choisis la vidéo › Publier/Envoyer › « Envoyer vers un smartphone », puis scanne le QR code avec ton téléphone."],
+  pc: ["PC", "Enregistre avec Steam, NVIDIA (Alt+F10 : les 30 dernières secondes), AMD (Ctrl+Maj+S) ou la Xbox Game Bar (Win+Alt+R), puis ouvre Klutchy sur ton PC et publie depuis le navigateur."],
+  phone: ["Téléphone", "Enregistre l'écran de ton téléphone pendant la partie (Centre de contrôle sur iPhone, réglages rapides sur Android), puis choisis la vidéo ici."],
+};
+function upGuide() {
+  const el = $("#upGuide"); if (!el) return;
+  let p = null; try { p = localStorage.getItem("rsp.platform"); } catch (e) {}
+  const share = isAndroid && ["ps", "xbox", "switch", "phone"].includes(p);
+  el.innerHTML = `<p class="ug-q">${p ? "Ta vidéo est sur" : "Tu joues sur quoi ?"}</p><div class="ug-chips">${Object.entries(GUIDE).map(([k, [n]]) => `<button type="button" class="chip ${k === p ? "on" : ""}" data-plat="${k}">${n}</button>`).join("")}</div>` +
+    (p ? `<div class="install-tip ug-tip">${GUIDE[p][1]}${share ? `<span class="ug-share">Plus rapide : dans l'appli de ta console ou ta galerie, touche <b>Partager › Klutchy</b> (Klutchy installé sur l'écran d'accueil).</span>` : ""}</div>` : "");
+  el.style.display = upFile ? "none" : "";
+}
+$("#upGuide")?.addEventListener("click", e => { const b = e.target.closest("[data-plat]"); if (!b) return; try { localStorage.setItem("rsp.platform", b.dataset.plat); } catch (x) {} upGuide(); });
+/* vidéo reçue par « Partager › Klutchy » (sw.js l'a gardée) : on ouvre Publier avec elle, une fois connecté */
+window.checkShare = async () => {
+  if (!/[?&]partage=1/.test(location.search)) return;
+  if (!me()) return askAccount("publier ta vidéo");
+  { const q = new URLSearchParams(location.search); q.delete("partage"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
+  try {
+    const c = await caches.open("klutchy-partage"), r = await c.match("partage-video"); if (!r) return;
+    const b = await r.blob(), f = new File([b], decodeURIComponent(r.headers.get("x-name") || "clip.mp4"), { type: b.type || "video/mp4" });
+    await c.delete("partage-video"); upFile = null; openUpload(); setFile(f);
+  } catch (e) { toast("Impossible de récupérer la vidéo partagée"); }
+};
 $("#uGames").onclick = e => {
   if (e.target.closest("[data-add]")) return openAddGame(id => { upGame = id; $("#uSearch").value = ""; renderUpGames(); checkUp(); });
   if (e.target.closest("[data-more]")) { upLimit += 70; return renderUpGames(); }
@@ -1358,7 +1429,7 @@ $("#upDraftX").onclick = () => { upFile = null; openUpload(); };
 function setFile(f) {
   if (!f || !f.type.startsWith("video/")) return toast("Choisis un fichier vidéo");
   upFile = f; upPoster = ""; upPosterOwn = false; const pv = $("#pv"); pv.src = URL.createObjectURL(f); window.Editor?.onFile(f);
-  $("#preview").style.display = "block"; $("#drop").style.display = "none"; $("#coverPick").style.display = ""; $("#cpRange").value = 3; $("#cpImg").removeAttribute("src");
+  $("#preview").style.display = "block"; $("#drop").style.display = "none"; $("#upGuide") && ($("#upGuide").style.display = "none"); $("#coverPick").style.display = ""; $("#cpRange").value = 3; $("#cpImg").removeAttribute("src");
   pv.addEventListener("loadeddata", () => { pv.currentTime = Math.min(.3, (pv.duration || 1) / 10); }, { once: true });
   checkUp();
 }
@@ -1533,6 +1604,7 @@ async function enterGuest() {
   renderTaste(); setView("feed"); if (S.offline) offBar(); else saveSnap();
   let inv = null; try { inv = sessionStorage.getItem("rsp.invite"); } catch (e) {}
   if (inv) return askAccount("rejoindre le QG où tu es invité");
+  if (/[?&]partage=1/.test(location.search)) return askAccount("publier ta vidéo");
   openFromHash();
 }
 function leaveGuest() {
@@ -1625,7 +1697,7 @@ window.afterSyncApp = () => afterSync();
 function afterSync() {
   if (!me()) return;
   window.Mod?.afterSync();
-  window.checkInvite?.();
+  window.checkInvite?.(); window.checkShare?.(); window.checkRef?.();
   renderMe(); renderBadges(); renderSuggest(); renderTaste(); window.Quests?.poke();
   const v = S.view;
   if (FEEDS.includes(v)) { const els = $$("#feed .clip"); if (!els.length) renderFeed(); else els.forEach(el => { const c = clipById(el.dataset.id); if (c) refreshClip(c); }); }

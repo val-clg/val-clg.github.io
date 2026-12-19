@@ -520,7 +520,7 @@ const Intro = {
 };
 
 /* ================= guide : récupérer ses clips ================= */
-$("#clipGuideBtn")?.addEventListener("click", () => open("clipguide"));
+$("#clipGuideBtn")?.addEventListener("click", () => open("clipguide")); // (le guide est maintenant dans Publier : upGuide dans app.js)
 
 /* ================= branchement sur la navigation de l'app ================= */
 window.Social = {
