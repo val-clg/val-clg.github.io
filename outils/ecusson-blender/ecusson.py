@@ -260,5 +260,46 @@ if "--court" in ARGS:
     sc.render.filepath = os.path.join(os.path.abspath(arg("--court")), "f_")
     bpy.ops.render.render(animation=True)
 
+if "--connexion" in ARGS:
+    # l'écran de connexion : boucle de 5 s, 800×600 (l'appli la recadre en « cover »). L'écusson est posé de face ;
+    # une pichenette le fait sauter vers nous en faisant un tour complet sur lui-même, comme une pièce qu'on lance ;
+    # il retombe de face avec un petit tassement, une bande de lumière passe sur le vernis, puis il reste immobile.
+    FPS, N = 30, 150
+    W = int(arg("--w", 800)); sc.render.resolution_x, sc.render.resolution_y = W, W * 3 // 4
+    sc.render.fps = FPS; sc.frame_start, sc.frame_end = 1, N
+    sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = .5
+    cam.location = (0, 0, float(arg("--cam", 11.5))); cam_d.shift_y = -.04
+    po = lambda n: (lambda p: 1 - (1 - p) ** n)
+    sine = lambda p: -(math.cos(math.pi * p) - 1) / 2
+    def pose(t):
+        z, rx, rz, sc_ = 0.0, 0.0, 0.0, 1.0
+        if t < .22:                                    # il se tasse avant le saut
+            p = po(3)(t / .22); z = -.12 * p; sc_ = 1 - .03 * p
+        elif t < 1.0:                                  # le saut : un tour complet, vers la caméra
+            p = (t - .22) / .78
+            z = -.12 * (1 - p) + 6.2 * p * (1 - p); sc_ = .97 + .03 * p
+            rx = -2 * math.pi * (.65 * p + .35 * sine(p)); rz = .16 * math.sin(math.pi * p)
+        elif t < 1.6:                                  # il retombe de face, tassement puis petit rebond amorti
+            u = t - 1.0
+            z = -.06 * math.exp(-u * 9) * math.sin(min(u / .3, 1) * math.pi) if u < .3 else 0
+            rx = .07 * math.exp(-u * 7) * math.sin(u * 2 * math.pi / .32)
+            sc_ = 1 - .025 * math.exp(-u * 10) * math.sin(min(u / .2, 1) * math.pi)
+        return z, rx, rz, sc_
+    bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
+    for fr in range(1, N + 2):
+        z, rx, rz, s_ = pose((fr - 1) / FPS)
+        badge.location = (0, 0, z); badge.rotation_euler = (rx, 0, rz); badge.scale = (s_, s_, s_)
+        for p_ in ("location", "rotation_euler", "scale"): badge.keyframe_insert(p_, frame=fr)
+    f = lambda t: 1 + round(t * FPS)
+    balai.location = (-6, 1.5, 3); balai.keyframe_insert("location", frame=f(1.35))
+    balai.location = (6, 1.5, 3); balai.keyframe_insert("location", frame=f(2.15))
+    balai.data.energy = 0; balai.data.keyframe_insert("energy", frame=f(1.3)); balai.data.keyframe_insert("energy", frame=f(2.2))
+    balai.data.energy = 1400 * LUM; balai.data.keyframe_insert("energy", frame=f(1.4)); balai.data.keyframe_insert("energy", frame=f(2.1))
+    os.makedirs(arg("--connexion"), exist_ok=True)
+    sc.render.filepath = os.path.join(os.path.abspath(arg("--connexion")), "f_")
+    if "--frames" in ARGS:
+        a_, b_ = map(int, arg("--frames").split("-")); sc.frame_start, sc.frame_end = a_, b_
+    bpy.ops.render.render(animation=True)
+
 if "--blend" in ARGS:
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(arg("--blend")))

@@ -86,3 +86,17 @@ ffmpeg -y -i apercu-ancien.jpg -i assets/brand/lockup-blanc.png -filter_complex 
 ```
 
 Puis augmenter le `?v=N` des icônes (`index.html`, `manifest.webmanifest`, `sw.js`, `js/app.js`, pages légales) et de `apercu.jpg` (balises `og:image` et `twitter:image` de `index.html`), et la `VERSION` de `sw.js`.
+
+## Boucle de l'écran de connexion (`assets/ecusson-connexion.mp4`)
+
+5 s en 800 × 600, aussi utilisée sur la page « Installe Klutchy ». L'appli la recadre en « cover » : garder l'écusson centré.
+
+```bash
+$B -b -P ecusson.py -- --connexion connexion/ --frames 1-50 --samples 96     # puis 51-100 et 101-150
+ffmpeg -y -framerate 30 -i connexion/f_%04d.png -f lavfi -i color=c=0x0b0b0c:s=800x600:r=30 \
+  -filter_complex "[1]format=gbrp[b];[0]format=gbrap[a];[b][a]overlay=shortest=1:format=gbrp,format=yuv420p" \
+  -c:v libx264 -preset slow -crf 22 -movflags +faststart -an assets/ecusson-connexion.mp4
+ffmpeg -y -i assets/ecusson-connexion.mp4 -frames:v 1 -q:v 3 assets/ecusson-connexion.jpg
+```
+
+Puis augmenter le `?v=N` des deux balises `<video>` de `index.html` et la `VERSION` de `sw.js`.
