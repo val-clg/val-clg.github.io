@@ -8,9 +8,9 @@ Sources HyperFrames du logo (décembre 2026). L'écusson est commun à tous les 
 | --- | --- | --- |
 | `icone/` | icône 1024 px, écusson de face sur fond `#0a0b0d` | `assets/icons/klutchy-{32,180,192,512,1024}.png` |
 | `icone-maskable/` | même icône avec plus de marge (Android découpe en cercle) | `assets/icons/klutchy-maskable-512.png` |
-| `ecusson-detoure/` | écusson seul sur fond transparent | `assets/brand/k-chrome.png` (carré 400 px) |
+| `ecusson-detoure/` | écusson seul sur fond transparent | plus utilisé : depuis le 20 décembre 2026, `assets/brand/k-chrome.png` est rendu dans Blender (`outils/ecusson-blender/`) |
 | `logo/` | logo complet écusson + LUTCHY blanc, sur fond sombre | présentations |
-| `logo-detoure/` | logo complet sur fond transparent | `assets/brand/lockup-blanc.png` (1210 px de large) |
+| `logo-detoure/` | logo complet sur fond transparent | `assets/brand/lockup-blanc.png` (1210 px de large) : seul le mot LUTCHY en vient encore, l'écusson y est remplacé par celui de Blender (`outils/ecusson-blender/`) |
 | `apercu/` | aperçu des liens partagés, 1200×630 (logo complet, phrase, traits jaunes) | `assets/brand/apercu.jpg` (augmenter le `?v=N` dans les balises `og:image` et `twitter:image` de `index.html`) |
 | `lancement/` | ancienne intro 3D, 1080×1920, 4,4 s (remplacée le 20 décembre 2026 par celle de `outils/ecusson-blender/`) | plus utilisée |
 

@@ -46,7 +46,7 @@ if (typeof TYPE_DESC !== "undefined") TYPE_DESC.sign = "Un tampon posé sur chac
     b_manche: ["b-manche", '<span class="cd n">3</span><span class="cd m">Manche</span>'],
     b_continue: ["b-continue", '<span class="cd w">Continue ?</span><div class="cnt"><div class="strip">' + [9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map(n => `<span class="cd">${n}</span>`).join("") + "</div></div>"],
     b_record: ["b-record", '<span class="cd l1">Nouveau</span><span class="cd l2">Record</span><span class="cd l3">Nouveau record · nouveau record ·</span>'],
-    b_officiel: ["b-officiel", '<img class="kbig" src="assets/brand/k-chrome.png?v=3" alt="">'],
+    b_officiel: ["b-officiel", '<img class="kbig" src="assets/brand/k-chrome.png?v=4" alt="">'],
   };
   const fl = window.frameLayers, ba = window.bannerArt, hb = window.hasBannerArt;
   window.frameLayers = (id, size) => {

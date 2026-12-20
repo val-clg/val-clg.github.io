@@ -170,7 +170,10 @@ sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_mod
 
 if "--still" in ARGS:
     size = int(arg("--size", 1024))
-    sc.render.resolution_x = sc.render.resolution_y = size
+    sc.render.resolution_x = int(arg("--w", size)); sc.render.resolution_y = int(arg("--h", size))
+    # même cadrage que les images du logo (hf-ecusson) : champ vertical de 30°, et décalage pour le logo complet
+    cam_d.sensor_fit = "VERTICAL"; cam_d.angle_y = math.radians(30)
+    cam_d.shift_x = float(arg("--shiftx", 0))
     badge.rotation_euler = (0, 0, 0)
     cam.location = (0, 0, float(arg("--cam", 4.6)))
     sc.render.filepath = os.path.abspath(arg("--still"))

@@ -48,3 +48,19 @@ ffmpeg -y -i court/f_0045.png -f lavfi -i color=c=black:s=480x480 -filter_comple
 ```
 
 Puis augmenter le `?v=N` des deux fichiers (`index.html`, et `sw.js` pour l'image) et la `VERSION` de `sw.js`.
+
+## Écusson seul et logo complet (`assets/brand/`)
+
+Même cadrage que les anciennes images du logo (champ vertical de 30°), pour garder la même taille et la même place.
+
+```bash
+# écusson seul : k-chrome.png, carré 400 px
+$B -b -P ecusson.py -- --still k1024.png --size 1024 --cam 6.17 --samples 192
+ffmpeg -y -i k1024.png -vf "crop=694:694:164:158,scale=400:400:flags=lanczos" assets/brand/k-chrome.png
+# logo complet : l'écusson rendu à gauche, puis posé sur le mot LUTCHY du logo (tout ce qui est à gauche de x = 305 est effacé)
+$B -b -P ecusson.py -- --still lock3000.png --w 3000 --h 1000 --cam 7.48 --shiftx 1.05 --samples 160
+ffmpeg -y -i lock3000.png -vf "crop=2276:496:168:252,scale=1210:-1:flags=lanczos" badge.png
+ffmpeg -y -i lockup-blanc.png -i badge.png -filter_complex "[0]format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(lt(X,305),0,alpha(X,Y))'[t];[t][1]overlay=format=auto,format=rgba" assets/brand/lockup-blanc.png
+```
+
+Puis augmenter le `?v=N` de `k-chrome.png` et `lockup-blanc.png` partout où ils sont cités (`index.html`, pages légales, `sw.js`, `css/arene.css`, `js/export.js`, `js/objets.js`) et la `VERSION` de `sw.js`.
