@@ -12,7 +12,7 @@ Sources HyperFrames du logo (décembre 2026). L'écusson est commun à tous les 
 | `logo/` | logo complet écusson + LUTCHY blanc, sur fond sombre | présentations |
 | `logo-detoure/` | logo complet sur fond transparent | `assets/brand/lockup-blanc.png` (1210 px de large) |
 | `apercu/` | aperçu des liens partagés, 1200×630 (logo complet, phrase, traits jaunes) | `assets/brand/apercu.jpg` (augmenter le `?v=N` dans les balises `og:image` et `twitter:image` de `index.html`) |
-| `lancement/` | intro 3D, 1080×1920, 4,4 s | `assets/intro-logo.mp4` + `.jpg` (carré 720 px) |
+| `lancement/` | ancienne intro 3D, 1080×1920, 4,4 s (remplacée le 20 décembre 2026 par celle de `outils/ecusson-blender/`) | plus utilisée |
 
 ## Refaire les images
 

@@ -1,0 +1,37 @@
+# Écusson Klutchy dans Blender
+
+L'écusson du logo fabriqué comme un vrai pin's émaillé : socle et bord en métal doré, émail jaune `#ffd23f` coulé dans la cuvette (vernis épais, légère peau d'orange), K en laque noire sur son liseré brun, billes noires serties. Le dessin (forme, K, liseré, place et taille des billes) est lu dans `hf-ecusson/ecusson-detoure/assets/ecusson3d.js` : c'est le même que celui du logo, il n'y a rien à recopier.
+
+Blender 5.3 (gratuit, sans compte) est installé dans `~/Applications/Blender.app`. Tout se fait en ligne de commande, sans ouvrir Blender :
+
+```bash
+B=~/Applications/Blender.app/Contents/MacOS/Blender
+```
+
+## Image fixe (fond transparent)
+
+```bash
+$B -b -P ecusson.py -- --still ecusson.png --size 1024
+```
+
+Options : `--samples 160` (qualité), `--lum .22` (force de la lumière), `--cam 4.6` (distance de la caméra), `--vue Standard` (rendu des couleurs).
+
+## Intro (4,4 s, carré)
+
+1. Le pin's nu, en métal doré, tombe et se pose de face.
+2. L'émail jaune est coulé : il monte en biais dans la cuvette, dans le sens de la coupe du bouton Hype.
+3. Le K tombe dedans et s'enfonce (petite secousse).
+4. Les billes sont serties une à une, du K vers le bord.
+5. Le poli : une bande de lumière passe une fois sur le vernis.
+
+```bash
+$B -b -P ecusson.py -- --intro images/ --size 720 --samples 96
+ffmpeg -y -framerate 30 -i images/f_%04d.png -f lavfi -i color=c=0x0a0b0d:s=720x720:r=30 \
+  -filter_complex "[1][0]overlay=shortest=1,format=yuv420p" -c:v libx264 -crf 20 -preset slow -an -movflags +faststart intro.mp4
+```
+
+Pour l'appli : le fond de l'écran de lancement est noir pur, remplacer `0x0a0b0d` par `black` et écrire dans `assets/intro-logo.mp4`, puis `ffmpeg -y -sseof -0.1 -i assets/intro-logo.mp4 -frames:v 1 -q:v 3 assets/intro-logo.jpg`, et augmenter le `?v=N` (`index.html`, `sw.js`) et la `VERSION` de `sw.js`.
+
+Compter environ 15 s par image sur un Mac M1 en 720 px (132 images). `--frames 1-30` ne rend qu'une partie : rendre par morceaux de 33 images, un rendu d'un seul tenant s'est déjà arrêté en route sans erreur.
+
+`--blend fichier.blend` enregistre la scène pour l'ouvrir dans Blender et la retoucher à la main.
