@@ -103,10 +103,10 @@ Puis augmenter le `?v=N` des deux balises `<video>` de `index.html` et la `VERSI
 
 ## Écusson interactif de l'écran de connexion (`assets/brand/ecusson-tour.webp`)
 
-Un tour complet sur l'axe vertical en 72 vues carrées de 320 px, rangées en planche de 12 × 6 (fond transparent). `js/ecusson-tour.js` affiche la vue qui suit le doigt.
+Un tour complet sur l'axe vertical en 72 vues carrées de 400 px, rangées en planche de 12 × 6 (fond transparent). `js/ecusson-tour.js` affiche la vue qui suit le doigt.
 
 ```bash
-$B -b -P ecusson.py -- --tour tour/ --size 320 --samples 96
+$B -b -P ecusson.py -- --tour tour/ --size 400 --cam 5.6 --samples 96
 ffmpeg -y -framerate 1 -i tour/v_%04d.png -vf "tile=12x6" -frames:v 1 -c:v libwebp -pix_fmt yuva420p -quality 82 assets/brand/ecusson-tour.webp
 ffmpeg -y -i tour/v_0001.png -c:v libwebp -pix_fmt yuva420p -quality 85 -frames:v 1 assets/brand/ecusson-tour-0.webp   # image d'attente
 ```
