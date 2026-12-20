@@ -1914,12 +1914,13 @@ addEventListener("appinstalled", () => { $("#instCard").classList.add("hidden");
       g.live = true; g.t = Date.now(); g.x += 10;
       const to = g.st ? viewEl(g.st.v) : null;
       if (to && to !== g.cur) { g.els = navShowUnder(to, g.st.v); if (FEEDS.includes(g.st.v)) to.scrollTop = g.st.top; }
-      g.cur.classList.add("nav-top");
+      g.cur.classList.add("nav-top"); g.w = g.cur.offsetWidth; // mesuré une fois : aucune lecture de mise en page pendant le geste
     }
-    if (e.cancelable) e.preventDefault();
-    g.dx = Math.max(0, e.touches[0].clientX - g.x); const p = g.dx / g.cur.offsetWidth;
+    // écouteur passif : le navigateur défile sans attendre le script ; touch-action:pan-y (recadrage.css) empêche déjà
+    // le défilement horizontal natif, plus besoin de preventDefault
+    g.dx = Math.max(0, e.touches[0].clientX - g.x); const p = g.dx / g.w;
     g.cur.style.transform = `translateX(${g.dx}px)`; g.els.forEach(el => el.style.transform = `translateX(${-26 * (1 - p)}%)`);
-  }, { passive: false });
+  }, { passive: true });
   const end = () => {
     if (!g) return; const k = g; g = null; if (!k.live) return;
     const w = k.cur.offsetWidth, v = k.dx / Math.max(1, Date.now() - k.t), go = k.dx > w * .33 || (k.dx > 50 && v > .45);
@@ -1992,16 +1993,19 @@ addEventListener("appinstalled", () => { $("#instCard").classList.add("hidden");
       if (Math.abs(dy) * 1.3 > Math.abs(dx) || (dx > 0 && g.back)) { g = null; return; }
       g.live = true; g.t = Date.now(); g.x += Math.sign(dx) * 10;
       g.moving = dx < 0 && !g.next ? [g.cur] : panes(g.cur); // vers le profil du créateur, c'est toute la page qui part
+      // tout ce qu'il faut mesurer, une seule fois, avant d'écrire le moindre style : pas de mise en page forcée à chaque mouvement
+      g.w = g.cur.offsetWidth;
+      const L = b => b ? b.getBoundingClientRect().left : 0, l0 = L(g.on);
+      g.dNext = g.on && g.next ? L(g.next) - l0 : 0; g.dPrev = g.on && g.prev ? L(g.prev) - l0 : 0;
       document.body.classList.add("sw-drag");
     }
-    if (e.cancelable) e.preventDefault();
     g.dx = e.touches[0].clientX - g.x;
     const ok = g.dx < 0 ? (g.next || g.uid) : g.prev, f = ok ? .45 : .12;
-    const op = ok ? 1 - Math.min(.35, Math.abs(g.dx) / g.cur.offsetWidth * .5) : 1;
+    const op = ok ? 1 - Math.min(.35, Math.abs(g.dx) / g.w * .5) : 1;
     g.moving.forEach(m => { m.style.transform = `translateX(${g.dx * f}px)`; m.style.opacity = op; });
-    const nb = g.dx < 0 ? g.next : g.prev;
-    if (g.on && nb) { const d = nb.getBoundingClientRect().left - g.on.getBoundingClientRect().left; g.on.style.setProperty("--sx", `${d * Math.min(1, Math.abs(g.dx) / (g.cur.offsetWidth * .6))}px`); }
-  }, { passive: false });
+    const nb = g.dx < 0 ? g.next : g.prev, d = g.dx < 0 ? g.dNext : g.dPrev;
+    if (g.on && nb) g.on.style.setProperty("--sx", `${Math.round(d * Math.min(1, Math.abs(g.dx) / (g.w * .6)))}px`);
+  }, { passive: true });
   const end = () => {
     if (!g) return; const k = g; g = null; if (!k.live) return;
     const w = k.cur.offsetWidth, sp = Math.abs(k.dx) / Math.max(1, Date.now() - k.t), far = Math.abs(k.dx) > w * .22 || (Math.abs(k.dx) > 40 && sp > .4);
@@ -2044,10 +2048,10 @@ addEventListener("appinstalled", () => { $("#instCard").classList.add("hidden");
   feed.addEventListener("touchmove", e => {
     if (!g) return; const dy = e.touches[0].clientY - g.y, dx = e.touches[0].clientX - g.x;
     if (!g.live) { if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return; if (dy <= 0 || Math.abs(dx) > dy) { g = null; return; } g.live = true; g.y += 8; }
-    if (e.cancelable) e.preventDefault();
+    // passif : le fil défile sans attendre le script ; tout en haut, overscroll-behavior-y:none (recadrage.css) coupe le rebond natif
     g.d = Math.max(0, e.touches[0].clientY - g.y) * .55; // le fil résiste un peu, comme un élastique
     feed.style.transform = `translateY(${g.d * .55}px)`; set(g.d);
-  }, { passive: false });
+  }, { passive: true });
   const end = () => {
     if (!g) return; const k = g; g = null; if (!k.live) return;
     feed.style.transition = "transform .35s var(--ease)"; feed.style.transform = ""; setTimeout(() => feed.style.transition = "", 360);

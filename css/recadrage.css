@@ -212,3 +212,10 @@ div.empty h2{font-family:var(--display);font-weight:800;font-style:italic;text-t
   .auth .hero .ecu-zone{bottom:22%}
   .auth .hero .ecu-tour{width:min(34vw,50vh,420px)}
 }
+
+/* Fluidité au doigt (20 décembre 2026) : les gestes de l'appli (changer d'onglet, revenir en arrière, tirer pour
+   rafraîchir) écoutent le doigt sans bloquer le défilement (écouteurs passifs, js/app.js). C'est le navigateur qui
+   empêche le défilement horizontal pendant ces gestes, grâce à touch-action ; les listes horizontales (puces, jeux…)
+   sont elles-mêmes des zones qui défilent, elles gardent leur défilement horizontal. */
+.app,.page,.activity,.convs,#explore,#profile,#search,#inbox,#hubsPane{touch-action:pan-y pinch-zoom}
+.feed{overscroll-behavior-y:none}
