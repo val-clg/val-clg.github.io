@@ -156,3 +156,40 @@ div.empty h2{font-family:var(--display);font-weight:800;font-style:italic;text-t
 
 /* ---- Explorer : « Choisis un jeu ou un type » était coupé de quelques pixels dans le bouton du bas */
 .ex-cta .btn{padding-left:14px;padding-right:14px;min-width:0}
+
+/* ===== Deuxième passage (20 décembre 2026), mesuré écran par écran en 375×812, connecté ===== */
+
+/* ---- Haut du fil : la couleur de manette choisie dans la boutique teintait encore la loupe (carré gris clair)
+   et l'onglet actif (bloc sombre derrière « Pour toi »). Killfeed : la barre du haut ne prend plus cette couleur. */
+@media (max-width:1023.98px){
+  html[data-pad] .topbar>button:nth-child(-n+3),html[data-pad] .topbar>button:nth-child(-n+3).on{background:none!important;border-color:transparent!important;animation:none!important}
+  html[data-pad] .topbar>button:nth-child(-n+3){color:rgba(255,255,255,.62)!important}
+  html[data-pad] .topbar>button:nth-child(-n+3).on{color:#fff!important;box-shadow:inset 0 -3px 0 var(--accent)!important}
+  html[data-pad] .top-search{background:rgba(0,0,0,.45)!important;color:#fff!important}
+}
+
+/* ---- Pages sans barre du haut (Classement, Profil, Objectifs, Recherche) : elles gardaient 58 px vides en haut,
+   réservés à une barre cachée. Elles commencent maintenant à 16 px, comme le Social.
+   Le profil ouvert depuis un autre écran garde la place de sa flèche « Retour ». */
+@media (max-width:1023.98px){
+  #p-classement,#p-quests,#search,#profile:not(:has(.pback)){padding-top:calc(16px + var(--top))}
+}
+
+/* ---- Onglets du Social (QG, Messages, Activité, Lobbies) : la zone à toucher faisait la largeur du mot
+   (17 px pour « QG »). Elle s'élargit de 9 px de chaque côté, sans changer le dessin. */
+.inbox>.seg button,.seg-lob button{position:relative}
+.inbox>.seg button::before,.seg-lob button::before{content:"";position:absolute;top:0;bottom:0;left:-9px;right:-9px}
+
+/* ---- Profil : la grille des clips s'arrêtait à 4 px des bords, ni collée ni alignée.
+   Elle s'aligne maintenant sur les 16 px de marge du reste de la page. */
+@media (max-width:1023.98px){
+  .page>.grid{margin-left:0;margin-right:0}
+}
+/* le @pseudo (qui ouvre « Comptes ») ne faisait que 21 px de haut à toucher */
+.handle.acc-btn{padding-top:8px;padding-bottom:8px;margin-top:-8px;margin-bottom:-8px}
+
+/* ---- Objectifs : « Tout récupérer » est l'action jaune de l'écran ; quand il est là, les « Récupérer » et
+   « Prendre » de chaque objectif passent en contour blanc (un seul bouton jaune par écran).
+   Ces petits boutons passent aussi à 36 px de haut au lieu de 30. */
+#p-quests:has(.q-all) [data-claim].btn.primary{background:transparent;border:1.5px solid #fff;color:#fff;clip-path:none;font-style:normal}
+#p-quests [data-claim].btn.sm{min-height:36px}
