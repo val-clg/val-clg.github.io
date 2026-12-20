@@ -1,6 +1,6 @@
 // Service worker: lets Klutchy open like an installed app and work offline.
 // Bump VERSION whenever app files change so installed copies update.
-const VERSION = "klutchy-v94";
+const VERSION = "klutchy-v95";
 const IMG = "klutchy-images"; // gardé d'une version à l'autre
 const SHELL = [
   "./", "index.html", "css/app.css", "css/arene.css", "css/finitions.css", "css/social.css", "css/killfeed.css", "css/recompenses.css", "css/objets.css", "css/recadrage.css", "js/ecran.js", "js/ecusson-tour.js", "assets/brand/ecusson-tour-0.webp?v=2", "js/config.js", "js/app.js", "js/social.js", "js/quests.js", "js/recompenses.js", "js/moderation.js", "js/permissions.js", "js/rewards.js", "js/objets.js", "js/editor.js", "js/desktop.js", "js/cloud.js", "js/compress.js", "js/fx3d.js", "js/smooth.js", "manifest.webmanifest",

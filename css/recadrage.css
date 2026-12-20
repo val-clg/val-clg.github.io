@@ -198,12 +198,15 @@ div.empty h2{font-family:var(--display);font-weight:800;font-style:italic;text-t
    (js/ecusson-tour.js). Plus de logo complet en haut à gauche ni de petit écusson au-dessus du titre. */
 .auth .hero{height:38%;min-height:260px}
 .auth .hero .ecu-zone{position:absolute;inset:0;display:grid;place-items:center;z-index:2;pointer-events:none}
-.auth .hero .ecu-tour{width:min(64vw,34vh,280px);aspect-ratio:1;pointer-events:auto;touch-action:none;cursor:grab;
+.ecu-tour{aspect-ratio:1;pointer-events:auto;touch-action:none;cursor:grab;
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;will-change:transform;
   background:url(../assets/brand/ecusson-tour-0.webp?v=2) center/contain no-repeat}
-.auth .hero .ecu-tour.pret{background:none}
-.auth .hero .ecu-tour:active{cursor:grabbing}
-.auth .hero .ecu-tour canvas{display:block;width:100%;height:100%}
+.ecu-tour.pret{background:none}
+.ecu-tour:active{cursor:grabbing}
+.ecu-tour canvas{display:block;width:100%;height:100%}
+.auth .hero .ecu-tour{width:min(64vw,34vh,280px)}
+/* page « Installe Klutchy » : le même écusson, à la place de l'ancienne vidéo et du logo complet */
+.gate .gate-ecu{flex:none;width:min(58vw,30vh,240px);margin:0 auto}
 @media (min-width:1024px) and (min-height:560px){
   .auth .hero{height:auto;min-height:0}
   .auth .hero .ecu-zone{bottom:22%}

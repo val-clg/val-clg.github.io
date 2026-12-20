@@ -1,4 +1,4 @@
-// L'écusson de l'écran de connexion, qu'on peut toucher (20 décembre 2026).
+// L'écusson qu'on peut toucher (20 décembre 2026) : écran de connexion et page « Installe Klutchy » (tout .ecu-tour).
 // 72 vues rendues dans Blender (un tour complet, 5° chacune : outils/ecusson-blender, mode --tour), rangées dans
 // la planche assets/brand/ecusson-tour.webp (12 colonnes × 6 lignes de 400 px). On affiche la vue qui suit le doigt.
 // - glisser à gauche ou à droite le fait tourner, 1:1 avec le doigt ; il suit aussi un peu le doigt, avec résistance ;
@@ -7,12 +7,17 @@
 // - il fait un tour à l'arrivée sur l'écran, puis, s'il reste seul, il frémit de temps en temps pour inviter à le toucher.
 // Ressorts façon Apple (réponse / amortissement), pas de bibliothèque.
 (() => {
-  const box = document.getElementById("ecuTour");
-  if (!box) return;
-  const cv = box.querySelector("canvas"), ctx = cv.getContext("2d");
   const N = 72, COLS = 12, PAS = 360 / N;
-  let F = 400;                          // côté d'une vue, lu sur la planche
   const calme = matchMedia("(prefers-reduced-motion: reduce)");
+  const planches = {};                  // une seule planche chargée, partagée par tous les écussons
+  const planche = src => planches[src] || (planches[src] = new Promise((ok, ko) => {
+    const im = new Image(); im.decoding = "async"; im.onload = () => ok(im); im.onerror = ko; im.src = src;
+  }));
+  document.querySelectorAll(".ecu-tour").forEach(ecusson);
+
+function ecusson(box) {
+  const cv = box.querySelector("canvas"), ctx = cv.getContext("2d");
+  let F = 400;                          // côté d'une vue, lu sur la planche
   let img = null, vu = false, raf = 0, last = 0, drawn = -1;
   let th = 0, w = 0, tgt = 0;           // angle (degrés), vitesse, cible
   let x = 0, vx = 0, y = 0, vy = 0;     // décalage qui suit le doigt
@@ -71,7 +76,7 @@
 
   box.addEventListener("pointerdown", e => {
     if (e.button > 0) return;
-    box.setPointerCapture(e.pointerId);
+    try { box.setPointerCapture(e.pointerId); } catch (_) {}
     drag = { x0: e.clientX, y0: e.clientY, th0: th, t0: performance.now(), bouge: false };
     hist = [{ t: performance.now(), th }];
     w = 0; st = .94;                     // réponse immédiate : il s'enfonce dès que le doigt se pose
@@ -114,10 +119,10 @@
     if (!visible) return;
     taille();
     if (!img) {
-      const im = new Image();
-      im.decoding = "async";
-      im.onload = () => { img = im; F = im.naturalWidth / COLS; drawn = -1; dessine(); box.classList.add("pret"); if (!calme.matches) setTimeout(() => tour(1, 600, .95, .78), 250); };
-      im.src = box.dataset.planche;
+      planche(box.dataset.planche).then(im => {
+        img = im; F = im.naturalWidth / COLS; drawn = -1; dessine(); box.classList.add("pret");
+        if (!calme.matches) setTimeout(() => tour(1, 600, .95, .78), 250);
+      }, () => {});
     } else if (!calme.matches && !vu) tour(1, 600, .95, .78);
     vu = true;
   }).observe(box);
@@ -130,4 +135,5 @@
     rep = { r: .5, z: .45 }; w = (Math.random() < .5 ? -1 : 1) * 160; tgt = Math.round(th / 360) * 360;
     lance();
   }, 1000);
+}
 })();
