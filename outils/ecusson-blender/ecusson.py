@@ -301,5 +301,22 @@ if "--connexion" in ARGS:
         a_, b_ = map(int, arg("--frames").split("-")); sc.frame_start, sc.frame_end = a_, b_
     bpy.ops.render.render(animation=True)
 
+if "--tour" in ARGS:
+    # l'écusson interactif de l'écran de connexion : un tour complet sur l'axe vertical, en 72 vues (5° chacune),
+    # carrées, sans flou. L'appli les range dans une planche et affiche la vue qui suit le doigt (js/ecusson-tour.js).
+    N = int(arg("--vues", 72))
+    size = int(arg("--size", 300))
+    sc.render.resolution_x = sc.render.resolution_y = size
+    sc.frame_start, sc.frame_end = 1, N
+    cam.location = (0, 0, float(arg("--cam", 6.4)))
+    bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
+    for i in range(N + 1):
+        badge.rotation_euler = (0, 2 * math.pi * i / N, 0); badge.keyframe_insert("rotation_euler", frame=1 + i)
+    os.makedirs(arg("--tour"), exist_ok=True)
+    sc.render.filepath = os.path.join(os.path.abspath(arg("--tour")), "v_")
+    if "--frames" in ARGS:
+        a_, b_ = map(int, arg("--frames").split("-")); sc.frame_start, sc.frame_end = a_, b_
+    bpy.ops.render.render(animation=True)
+
 if "--blend" in ARGS:
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(arg("--blend")))

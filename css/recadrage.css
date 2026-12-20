@@ -193,3 +193,19 @@ div.empty h2{font-family:var(--display);font-weight:800;font-style:italic;text-t
    Ces petits boutons passent aussi à 36 px de haut au lieu de 30. */
 #p-quests:has(.q-all) [data-claim].btn.primary{background:transparent;border:1.5px solid #fff;color:#fff;clip-path:none;font-style:normal}
 #p-quests [data-claim].btn.sm{min-height:36px}
+
+/* Écran de connexion (20 décembre 2026) : un seul écusson, au centre du haut, qu'on fait tourner du doigt
+   (js/ecusson-tour.js). Plus de logo complet en haut à gauche ni de petit écusson au-dessus du titre. */
+.auth .hero{height:34%;min-height:220px}
+.auth .hero .ecu-zone{position:absolute;inset:0;display:grid;place-items:center;z-index:2;pointer-events:none}
+.auth .hero .ecu-tour{width:min(46vw,26vh,190px);aspect-ratio:1;pointer-events:auto;touch-action:none;cursor:grab;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;will-change:transform;
+  background:url(../assets/brand/ecusson-tour-0.webp?v=1) center/contain no-repeat}
+.auth .hero .ecu-tour.pret{background:none}
+.auth .hero .ecu-tour:active{cursor:grabbing}
+.auth .hero .ecu-tour canvas{display:block;width:100%;height:100%}
+@media (min-width:1024px) and (min-height:560px){
+  .auth .hero{height:auto;min-height:0}
+  .auth .hero .ecu-zone{bottom:22%}
+  .auth .hero .ecu-tour{width:min(26vw,34vh,280px)}
+}
