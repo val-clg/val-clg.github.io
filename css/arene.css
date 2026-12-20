@@ -311,6 +311,9 @@ p,.cap,.empty,.empty p{text-wrap:pretty;overflow-wrap:anywhere}
 .lenis.lenis-smooth{scroll-behavior:auto!important}
 .lenis.lenis-smooth iframe{pointer-events:none}
 .lenis.lenis-stopped{overflow:clip}
+/* recommandé par Lenis : une zone exclue garde son défilement pour elle, et les fenêtres ne font pas défiler la page derrière */
+.lenis [data-lenis-prevent],.lenis [data-lenis-prevent-wheel]{overscroll-behavior:contain}
+.lenis.sheet,.lenis.cmlist,.lenis.picklist,.lenis.upick{overscroll-behavior:contain}
 @media (prefers-reduced-motion:reduce){:where(button,.btn,[role=button]):active{scale:1}}
 
 /* ---------- fiche du rang (toucher l'emblème en haut à droite du clip) : ancrée sous l'emblème, elle en sort ---------- */
