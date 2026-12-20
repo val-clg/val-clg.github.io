@@ -35,3 +35,16 @@ Pour l'appli : le fond de l'écran de lancement est noir pur, remplacer `0x0a0b0
 Compter environ 15 s par image sur un Mac M1 en 720 px (132 images). `--frames 1-30` ne rend qu'une partie : rendre par morceaux de 33 images, un rendu d'un seul tenant s'est déjà arrêté en route sans erreur.
 
 `--blend fichier.blend` enregistre la scène pour l'ouvrir dans Blender et la retoucher à la main.
+
+## Écusson de chaque ouverture (1,5 s)
+
+Le pin's déjà fini se pose de face pendant qu'une bande de lumière passe sur le vernis (`#splashLogo` dans l'appli).
+
+```bash
+$B -b -P ecusson.py -- --court court/ --size 480 --samples 64
+ffmpeg -y -framerate 30 -i court/f_%04d.png -f lavfi -i color=c=black:s=480x480:r=30 \
+  -filter_complex "[1][0]overlay=shortest=1,format=yuv420p" -c:v libx264 -crf 22 -preset slow -an -movflags +faststart assets/ecusson-ouverture.mp4
+ffmpeg -y -i court/f_0045.png -f lavfi -i color=c=black:s=480x480 -filter_complex "[1][0]overlay" -frames:v 1 -q:v 3 assets/ecusson-ouverture.jpg
+```
+
+Puis augmenter le `?v=N` des deux fichiers (`index.html`, et `sw.js` pour l'image) et la `VERSION` de `sw.js`.

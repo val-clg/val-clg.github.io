@@ -1,11 +1,11 @@
 // Service worker: lets Klutchy open like an installed app and work offline.
 // Bump VERSION whenever app files change so installed copies update.
-const VERSION = "klutchy-v88";
+const VERSION = "klutchy-v89";
 const IMG = "klutchy-images"; // gardé d'une version à l'autre
 const SHELL = [
   "./", "index.html", "css/app.css", "css/arene.css", "css/finitions.css", "css/social.css", "css/killfeed.css", "css/recompenses.css", "css/objets.css", "css/recadrage.css", "js/ecran.js", "js/config.js", "js/app.js", "js/social.js", "js/quests.js", "js/recompenses.js", "js/moderation.js", "js/permissions.js", "js/rewards.js", "js/objets.js", "js/editor.js", "js/desktop.js", "js/cloud.js", "js/compress.js", "js/fx3d.js", "js/smooth.js", "manifest.webmanifest",
   "assets/icons/klutchy-192.png?v=5", "assets/icons/klutchy-512.png?v=5", "assets/icons/klutchy-180.png?v=5", "assets/icons/klutchy-32.png?v=5",
-  "assets/brand/lockup-blanc.png?v=3", "assets/brand/k-chrome.png?v=3", "assets/intro-logo.jpg?v=4",
+  "assets/brand/lockup-blanc.png?v=3", "assets/brand/k-chrome.png?v=3", "assets/intro-logo.jpg?v=4", "assets/ecusson-ouverture.jpg?v=1",
 ];
 
 self.addEventListener("install", e => {

@@ -236,5 +236,26 @@ if "--intro" in ARGS:
         a, b = map(int, arg("--frames").split("-")); sc.frame_start, sc.frame_end = a, b
     bpy.ops.render.render(animation=True)
 
+if "--court" in ARGS:
+    # l'écusson de chaque ouverture : 1,5 s, déjà fini. Il se pose de face, une bande de lumière passe sur le vernis.
+    FPS, N = 30, 45
+    size = int(arg("--size", 480))
+    sc.render.resolution_x = sc.render.resolution_y = size
+    sc.render.fps = FPS; sc.frame_start, sc.frame_end = 1, N
+    sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = .4
+    f = lambda t: 1 + round(t * FPS)
+    cam.location = (0, 0, float(arg("--cam", 4.9)))
+    badge.rotation_euler = (.32, -.26, .04); badge.scale = (.86, .86, .86); badge.location = (0, -.08, 0)
+    for p in ("rotation_euler", "scale", "location"): badge.keyframe_insert(p, frame=1)
+    badge.rotation_euler = (0, 0, 0); badge.scale = (1, 1, 1); badge.location = (0, 0, 0)
+    for p in ("rotation_euler", "scale", "location"): badge.keyframe_insert(p, frame=f(.62))
+    balai.location = (-6, 1.5, 3); balai.keyframe_insert("location", frame=f(.35))
+    balai.location = (6, 1.5, 3); balai.keyframe_insert("location", frame=f(1.15))
+    balai.data.energy = 0; balai.data.keyframe_insert("energy", frame=f(.3)); balai.data.keyframe_insert("energy", frame=f(1.2))
+    balai.data.energy = 1400 * LUM; balai.data.keyframe_insert("energy", frame=f(.4)); balai.data.keyframe_insert("energy", frame=f(1.1))
+    os.makedirs(arg("--court"), exist_ok=True)
+    sc.render.filepath = os.path.join(os.path.abspath(arg("--court")), "f_")
+    bpy.ops.render.render(animation=True)
+
 if "--blend" in ARGS:
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(arg("--blend")))

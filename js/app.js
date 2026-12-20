@@ -1863,7 +1863,7 @@ addEventListener("appinstalled", () => { $("#instCard").classList.add("hidden");
   try { const q = qrcode(0, "M"); q.addData(url); q.make(); $("#qr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { $("#qr").classList.add("hidden"); }
 })();
 
-/* intro au lancement : à chaque ouverture, l'écusson apparaît seul sur fond noir pendant 1,5 s.
+/* intro au lancement : à chaque ouverture, l'écusson (courte vidéo Blender) apparaît seul sur fond noir pendant 1,5 s.
    Au tout premier lancement sur l'appareil, la vidéo 3D (l'écusson forme KLUTCHY, hf-ecusson/lancement) passe avant. Un toucher la passe. */
 (function () {
   const sp = $("#splash"), v = $("#splashVid"), HOLD = 1500;
@@ -1872,7 +1872,15 @@ addEventListener("appinstalled", () => { $("#instCard").classList.add("hidden");
   if (again) { sp.remove(); return; } // simple rechargement pendant la même session : pas d'intro
   const hide = () => { if (sp.classList.contains("out")) return; sp.classList.add("out"); setTimeout(() => sp.remove(), 600); };
   let still = 0;
-  const logo = () => { if (sp.classList.contains("logo")) return; clearTimeout(still); try { v.pause(); } catch (e) {} sp.classList.add("logo"); setTimeout(hide, HOLD); };
+  const logo = () => {
+    if (sp.classList.contains("logo")) return; clearTimeout(still); try { v.pause(); } catch (e) {} sp.classList.add("logo"); setTimeout(hide, HOLD);
+    // la courte vidéo de l'écusson (outils/ecusson-blender) : si elle ne démarre pas dans les 300 ms, on garde l'image fixe
+    const lv = $("#splashLogoVid"); if (!lv || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let ok = false;
+    lv.addEventListener("playing", () => { if (ok !== null) { ok = true; lv.classList.add("on"); } }, { once: true });
+    setTimeout(() => { if (!ok) { ok = null; try { lv.pause(); } catch (e) {} } }, 300);
+    try { lv.currentTime = 0; const p = lv.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  };
   sp.addEventListener("click", hide);
   if (!first || matchMedia("(prefers-reduced-motion: reduce)").matches) { v.remove(); return logo(); }
   still = setTimeout(logo, 1500); // vidéo pas prête (réseau lent, mode économie d'énergie) : on passe à l'écusson
