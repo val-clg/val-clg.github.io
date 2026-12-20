@@ -64,3 +64,25 @@ ffmpeg -y -i lockup-blanc.png -i badge.png -filter_complex "[0]format=rgba,geq=r
 ```
 
 Puis augmenter le `?v=N` de `k-chrome.png` et `lockup-blanc.png` partout où ils sont cités (`index.html`, pages légales, `sw.js`, `css/arene.css`, `js/export.js`, `js/objets.js`) et la `VERSION` de `sw.js`.
+
+## Icônes de l'appli (`assets/icons/`) et aperçu des liens (`assets/brand/apercu.jpg`)
+
+Les icônes : l'écusson de face sur le noir de l'appli avec un halo jaune très léger (le même que l'ancien `fondHalo`).
+
+```bash
+$B -b -P ecusson.py -- --still ic1024.png --size 1024 --cam 6.17 --samples 192    # icônes
+$B -b -P ecusson.py -- --still icm1024.png --size 1024 --cam 7.78 --samples 192   # maskable (plus de marge)
+A="if(lt(hypot(X-512,Y-500)/600,0.45),0.15-0.108*hypot(X-512,Y-500)/600/0.45,if(lt(hypot(X-512,Y-500)/600,1),0.042*(1-(hypot(X-512,Y-500)/600-0.45)/0.55),0))"
+ffmpeg -y -f lavfi -i color=c=black:s=1024x1024 -vf "format=rgb24,geq=r='10+245*($A)':g='11+199*($A)':b='13+50*($A)'" -frames:v 1 halo.png
+ffmpeg -y -i halo.png -i ic1024.png -filter_complex "[0]format=gbrp[a];[1]format=gbrap[b];[a][b]overlay=format=gbrp,format=rgb24" ic.png
+for s in 32 180 192 512 1024; do ffmpeg -y -i ic.png -vf "scale=${s}:${s}:flags=lanczos,format=rgb24" assets/icons/klutchy-${s}.png; done
+# même chose avec icm1024.png pour assets/icons/klutchy-maskable-512.png (scale=512:512)
+```
+
+L'aperçu : le nouveau logo complet collé à la place de l'ancien (le reste de l'image ne change pas). Toujours passer par `gbrp` : sinon ffmpeg passe en YUV et le blanc devient gris.
+
+```bash
+ffmpeg -y -i apercu-ancien.jpg -i assets/brand/lockup-blanc.png -filter_complex "[0]format=gbrp,drawbox=x=170:y=140:w=860:h=210:color=0x0a0b0d:t=fill[f];[1]scale=840:-1:flags=lanczos,format=gbrap[l];[f][l]overlay=180:150:format=gbrp" -q:v 2 assets/brand/apercu.jpg
+```
+
+Puis augmenter le `?v=N` des icônes (`index.html`, `manifest.webmanifest`, `sw.js`, `js/app.js`, pages légales) et de `apercu.jpg` (balises `og:image` et `twitter:image` de `index.html`), et la `VERSION` de `sw.js`.
