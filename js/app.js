@@ -817,7 +817,7 @@ function setView(v, opts = {}) {
   if (opts.push && slide) navPush(shown, fromView);
   else if (opts.pop && slide) {} // goBack() anime lui-même
   else if (NAV.anim === "back" && slide) shown.animate([{ transform: "translateX(-30%)", opacity: .4 }, { transform: "none", opacity: 1 }], { duration: 380, easing: NAV_EASE });
-  else { shown.classList.remove("anim", "view-in"); void shown.offsetWidth; shown.classList.add("anim", "view-in"); clearTimeout(shown._a); shown._a = setTimeout(() => shown.classList.remove("anim"), 800); }
+  else viewEnter(shown, fromView, v, opts.push ? 1 : opts.pop ? -1 : 0);
   NAV.anim = "";
   if (isFeed && !opts.keep) renderFeed(); if (v === "explore") renderExplore(); if (v === "profile") renderProfile(); if (v === "classement") renderRanking();
   if (isInbox) renderInbox(v, opts);
@@ -828,6 +828,27 @@ function setView(v, opts = {}) {
     // on arrive directement sur le clip touché ; les autres sont au-dessus et en dessous, à portée de swipe
     const el = !opts.keep && [...$$("#feed .clip")].find(x => x.dataset.id === S.single); if (el) $("#feed").scrollTop = el.offsetTop;
   }
+}
+/* Arrivée d'un écran (20 décembre 2026) : il glisse un peu depuis le côté de son onglet (à droite si l'onglet est à droite
+   de celui qu'on quitte), en fondu, sur le compositeur (transform et opacity, Web Animations), sans forcer de mise en page.
+   Un nouvel écran avant la fin reprend depuis là où en est l'ancien mouvement (interruptible). Réduire les animations : fondu court. */
+const VIEW_ORDER = ["following", "explore", "feed", "results", "single", "classement", "hubs", "hub", "chan", "voice", "messages", "activity", "lobbies", "lobby", "quests", "profile", "search"];
+function viewEnter(el, from, to, sens = 0) {
+  if (!el) return;
+  const a = VIEW_ORDER.indexOf(from), b = VIEW_ORDER.indexOf(to);
+  const dir = sens || (a < 0 || b < 0 || a === b ? 0 : Math.sign(b - a));
+  // reprise sans saut : on part de l'état affiché par l'animation en cours, s'il y en a une
+  const run = el.getAnimations().filter(x => x.id === "vin"), cs = run.length ? getComputedStyle(el) : null;
+  const de = cs ? { transform: cs.transform === "none" ? "none" : cs.transform, opacity: +cs.opacity } : null;
+  run.forEach(x => x.cancel());
+  el.classList.remove("view-in");
+  if (reducedMotion()) { el.animate([{ opacity: de ? de.opacity : .4 }, { opacity: 1 }], { duration: 160, easing: "ease-out" }).id = "vin"; return; }
+  const d = isDesk() ? 16 : 26;
+  const debut = de || (dir ? { transform: `translateX(${dir * d}px)`, opacity: .35 } : { transform: "translateY(8px)", opacity: .35 });
+  el.animate([debut, { transform: "none", opacity: 1 }], { duration: isDesk() ? 240 : 280, easing: "cubic-bezier(.22,1,.36,1)" }).id = "vin";
+  // les éléments du contenu arrivent en léger décalé (classe .anim, voir recadrage.css) : posée avant le rendu, elle
+  // anime les éléments neufs sans avoir à forcer une mise en page
+  el.classList.add("anim"); clearTimeout(el._a); el._a = setTimeout(() => el.classList.remove("anim"), 600);
 }
 // list : les clips de la grille d'où on vient (dans l'ordre), pour pouvoir passer de l'un à l'autre en swipant
 function openClip(id, list = null, label = "") { S.single = id; S.singleList = list; S.singleLabel = label; setView("single"); }
@@ -2026,7 +2047,7 @@ addEventListener("appinstalled", () => { $("#instCard").classList.add("hidden");
     try { navigator.vibrate?.(6); } catch (e) {}
     if (reducedMotion()) return;
     const shown = viewEl(S.view), s = k.dx < 0 ? 1 : -1;
-    shown.classList.remove("anim", "view-in");
+    shown.classList.remove("anim", "view-in"); shown.getAnimations().forEach(a => a.id === "vin" && a.cancel());
     panes(shown).forEach(m => m.animate([{ transform: `translateX(${s * 32}%)`, opacity: .25 }, { transform: "none", opacity: 1 }], { duration: 340, easing: NAV_EASE }));
   };
   document.addEventListener("touchend", end); document.addEventListener("touchcancel", end);
