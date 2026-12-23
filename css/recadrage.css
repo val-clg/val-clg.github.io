@@ -227,3 +227,36 @@ div.empty h2{font-family:var(--display);font-weight:800;font-style:italic;text-t
 .anim .covers > :nth-child(3),.anim .ulist > :nth-child(3),.anim .cgrid > :nth-child(3),.anim .grid > :nth-child(3),.anim .podium>:nth-child(3){animation-delay:.04s}
 .anim .covers > :nth-child(4),.anim .ulist > :nth-child(4),.anim .cgrid > :nth-child(4),.anim .grid > :nth-child(4){animation-delay:.06s}
 .anim .covers > :nth-child(n+5),.anim .ulist > :nth-child(n+5),.anim .cgrid > :nth-child(n+5),.anim .grid > :nth-child(n+5){animation-delay:.08s}
+
+/* ================= bonification du 23 décembre 2026 ================= */
+/* confirmation : toujours au-dessus des autres fenêtres */
+#askdlg{z-index:90}
+#askdlg .row .btn{flex:1}
+#askYes{border:2px solid var(--like)}
+.sheet:focus,.comments:focus{outline:none}
+/* un pseudo long passe à la ligne au lieu de sortir de l'écran */
+.new-pill{background:#fff;color:#0a0b0d;font-family:var(--display);font-weight:800;font-style:italic;text-transform:uppercase;box-shadow:none;min-height:40px}
+/* Publier : ce qui manque est écrit, et le bouton reste sous le pouce */
+.up-foot{position:sticky;bottom:calc(-20px - var(--bottom));z-index:3;align-items:center;background:#0f1013;border-top:1px solid var(--line);margin:18px -18px calc(-20px - var(--bottom));padding:12px 18px calc(12px + var(--bottom))}
+@media (min-width:1024px) and (min-height:560px){.up-foot{bottom:-24px;margin:18px -26px -24px;padding:14px 26px 18px}}
+#uMiss{flex:1;min-width:0;font-size:13px;line-height:1.3;color:var(--muted)}
+/* cibles assez grandes pour le pouce (le dessin ne change pas) */
+.sclear,.gline .gchip,.cm .cl,.cmx{position:relative}
+.sclear::after,.gline .gchip::after,.cmx::after{content:"";position:absolute;inset:-9px -6px}
+.cm .cl{min-width:44px;margin-right:-14px;padding-top:4px}
+#cpRange{height:32px}
+.composer input{border-radius:0!important}
+.prof-head>div{flex:1}
+.prof-head h2{overflow-wrap:anywhere;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* recherche et suggestions : plusieurs « Suivre » à la suite, donc blancs (un seul bouton jaune par écran) */
+.urow [data-follow].primary{background:#fff;color:#0a0b0d}
+.drop .d-tel{display:none}
+@media (pointer:coarse){.drop .d-pc{display:none}.drop .d-tel{display:block}}
+.seg-lob>button{position:relative;min-width:28px}
+#contact select{font:inherit}
+/* ordinateur : les commentaires s'ouvrent dans la colonne de droite, la vidéo et ses boutons restent visibles */
+@media (min-width:1024px) and (min-height:560px){
+  .comments{left:auto;top:0;height:auto;width:310px;border-top:0;border-left:2px solid var(--line);transform:translateX(105%);box-shadow:none}
+  .comments .grab{display:none}
+  .comments .cform .btn{padding-inline:14px}
+}

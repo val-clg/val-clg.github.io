@@ -78,7 +78,7 @@ document.addEventListener("keydown", e => {
     if (e.target.closest?.("#drop")) return; // déjà pris par la zone de Publier
     e.preventDefault();
     if (busy()) return;
-    const f = [...(e.dataTransfer?.files || [])].find(x => x.type.startsWith("video/"));
+    const f = [...(e.dataTransfer?.files || [])].find(isVideo);
     if (!f) return toast("Dépose un fichier vidéo");
     if (!upOpen()) openUpload();
     setFile(f);

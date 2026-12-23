@@ -123,6 +123,8 @@ async function loadQuests(silent) {
   } catch (e) { console.warn(e); if (/quests|my_quests|42P01|PGRST/.test(e?.message || "")) Q.missing = true; if (S.view === "quests") renderQuests(); }
 }
 const poke = () => { clearTimeout(poke.t); poke.t = setTimeout(() => loadQuests(), 1800); };
+// après une vue : au plus une fois toutes les 25 s, on enchaîne vite les clips
+const pokeLater = () => { if (pokeLater.t) return; pokeLater.t = setTimeout(() => { pokeLater.t = 0; loadQuests(); }, 25000); };
 // en haut à gauche : l'écusson des objectifs (cible chrome) dont le contour se remplit avec l'XP, et le niveau dans une petite étiquette
 function topLevel() {
   const b = $(".top-quests"), r = b?.querySelector(".qe-lv"), u = me(); if (!r) return;
@@ -403,5 +405,5 @@ INTROS.quests = ["target", "Objectifs", "Des défis qui rapportent des récompen
 /* ================= branchement sur la navigation de l'app ================= */
 window.Quests = {
   render(v) { if (v === "quests") { renderQuests(); loadQuests(true); Intro.maybe("quests"); } },
-  load: loadQuests, poke, levelOf, ITEMS, RAR,
+  load: loadQuests, poke, pokeLater, levelOf, ITEMS, RAR,
 };

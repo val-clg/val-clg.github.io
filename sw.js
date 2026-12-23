@@ -1,19 +1,32 @@
 // Service worker: lets Klutchy open like an installed app and work offline.
 // Bump VERSION whenever app files change so installed copies update.
-const VERSION = "klutchy-v98";
+const VERSION = "klutchy-v99";
 const IMG = "klutchy-images"; // gardé d'une version à l'autre
 const SHELL = [
-  "./", "index.html", "css/app.css", "css/arene.css", "css/finitions.css", "css/social.css", "css/killfeed.css", "css/recompenses.css", "css/objets.css", "css/recadrage.css", "js/ecran.js", "js/ecusson-tour.js", "assets/brand/ecusson-tour-0.webp?v=2", "js/config.js", "js/app.js", "js/social.js", "js/quests.js", "js/recompenses.js", "js/moderation.js", "js/permissions.js", "js/rewards.js", "js/objets.js", "js/editor.js", "js/desktop.js", "js/cloud.js", "js/compress.js", "js/fx3d.js", "js/smooth.js", "manifest.webmanifest",
+  "./", "index.html", "css/app.css", "css/arene.css", "css/finitions.css", "css/social.css", "css/killfeed.css", "css/recompenses.css", "css/objets.css", "css/recadrage.css", "js/ecran.js", "js/ecusson-tour.js", "assets/brand/ecusson-tour-0.webp?v=2", "assets/games.json", "js/config.js", "js/app.js", "js/social.js", "js/quests.js", "js/recompenses.js", "js/moderation.js", "js/permissions.js", "js/rewards.js", "js/objets.js", "js/editor.js", "js/desktop.js", "js/cloud.js", "js/compress.js", "js/export.js", "js/fx3d.js", "js/smooth.js", "manifest.webmanifest",
   "assets/icons/klutchy-192.png?v=6", "assets/icons/klutchy-512.png?v=6", "assets/icons/klutchy-180.png?v=6", "assets/icons/klutchy-32.png?v=6",
   "assets/brand/lockup-blanc.png?v=4", "assets/brand/k-chrome.png?v=4", "assets/intro-logo.jpg?v=4", "assets/ecusson-ouverture.jpg?v=1",
 ];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== IMG && k !== "klutchy-partage").map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
+/* Fichiers de l'appli : servis depuis le cache de leur version, donc l'ouverture est immédiate et tous les fichiers vont ensemble.
+   Derrière, chacun est vérifié auprès du site et rangé pour la prochaine ouverture : une version oubliée ne reste pas bloquée.
+   En local, toujours le réseau d'abord, pour voir ses modifications. */
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(self.location.hostname);
+const put = (req, res) => { if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } return res; };
+const fresh = req => fetch(req).then(res => put(req, res)).catch(() => caches.match(req).then(r => r || caches.match("index.html")));
+async function shell(e, req) {
+  const url = new URL(req.url), home = req.mode === "navigate" && url.pathname === new URL("./", self.registration.scope).pathname;
+  const c = await caches.open(VERSION), key = home ? "index.html" : req, hit = await c.match(key);
+  if (!hit) return fresh(req);
+  e.waitUntil(fetch(home ? "index.html" : req.url, { cache: "no-cache" }).then(res => res.ok && c.put(key, res)).catch(() => {}));
+  return hit;
+}
 self.addEventListener("fetch", e => {
   const req = e.request;
   // « Partager › Klutchy » depuis une autre appli (Android, appli installée) : on garde la vidéo, puis on ouvre Publier
@@ -30,9 +43,7 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET" || req.headers.has("range") || /\.mp4($|\?)/.test(req.url)) return; // let video streaming go straight to the network
   const url = new URL(req.url);
   if (url.origin === location.origin) {
-    // app files: network first so updates show up, cache as offline fallback
-    e.respondWith(fetch(req).then(res => { if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } return res; })
-      .catch(() => caches.match(req).then(r => r || caches.match("index.html"))));
+    e.respondWith(LOCAL ? fresh(req) : shell(e, req));
   } else if (/\/storage\/v1\/object\/public\/images\//.test(url.pathname) || /^\/(posters|images)\/[0-9a-f-]{36}\//.test(url.pathname)) { // couvertures et photos sur R2 aussi
     // couvertures des clips et avatars : chaque fichier a un nom unique, on les garde pour les revoir hors connexion
     e.respondWith(caches.open(IMG).then(c => c.match(req.url).then(r => r || fetch(req.url, { mode: "cors", credentials: "omit" }).catch(() => fetch(req)).then(res => {
