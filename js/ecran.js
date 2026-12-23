@@ -1,3 +1,6 @@
+/* Klutchy ouvert dans le cadre d'un autre site : rien ne s'affiche (un site piégé pourrait faire toucher un bouton à ton insu). */
+if (window.top !== window.self) { try { window.top.location.hostname.length; } catch (e) { document.documentElement.style.display = "none"; } }
+
 /* Hauteur de l'appli installée sur iPhone.
    Au relancement ou au retour depuis l'arrière-plan, iOS se trompe parfois sur la hauteur de l'écran
    (innerHeight, 100dvh et position:fixed se trompent ensemble) : tout ce qui est calé en bas remontait.

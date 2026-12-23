@@ -34,9 +34,14 @@ export default {
         const len = Number(req.headers.get("content-length") || 0), max = Number(env.MAX_MB || 60) * 1024 * 1024;
         if (!len) return json({ message: "Taille du fichier inconnue" }, 411, cors);
         if (len > max) return json({ message: `Fichier trop lourd (${env.MAX_MB || 60} Mo au plus)` }, 413, cors);
-        const type = req.headers.get("content-type") || "";
-        if (!/^(video|image)\//.test(type)) return json({ message: "Seules les vidéos et les images sont acceptées" }, 415, cors);
+        const type = (req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase(), genre = m[1] === "clips" ? "video" : "image";
+        if (!TYPES[genre].includes(type)) return json({ message: genre === "video" ? "Cette vidéo n'est pas dans un format accepté" : "Cette image n'est pas dans un format accepté" }, 415, cors);
+        if (genre === "image" && len > 8 * 1024 * 1024) return json({ message: "Image trop lourde (8 Mo au plus)" }, 413, cors);
+        await ticket(req, env, len);
         await env.MEDIA.put(key, req.body, { httpMetadata: { contentType: type, cacheControl: IMMUABLE } });
+        // le type annoncé ne prouve rien : on relit le début du fichier, et on l'efface si ce n'est ni une vidéo ni une image
+        const debut = await env.MEDIA.get(key, { range: { offset: 0, length: 16 } });
+        if (!debut || !signature(new Uint8Array(await debut.arrayBuffer()), genre)) { await env.MEDIA.delete(key); return json({ message: "Ce fichier n'est pas une " + (genre === "video" ? "vidéo" : "image") + " valide" }, 415, cors); }
         return json({ ok: true, key }, 200, cors);
       }
       if (req.method === "DELETE") {
@@ -58,6 +63,7 @@ async function serve(req, env, key, cors) {
   if (!obj) return new Response("Introuvable", { status: 404, headers: cors });
   const h = new Headers(cors);
   obj.writeHttpMetadata(h);
+  h.set("x-content-type-options", "nosniff"); h.set("content-security-policy", "default-src 'none'; sandbox"); // un fichier ne peut jamais s'exécuter comme une page
   h.set("etag", obj.httpEtag); h.set("accept-ranges", "bytes"); h.set("cache-control", IMMUABLE);
   if (!("body" in obj)) return new Response(null, { status: 304, headers: h }); // le navigateur l'a déjà
   let status = 200;
@@ -77,6 +83,23 @@ async function who(req, env) {
   const u = await r.json();
   if (!u?.id) throw httpErr(401, "Session expirée, reconnecte-toi");
   return u;
+}
+// limites par joueur et par jour, comptées par la base (supabase/16-protection.sql) ; sans réponse claire de sa part, on refuse
+const REFUS = { trop_vite: [429, "Tu envoies trop de fichiers d'un coup. Réessaie dans une minute."], limite_jour: [429, "Tu as atteint la limite d'envois du jour. Reviens demain."],
+  limite_generale: [429, "Klutchy a reçu trop de fichiers aujourd'hui. Réessaie demain."], compte_suspendu: [403, "Ton compte est suspendu : tu ne peux plus publier"] };
+async function ticket(req, env, octets) {
+  const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/upload_ticket`, { method: "POST", body: JSON.stringify({ octets }),
+    headers: { apikey: env.SUPABASE_KEY, authorization: req.headers.get("authorization"), "content-type": "application/json" } });
+  if (r.ok) return;
+  const t = await r.text(), k = Object.keys(REFUS).find(x => t.includes(x));
+  throw k ? httpErr(...REFUS[k]) : httpErr(503, "L'envoi est indisponible pour le moment, réessaie");
+}
+// formats acceptés, et leurs premiers octets (pas de SVG : il peut contenir du script)
+const TYPES = { video: ["video/mp4", "video/quicktime", "video/webm", "video/x-m4v", "video/x-matroska"], image: ["image/jpeg", "image/png", "image/webp", "image/gif"] };
+function signature(o, genre) {
+  const txt = (a, b) => String.fromCharCode(...o.slice(a, b)), hex = [...o.slice(0, 4)].map(x => x.toString(16).padStart(2, "0")).join("");
+  if (genre === "video") return ["ftyp", "moov", "mdat", "wide", "free", "skip"].includes(txt(4, 8)) || hex === "1a45dfa3"; // MP4, MOV ; WebM, MKV
+  return hex.startsWith("ffd8ff") || hex === "89504e47" || txt(0, 4) === "GIF8" || (txt(0, 4) === "RIFF" && txt(8, 12) === "WEBP");
 }
 async function isMod(req, env, uid) {
   const r = await fetch(`${env.SUPABASE_URL}/rest/v1/profiles?id=eq.${uid}&select=is_mod`, { headers: { apikey: env.SUPABASE_KEY, authorization: req.headers.get("authorization") } });
@@ -119,9 +142,9 @@ async function preview(env, id, url) {
     if (clip) {
       const [u, r] = await Promise.all([
         fetch(`${env.SUPABASE_URL}/rest/v1/profiles?id=eq.${clip.uid}&select=handle,name`, { headers: h }).then(r => r.json()),
-        fetch(`${env.SUPABASE_URL}/rest/v1/hypes?clip_id=eq.${id}&select=clip_id`, { headers: { ...h, Prefer: "count=exact", Range: "0-0" } }),
+        fetch(`${env.SUPABASE_URL}/rest/v1/hypes?clip_id=eq.${id}&select=w&limit=1000`, { headers: h }).then(r => r.json()),
       ]);
-      user = u[0] || null; hypes = Number((r.headers.get("content-range") || "/0").split("/")[1]) || 0;
+      user = u[0] || null; hypes = r.reduce((n, x) => n + (x.w || 1), 0); // une Super Hype compte pour 3
     }
   } catch (e) {}
   const rank = RANKS.find(([, n]) => hypes >= n)?.[0];

@@ -2,6 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<!-- ce que la page a le droit de charger : tout autre script est refusé par le navigateur. À compléter si une adresse change (Supabase, relais R2, bibliothèque) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/ https://cdn.jsdelivr.net/npm/hls.js@1.5.17/ https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/ https://cdn.jsdelivr.net/npm/mediabunny@1.66.0/ https://cdn.jsdelivr.net/npm/lenis@1.3.30/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' data: blob: https://pyrnslaiyxkdfbpmdefk.supabase.co wss://pyrnslaiyxkdfbpmdefk.supabase.co https://klutchy-media.r2-videos.workers.dev https://api.openverse.org https://*.jamendo.com https://cdn.freesound.org https://upload.wikimedia.org https://cdn.jsdelivr.net; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Klutchy</title>
 <meta name="description" content="Le réseau social des clips de jeux vidéo.">
@@ -30,7 +33,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=Barlow+Condensed:wght@900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <!-- demandés dès le début : sans ça, ils n'arrivaient qu'après tous les scripts -->
-<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js">
+<link rel="preload" as="script" crossorigin="anonymous" integrity="sha384-KX6Y/AMIv9qA8TLCDul2JatZWeyrJVgj3Xu/0r30Nr05xO8md1+wHAgtdsRV9LoE" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js">
 <link rel="modulepreload" href="js/cloud.js">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/arene.css">
@@ -255,6 +258,7 @@
       <div class="field"><label for="liPass">Mot de passe</label><div class="pass"><input id="liPass" type="password" autocomplete="current-password" minlength="6" required placeholder="6 caractères minimum"><button type="button" id="liEye" aria-label="Afficher le mot de passe" aria-pressed="false">Voir</button></div></div>
       <button type="button" class="li-forgot" id="liForgot">Mot de passe oublié ?</button>
       <p class="hint" id="liMsg" role="status" style="margin-top:12px;font-size:13px;color:var(--hype);min-height:18px"></p>
+      <div id="liCaptcha"></div>
       <button class="btn primary" type="submit" style="margin-top:10px">Se connecter</button>
       <button class="btn sec" type="button" id="liSignup" style="width:100%;margin-top:10px;padding:13px">Créer un compte</button>
       <button class="btn ghost hidden" type="button" id="liBack" style="width:100%;margin-top:6px;padding:12px"></button>
@@ -708,9 +712,6 @@
 <script src="js/editor.js"></script>
 <script src="js/desktop.js"></script>
 <script src="js/ecusson-tour.js"></script>
-<script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
-</script>
 <script type="module" src="js/fx3d.js"></script>
 <script type="module" src="js/smooth.js"></script>
 </body>

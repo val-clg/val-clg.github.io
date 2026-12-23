@@ -58,3 +58,9 @@ Dans le tableau de bord Cloudflare : **Billing › Billable Usage › Budget ale
 ## Après le déblocage de Supabase
 
 Les anciens clips étaient des tests : le propriétaire a accepté de les supprimer (lignes de la table `clips` et fichiers du seau `clips` de Supabase). Ainsi plus aucune vidéo n'est servie par Supabase.
+
+## Contrôle des envois (23 décembre 2026)
+
+Avant chaque envoi, le relais demande l'accord de la base (`upload_ticket`, dans `supabase/16-protection.sql`) : 80 fichiers et 500 Mo par jour et par joueur, 20 Go par jour pour tout Klutchy, rien pour un compte suspendu. **Appliquer ce fichier SQL avant de déployer le relais**, sinon tous les envois sont refusés.
+
+Formats acceptés : MP4, MOV, WebM et MKV pour les vidéos (60 Mo) ; JPEG, PNG, WebP et GIF pour les images (8 Mo). Les premiers octets du fichier sont relus après l'écriture : un fichier déguisé est effacé. Les fichiers servis portent `nosniff` et une règle qui les empêche de s'exécuter comme une page.
