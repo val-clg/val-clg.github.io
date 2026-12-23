@@ -132,7 +132,6 @@ function rankUp(name, color) {
   const r = el.querySelector(".ru-stage").getBoundingClientRect();
   if (!reduce) setTimeout(() => burst(r.left + r.width * .78, r.top + r.height * .42, "spark"), 420);
   setTimeout(() => el.classList.add("out"), 1500); setTimeout(() => el.remove(), 2000);
-  window.rankSound?.(rk);
   try { navigator.vibrate?.([10, 40, 18]); } catch (e) {}
 }
 

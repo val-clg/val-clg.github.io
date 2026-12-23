@@ -87,26 +87,10 @@ window.playSfx = id => {
   const f = SFX[id]; if (!f) return;
   try { SAC ||= new (window.AudioContext || window.webkitAudioContext)(); SAC.resume?.(); f(SAC.currentTime + .02); } catch (e) {}
 };
-/* Bruitages de l'appli (assets/sons, faits avec earshot) : la Hype et la montée de rang, rien d'autre.
-   Un son de Hype gagné et équipé remplace celui d'origine. Réglage « Sons de l'appli » dans Paramètres (rsp.sons).
-   « pic » : l'instant fort du fichier ; il est calé sur l'instant fort de l'animation. */
-const SONS = { hype: [.29, .7], rare: [0, .8], epique: [.18, .75], legendaire: [.16, .8] }, sonBuf = {};
+/* Pas de bruitage d'origine sur la Hype ni sur la montée de rang (essayés en version 100, retirés à la demande du propriétaire).
+   Seul un son de Hype gagné et équipé se joue. « Sons de l'appli » dans Paramètres (rsp.sons) le coupe, avec les arrivées en vocal. */
 window.sonsOn = () => store.get("sons", true) !== false;
-const sonLoad = k => sonBuf[k] ||= fetch(`assets/sons/${k === "hype" ? k : "rang-" + k}.m4a`).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => SAC.decodeAudioData(b, ok, no))).catch(() => { delete sonBuf[k]; return null; });
-// le navigateur n'autorise le son qu'après un geste : au premier toucher, on ouvre l'audio et on prépare les fichiers
-function sonPrep() { if (!sonsOn()) return; try { SAC ||= new (window.AudioContext || window.webkitAudioContext)(); SAC.resume?.(); Object.keys(SONS).forEach(sonLoad); } catch (e) {} }
-addEventListener("pointerup", sonPrep, { once: true, passive: true });
-async function son(k, a) { // a : secondes avant l'instant fort de l'animation
-  if (!SONS[k] || !sonsOn()) return; const t0 = performance.now();
-  try {
-    SAC ||= new (window.AudioContext || window.webkitAudioContext)(); SAC.resume?.();
-    const b = await sonLoad(k); if (!b || performance.now() - t0 > 500) return; // trop tard : mieux vaut le silence qu'un son décalé
-    const s = SAC.createBufferSource(), g = SAC.createGain(); s.buffer = b; g.gain.value = SONS[k][1]; s.connect(g).connect(SAC.destination);
-    s.start(SAC.currentTime + Math.max(0, a - SONS[k][0] - (performance.now() - t0) / 1000));
-  } catch (e) {}
-}
-window.hypeSound = () => { if (!sonsOn()) return; const c = me()?.cos?.hype; SFX[c] ? playSfx(c) : son("hype", .4); };
-window.rankSound = rk => son(rk, .42);
+window.hypeSound = () => { if (sonsOn()) playSfx(me()?.cos?.hype); };
 
 /* ================= emotes ================= */
 const EMO = { gg: "GG", wp: "WP", gl: "GL", ez: "EZ", rip: "RIP", tilt: "TILT", lag: "LAG", nt: "NT", clutch: "CLUTCH", ace: "ACE", "1v5": "1V5", hs: "HS", goat: "GOAT", mvp: "MVP", w: "W", king: "KING" };
