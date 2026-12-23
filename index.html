@@ -162,7 +162,7 @@
 
     <div class="page explore hidden" id="explore">
       <h2 class="title">Explorer</h2>
-      <p class="sub">Choisis exactement ce que tu veux voir. Le feed Pour toi, lui, reste un mélange.</p>
+      <p class="sub">Choisis exactement ce que tu veux voir. Le fil Pour toi, lui, reste un mélange.</p>
       <label class="search"><svg><use href="#i-search"/></svg><input id="exSearch" placeholder="Chercher un jeu ou un joueur" autocomplete="off"></label>
       <div id="exPeopleWrap" class="hidden"><h4>Joueurs</h4><div class="people" id="exPeople"></div></div>
       <h4>Jeux <span id="exCount"></span></h4>
@@ -229,7 +229,7 @@
 
   <aside class="aside">
     <section>
-      <h3>Ce que ton feed a appris</h3>
+      <h3>Ce que ton fil a appris</h3>
       <div class="taste" id="taste"></div>
       <button class="link hidden" id="tasteReset">Repartir de zéro</button>
     </section>
@@ -259,8 +259,9 @@
       <p class="sub" id="liSub">Connecte-toi ou crée ton compte avec ton email.</p>
       <div class="oauth hidden" id="oauth"><button type="button" class="btn sec oa" data-oauth="apple"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.4 1.96-3.55 2.05-3.6-1.12-1.63-2.86-1.86-3.47-1.88-1.48-.15-2.88.87-3.63.87-.75 0-1.9-.85-3.13-.83-1.61.02-3.09.94-3.92 2.38-1.67 2.9-.43 7.19 1.2 9.54.8 1.15 1.75 2.44 2.99 2.39 1.2-.05 1.65-.77 3.1-.77s1.86.77 3.13.75c1.29-.02 2.11-1.17 2.9-2.33.91-1.33 1.29-2.62 1.31-2.69-.03-.01-2.51-.96-2.53-3.83zM14 5.55c.66-.8 1.1-1.91.98-3.02-.95.04-2.1.63-2.78 1.43-.61.7-1.15 1.84-1 2.92 1.06.08 2.14-.54 2.8-1.33z"/></svg>Continuer avec Apple</button><button type="button" class="btn sec oa" data-oauth="google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>Continuer avec Google</button><p class="or"><span>ou avec ton email</span></p></div>
       <div class="field"><label for="liEmail">Email</label><input id="liEmail" type="email" autocomplete="email" required placeholder="toi@exemple.com"></div>
-      <div class="field"><label for="liPass">Mot de passe</label><input id="liPass" type="password" autocomplete="current-password" minlength="6" required placeholder="6 caractères minimum"></div>
-      <p class="hint" id="liMsg" style="margin-top:12px;font-size:13px;color:var(--hype);min-height:18px"></p>
+      <div class="field"><label for="liPass">Mot de passe</label><div class="pass"><input id="liPass" type="password" autocomplete="current-password" minlength="6" required placeholder="6 caractères minimum"><button type="button" id="liEye" aria-label="Afficher le mot de passe" aria-pressed="false">Voir</button></div></div>
+      <button type="button" class="li-forgot" id="liForgot">Mot de passe oublié ?</button>
+      <p class="hint" id="liMsg" role="status" style="margin-top:12px;font-size:13px;color:var(--hype);min-height:18px"></p>
       <button class="btn primary" type="submit" style="margin-top:10px">Se connecter</button>
       <button class="btn sec" type="button" id="liSignup" style="width:100%;margin-top:10px;padding:13px">Créer un compte</button>
       <button class="btn ghost hidden" type="button" id="liBack" style="width:100%;margin-top:6px;padding:12px"></button>
@@ -378,6 +379,7 @@
       <button id="acSwitch"><svg><use href="#i-swap"/></svg>Changer de compte</button>
       <button id="acMod" class="hidden"><svg><use href="#i-shield"/></svg>Modération<span class="badge" id="acModN"></span></button>
       <button id="acPush" class="hidden"><svg><use href="#i-bell"/></svg><span id="acPushL">Activer les notifications</span></button>
+      <button id="acSons" role="switch" aria-checked="true"><svg><use href="#i-sound"/></svg><span>Sons de l'appli</span><i class="sw" aria-hidden="true"></i></button>
       <button data-contact><svg><use href="#i-mail"/></svg>Nous contacter</button>
       <button data-blocked><svg><use href="#i-flag"/></svg>Comptes bloqués</button>
       <a class="menu-a" href="cgu.html" target="_blank" rel="noopener"><svg><use href="#i-doc"/></svg>Conditions et confidentialité</a>
@@ -385,6 +387,16 @@
       <button id="acDelete" class="danger-row"><svg style="color:currentColor"><use href="#i-trash"/></svg>Supprimer mon compte</button>
     </div>
   </div>
+</div>
+
+<div class="scrim" id="newpass">
+  <form class="sheet sm" id="npForm">
+    <h2>Nouveau mot de passe</h2>
+    <p class="sub">Choisis-en un nouveau pour ton compte. Il servira aussi dans l'appli installée.</p>
+    <div class="field"><label for="npPass">Mot de passe</label><input id="npPass" type="password" autocomplete="new-password" minlength="6" required placeholder="6 caractères minimum"></div>
+    <p class="hint" id="npMsg" role="status" style="color:var(--hype);min-height:18px"></p>
+    <button class="btn primary block" id="npGo" type="submit">Enregistrer</button>
+  </form>
 </div>
 
 <div class="scrim" id="accounts">
@@ -670,7 +682,8 @@
 </div>
 <div class="toast" id="toast" role="status"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
-<div id="splash" aria-label="Klutchy"><video id="splashVid" src="assets/intro-logo.mp4?v=4" poster="assets/intro-logo.jpg?v=4" muted playsinline preload="none" aria-hidden="true"></video><div id="splashLogo" aria-hidden="true"><img src="assets/ecusson-ouverture.jpg?v=1" alt="" decoding="async"><video id="splashLogoVid" src="assets/ecusson-ouverture.mp4?v=1" muted playsinline preload="auto" aria-hidden="true"></video></div></div>
+<div id="splash" aria-label="Klutchy"><div class="sp-voile"></div><div class="sp-ecu" aria-hidden="true"><svg class="sp-onde" viewBox="0 0 100 100"><polygon points="38.72,14.60 90.64,14.60 74.45,75.02 61.28,85.40 9.36,85.40 25.55,24.98"/></svg><img class="sp-creux" src="assets/ouverture-creux.webp?v=1" alt=""><img class="sp-plein" src="assets/ouverture-complet.webp?v=1" alt=""><img class="sp-k" src="assets/ouverture-k.webp?v=1" alt=""><svg class="sp-cadre" viewBox="0 0 100 100"><polygon points="38.72,14.60 90.64,14.60 74.45,75.02 61.28,85.40 9.36,85.40 25.55,24.98"/></svg></div><video id="splashVid" src="assets/intro-logo.mp4?v=4" poster="assets/intro-logo.jpg?v=4" muted playsinline preload="none" aria-hidden="true"></video></div>
+<script src="js/ouverture.js"></script>
 
 </div><!-- /phone -->
 

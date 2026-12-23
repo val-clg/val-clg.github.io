@@ -83,7 +83,7 @@ async function renderHub() {
     <h4 class="label">Salons vocaux</h4>
     <div class="chan-list">${voice.map(c => `<button class="chan voice ${Voice.chan?.id === c.id ? "live" : ""}" data-chan="${c.id}">${icon("sound")}${esc(c.name)}<span class="vc-people" data-vc="${c.id}"></span></button>`).join("")}${["owner", "mod"].includes(role) ? `<button class="chan add" data-soc="newchan" data-kind="voice"><span class="hash">+</span>Salon vocal</button>` : ""}</div>
     <h4 class="label">Membres</h4>
-    <div class="people">${memberIds.slice(0, 30).map(m => { const u = userById(m.uid); return `<button data-user="${u.id}">${avatar(u, 48)}<span>${m.role === "owner" ? "👑 " : ""}@${esc(u.handle)}</span></button>`; }).join("")}</div>`;
+    <div class="people">${memberIds.slice(0, 30).map(m => { const u = userById(m.uid); return `<button data-user="${u.id}">${avatar(u, 48)}<span>@${esc(u.handle)}</span>${m.role === "owner" ? `<small class="hrole">Chef</small>` : m.role === "mod" ? `<small class="hrole">Modo</small>` : ""}</button>`; }).join("")}</div>`;
   Voice.peek(voice);
   el.dataset.shownHub = SOC.hub.id; window.Desktop?.markChan();
   // sur ordinateur, ouvrir un QG ouvre directement son premier salon (la liste reste à gauche)
@@ -117,7 +117,7 @@ async function renderChan() {
     const m = { id: uuid(), channel_id: c.id, hub_id: c.hub_id, uid: S.session, t, created_at: new Date().toISOString() };
     SOC.msgs.push(m); drawChat();
     try { await q(sb().from("hub_messages").insert({ id: m.id, channel_id: m.channel_id, hub_id: m.hub_id, uid: m.uid, t })); }
-    catch (err) { SOC.msgs = SOC.msgs.filter(x => x !== m); drawChat(); toast(errMsg(err)); }
+    catch (err) { SOC.msgs = SOC.msgs.filter(x => x !== m); drawChat(); if ($("#hcIn") && !$("#hcIn").value) $("#hcIn").value = t; toast(errMsg(err)); } // refusé : le texte revient
   });
 }
 function drawChat() {
@@ -142,12 +142,12 @@ let nhColor = HUB_COLORS[0], nhIcon = "";
 function openNewHub() {
   nhColor = HUB_COLORS[0]; nhIcon = "";
   $("#nhName").value = ""; $("#nhAbout").value = ""; $("#nhPublic").checked = true;
-  $("#nhColors").innerHTML = HUB_COLORS.map(c => `<button type="button" class="swatch ${c === nhColor ? "on" : ""}" data-color="${c}" style="--c:${c}" aria-label="Couleur"></button>`).join("");
+  $("#nhColors").innerHTML = HUB_COLORS.map((c, i) => `<button type="button" class="swatch ${c === nhColor ? "on" : ""}" data-color="${c}" style="--c:${c}" aria-label="Couleur ${i + 1}" aria-pressed="${c === nhColor}"></button>`).join("");
   nhPreview(); open("newhub"); setTimeout(() => $("#nhName").focus(), 60);
 }
 function nhPreview() { $("#nhPrev").innerHTML = hubIcon({ name: $("#nhName").value || "QG", color: nhColor, icon_url: nhIcon }, 64); $("#nhGo").disabled = $("#nhName").value.trim().length < 2; }
 $("#nhName").addEventListener("input", nhPreview);
-$("#nhColors").onclick = e => { const b = e.target.closest("[data-color]"); if (!b) return; nhColor = b.dataset.color; $$("#nhColors .swatch").forEach(x => x.classList.toggle("on", x === b)); nhPreview(); };
+$("#nhColors").onclick = e => { const b = e.target.closest("[data-color]"); if (!b) return; nhColor = b.dataset.color; $$("#nhColors .swatch").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }); nhPreview(); };
 $("#nhFile").onchange = e => cropImage(e.target.files[0], 256, 256).then(d => { nhIcon = d; nhPreview(); }).catch(() => toast("Choisis une image"));
 $("#nhGo").onclick = async () => {
   const b = $("#nhGo"); b.disabled = true; b.textContent = "Création…";
@@ -223,7 +223,7 @@ const Voice = {
     ch.on("presence", { event: "sync" }, () => {
       const before = new Set(Object.keys(this.people)); this.people = ch.presenceState();
       // effet d'arrivée (cosmétique) : seulement pour ceux qui arrivent après nous, et pour nous-mêmes
-      Object.keys(this.people).forEach(id => { if (!before.has(id) && (this.synced || id === S.session)) { this.arrived[id] = Date.now(); const fx = userById(id)?.cos?.join; if (fx) window.playSfx?.(fx); } });
+      Object.keys(this.people).forEach(id => { if (!before.has(id) && (this.synced || id === S.session)) { this.arrived[id] = Date.now(); const fx = userById(id)?.cos?.join; if (fx && window.sonsOn?.() !== false) window.playSfx?.(fx); } });
       if (this.people[S.session]) this.synced = true;
       this.syncPeers(); this.draw();
     });

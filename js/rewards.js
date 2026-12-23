@@ -87,7 +87,26 @@ window.playSfx = id => {
   const f = SFX[id]; if (!f) return;
   try { SAC ||= new (window.AudioContext || window.webkitAudioContext)(); SAC.resume?.(); f(SAC.currentTime + .02); } catch (e) {}
 };
-window.hypeSound = () => playSfx(me()?.cos?.hype);
+/* Bruitages de l'appli (assets/sons, faits avec earshot) : la Hype et la montée de rang, rien d'autre.
+   Un son de Hype gagné et équipé remplace celui d'origine. Réglage « Sons de l'appli » dans Paramètres (rsp.sons).
+   « pic » : l'instant fort du fichier ; il est calé sur l'instant fort de l'animation. */
+const SONS = { hype: [.29, .7], rare: [0, .8], epique: [.18, .75], legendaire: [.16, .8] }, sonBuf = {};
+window.sonsOn = () => store.get("sons", true) !== false;
+const sonLoad = k => sonBuf[k] ||= fetch(`assets/sons/${k === "hype" ? k : "rang-" + k}.m4a`).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => SAC.decodeAudioData(b, ok, no))).catch(() => { delete sonBuf[k]; return null; });
+// le navigateur n'autorise le son qu'après un geste : au premier toucher, on ouvre l'audio et on prépare les fichiers
+function sonPrep() { if (!sonsOn()) return; try { SAC ||= new (window.AudioContext || window.webkitAudioContext)(); SAC.resume?.(); Object.keys(SONS).forEach(sonLoad); } catch (e) {} }
+addEventListener("pointerup", sonPrep, { once: true, passive: true });
+async function son(k, a) { // a : secondes avant l'instant fort de l'animation
+  if (!SONS[k] || !sonsOn()) return; const t0 = performance.now();
+  try {
+    SAC ||= new (window.AudioContext || window.webkitAudioContext)(); SAC.resume?.();
+    const b = await sonLoad(k); if (!b || performance.now() - t0 > 500) return; // trop tard : mieux vaut le silence qu'un son décalé
+    const s = SAC.createBufferSource(), g = SAC.createGain(); s.buffer = b; g.gain.value = SONS[k][1]; s.connect(g).connect(SAC.destination);
+    s.start(SAC.currentTime + Math.max(0, a - SONS[k][0] - (performance.now() - t0) / 1000));
+  } catch (e) {}
+}
+window.hypeSound = () => { if (!sonsOn()) return; const c = me()?.cos?.hype; SFX[c] ? playSfx(c) : son("hype", .4); };
+window.rankSound = rk => son(rk, .42);
 
 /* ================= emotes ================= */
 const EMO = { gg: "GG", wp: "WP", gl: "GL", ez: "EZ", rip: "RIP", tilt: "TILT", lag: "LAG", nt: "NT", clutch: "CLUTCH", ace: "ACE", "1v5": "1V5", hs: "HS", goat: "GOAT", mvp: "MVP", w: "W", king: "KING" };
@@ -243,6 +262,8 @@ const CARD_FIN = {
   k_or: { border: ["#fff1b8", "#ffc94a", "#a8771c"], accent: "#ffc94a", sheen: true },
 };
 function rr(x, X, Y, W, H, R) { x.beginPath(); x.moveTo(X + R, Y); x.arcTo(X + W, Y, X + W, Y + H, R); x.arcTo(X + W, Y + H, X, Y + H, R); x.arcTo(X, Y + H, X, Y, R); x.arcTo(X, Y, X + W, Y, R); x.closePath(); }
+// la carte a la forme de l'écusson : coins haut gauche et bas droit coupés, les autres droits
+function coupe(x, X, Y, W, H, C) { x.beginPath(); x.moveTo(X + C, Y); x.lineTo(X + W, Y); x.lineTo(X + W, Y + H - C); x.lineTo(X + W - C, Y + H); x.lineTo(X, Y + H); x.lineTo(X, Y + C); x.closePath(); }
 function loadImg(src) { return new Promise(r => { if (!src) return r(null); const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => r(i); i.onerror = () => r(null); i.src = src; setTimeout(() => r(null), 5000); }); }
 function nameFill(x, u, X0, X1) {
   const c = u.cos?.color;
@@ -261,12 +282,14 @@ function nameFill(x, u, X0, X1) {
 }
 async function drawCard(u, finId) {
   const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  // Barlow Semi Condensed penchée pour le nom et les chiffres, comme dans l'appli
+  const D = '"Barlow Semi Condensed", ' + FONT(); try { await Promise.all([document.fonts.load(`italic 800 96px ${D}`), document.fonts.load(`800 46px ${D}`)]); } catch (e) {}
   const x = cv.getContext("2d"), F = FONT(), fin = CARD_FIN[finId ?? u.cos?.card ?? ""] || CARD_FIN[""];
-  const hue = u.hue ?? hash(u.id) % 360, P = 44, R = 64;
+  const hue = u.hue ?? hash(u.id) % 360, P = 44, R = 96;
   x.fillStyle = "#0b0b0d"; x.fillRect(0, 0, W, H);
   // corps de la carte
-  rr(x, P, P, W - P * 2, H - P * 2, R); x.fillStyle = "#121215"; x.fill();
-  x.save(); rr(x, P, P, W - P * 2, H - P * 2, R); x.clip();
+  coupe(x, P, P, W - P * 2, H - P * 2, R); x.fillStyle = "#121215"; x.fill();
+  x.save(); coupe(x, P, P, W - P * 2, H - P * 2, R); x.clip();
   const bg = x.createLinearGradient(0, P, 0, 620); bg.addColorStop(0, `hsl(${hue} 32% 20%)`); bg.addColorStop(1, "#121215"); x.fillStyle = bg; x.fillRect(P, P, W - P * 2, 620);
   x.globalAlpha = .07; x.fillStyle = "#fff"; for (let i = 0; i < 28; i++) for (let j = 0; j < 12; j++) { x.beginPath(); x.arc(P + 30 + i * 36, P + 30 + j * 44, 2.4, 0, 7); x.fill(); }
   x.globalAlpha = 1;
@@ -274,7 +297,7 @@ async function drawCard(u, finId) {
   x.restore();
   // bord
   const bd = x.createLinearGradient(0, 0, W, H); fin.border.forEach((c, i, a) => bd.addColorStop(a.length > 1 ? i / (a.length - 1) : 0, c));
-  rr(x, P, P, W - P * 2, H - P * 2, R); x.lineWidth = 10; x.strokeStyle = bd; x.stroke();
+  coupe(x, P, P, W - P * 2, H - P * 2, R); x.lineWidth = 10; x.strokeStyle = bd; x.stroke();
   // avatar
   const cx = W / 2, cy = 430, ar = 170, ring = u.cos?.frame && ITEMS[u.cos.frame] ? RAR[ITEMS[u.cos.frame].r][1] : "#3a3a42";
   // la photo en écusson, comme dans l'appli (mêmes coins coupés que .av dans css/recompenses.css)
@@ -291,25 +314,26 @@ async function drawCard(u, finId) {
   { const bx = cx + ar * .62 - lw / 2, by = cy + ar * .62 - 38; x.beginPath(); x.moveTo(bx + 14, by); x.lineTo(bx + lw, by); x.lineTo(bx + lw - 14, by + 76); x.lineTo(bx, by + 76); x.closePath(); x.fillStyle = fin.accent; x.fill(); x.lineWidth = 8; x.strokeStyle = "#121215"; x.stroke(); }
   x.fillStyle = "#0b0b0d"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(lv, cx + ar * .62, cy + ar * .62 + 2);
   // nom
-  x.textBaseline = "alphabetic"; let fs = 96; x.font = `800 ${fs}px ${F}`;
-  while (x.measureText(u.name).width > W - 200 && fs > 50) { fs -= 4; x.font = `800 ${fs}px ${F}`; }
-  const nw = x.measureText(u.name).width;
-  if (fin.glitch) { x.globalAlpha = .75; x.fillStyle = "#ff3b5c"; x.fillText(u.name, cx - 6, 742); x.fillStyle = "#00e5ff"; x.fillText(u.name, cx + 6, 746); x.globalAlpha = 1; }
-  x.fillStyle = nameFill(x, u, cx - nw / 2, cx + nw / 2); x.fillText(u.name, cx, 744);
+  x.textBaseline = "alphabetic"; let fs = 120; const nom = u.name.toUpperCase(); x.font = `italic 800 ${fs}px ${D}`;
+  while (x.measureText(nom).width > W - 200 && fs > 50) { fs -= 4; x.font = `italic 800 ${fs}px ${D}`; }
+  const nw = x.measureText(nom).width;
+  if (fin.glitch) { x.globalAlpha = .75; x.fillStyle = "#ff3b5c"; x.fillText(nom, cx - 6, 742); x.fillStyle = "#00e5ff"; x.fillText(nom, cx + 6, 746); x.globalAlpha = 1; }
+  x.fillStyle = nameFill(x, u, cx - nw / 2, cx + nw / 2); x.fillText(nom, cx, 744);
   x.font = `500 42px ${F}`; x.fillStyle = "#8b8b94"; x.fillText("@" + u.handle, cx, 806);
   // titre
   const t = u.cos?.title && ITEMS[u.cos.title];
-  if (t) { x.font = `800 32px ui-monospace, Menlo, monospace`; const tw = x.measureText(t.name.toUpperCase()).width + 48, tc = RAR[t.r][1];
-    rr(x, cx - tw / 2, 838, tw, 58, 14); x.lineWidth = 3; x.strokeStyle = tc; x.stroke(); x.fillStyle = tc; x.textBaseline = "middle"; x.fillText(t.name.toUpperCase(), cx, 868); x.textBaseline = "alphabetic"; }
+  if (t) { x.font = `800 34px ${D}`; const tw = x.measureText(t.name.toUpperCase()).width + 48, tc = RAR[t.r][1];
+    x.beginPath(); x.rect(cx - tw / 2, 838, tw, 58); x.lineWidth = 3; x.strokeStyle = tc; x.stroke(); x.fillStyle = tc; x.textBaseline = "middle"; x.fillText(t.name.toUpperCase(), cx, 868); x.textBaseline = "alphabetic"; }
   // chiffres
   const clips = S.clips.filter(c => c.uid === u.id), hy = clips.reduce((s, c) => s + (c.hypes || []).length, 0), lk = clips.reduce((s, c) => s + likeCount(c), 0);
   const stats = [[fmt(clips.length), "clips"], [fmt(followers(u.id)), "abonnés"], [fmt(lk), "j'aime"], [fmt(hy), "hypes"]];
   const sy = 1010, sw = (W - P * 2 - 80) / 4;
   x.strokeStyle = "#26262c"; x.lineWidth = 2; x.beginPath(); x.moveTo(P + 60, sy - 80); x.lineTo(W - P - 60, sy - 80); x.stroke();
-  stats.forEach(([v, l], i) => { const sx = P + 40 + sw * i + sw / 2; x.fillStyle = "#f4f4f5"; x.font = `800 64px ${F}`; x.fillText(v, sx, sy); x.fillStyle = "#8b8b94"; x.font = `500 32px ${F}`; x.fillText(l, sx, sy + 50); });
-  // pied
-  x.textAlign = "left"; x.fillStyle = "#f4f4f5"; x.font = `800 48px ${F}`; x.fillText("Klutchy", P + 70, H - P - 80);
-  x.textAlign = "right"; x.fillStyle = "#6b6b74"; x.font = `500 30px ${F}`; x.fillText("Le réseau des clips de jeux vidéo", W - P - 70, H - P - 86);
+  stats.forEach(([v, l], i) => { const sx = P + 40 + sw * i + sw / 2; x.fillStyle = l === "hypes" ? "#ffd23f" : "#f4f4f5"; x.font = `italic 800 78px ${D}`; x.fillText(v, sx, sy); x.fillStyle = "#a0a0aa"; x.font = `700 30px ${D}`; x.fillText(l.toUpperCase(), sx, sy + 50); });
+  // pied : le vrai logo
+  const logo = await loadImg("assets/brand/lockup-blanc.png?v=4");
+  x.textAlign = "left"; if (logo) { const lh = 70, lw2 = logo.width * lh / logo.height; x.drawImage(logo, P + 56, H - P - 128, lw2, lh); } else { x.fillStyle = "#f4f4f5"; x.font = `italic 800 60px ${D}`; x.fillText("KLUTCHY", P + 70, H - P - 80); }
+  x.textAlign = "right"; x.fillStyle = "#a0a0aa"; x.font = `600 30px ${D}`; x.fillText("Le réseau des clips de jeux vidéo", W - P - 110, H - P - 84);
   return cv;
 }
 async function openCard(uid) {

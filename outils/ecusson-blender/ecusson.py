@@ -179,6 +179,19 @@ if "--still" in ARGS:
     sc.render.filepath = os.path.abspath(arg("--still"))
     bpy.ops.render.render(write_still=True)
 
+if "--pieces" in ARGS:
+    # l'ouverture de l'appli : trois images transparentes au même cadrage, animées dans l'appli (js/ouverture.js).
+    # creux = le pin's sans son K (il reste l'empreinte), k = le K seul, complet = le pin's fini.
+    size = int(arg("--size", 720)); sc.render.resolution_x = sc.render.resolution_y = size
+    cam.location = (0, 0, float(arg("--cam", 4.9))); dossier = os.path.abspath(arg("--pieces")); os.makedirs(dossier, exist_ok=True)
+    autres = [socle, bord, email, lis] + billes
+    for nom in ("creux", "k", "complet"):
+        K.hide_render = nom == "creux"
+        for o in autres: o.visible_camera = nom != "k"      # invisibles, mais ils éclairent encore le K par reflet
+        sc.render.filepath = os.path.join(dossier, nom + ".png"); bpy.ops.render.render(write_still=True)
+    d = 2 * (cam.location.z - .125) * math.tan(math.radians(15))
+    print("CONTOUR", [(round(x / d, 4), round(-y / d, 4)) for x, y in SH])   # en largeurs d'image, depuis le centre
+
 if "--intro" in ARGS:
     # 4,4 s à 30 images/s, carré (l'appli l'affiche dans un carré sur fond noir)
     FPS, N = 30, 132

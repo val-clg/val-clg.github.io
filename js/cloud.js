@@ -3,6 +3,8 @@
 const { createClient } = window.supabase;
 
 export function createCloud(cfg) {
+  // retour d'un lien « mot de passe oublié » : la bibliothèque efface l'adresse en ouvrant la session, on la lit avant
+  const hash = location.hash, recovery = /type=recovery/.test(hash), linkError = /error_code=otp_expired|error=access_denied/.test(hash);
   const sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true } });
   const ok = r => { if (r.error) throw r.error; return r.data; };
   const ms = s => new Date(s).getTime();
@@ -67,7 +69,7 @@ export function createCloud(cfg) {
   let questList = null, questAt = 0; // la liste des objectifs ne change presque jamais : gardée une demi-heure
 
   return {
-    sb,
+    sb, recovery, linkError,
     image: uploadImage,
     async session() { const { data } = await sb.auth.getSession(); return data.session?.user?.id || null; },
     async signIn(email, password) { return ok(await sb.auth.signInWithPassword({ email, password })).user.id; },
@@ -75,6 +77,8 @@ export function createCloud(cfg) {
       const d = ok(await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.href.split("#")[0] } }));
       return { uid: d.session ? d.user.id : null, needsConfirm: !d.session };
     },
+    async forgot(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.href.split("#")[0] })); },
+    async newPassword(password) { ok(await sb.auth.updateUser({ password })); },
     // Apple ou Google : on part sur leur page puis on revient ici, déjà connecté
     async oauth(provider) { ok(await sb.auth.signInWithOAuth({ provider, options: { redirectTo: location.href.split("#")[0] } })); },
     // Classement calculé par la base (supabase/12-classement.sql)

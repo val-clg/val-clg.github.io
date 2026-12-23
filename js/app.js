@@ -361,10 +361,10 @@ function forYou(list) {
 function renderTaste() {
   const t = myTaste(), rows = [...Object.entries(t.games).map(([k, v]) => ({ n: gameById(k).name, v, k: "Jeu" })), ...Object.entries(t.cats).map(([k, v]) => ({ n: catById(k).name, v, k: "Type" }))].filter(r => r.v > .5).sort((a, b) => b.v - a.v).slice(0, 5);
   const max = rows[0]?.v || 1;
-  $("#taste").innerHTML = rows.length ? rows.map(r => `<div><span>${esc(r.n)}</span><small>${r.k}</small><i style="--w:${Math.round(r.v / max * 100)}%"></i></div>`).join("") : `<p class="note">Rien pour l'instant. Regarde des clips jusqu'au bout, like, hype et garde : ton feed s'adapte tout seul.</p>`;
+  $("#taste").innerHTML = rows.length ? rows.map(r => `<div><span>${esc(r.n)}</span><small>${r.k}</small><i style="--w:${Math.round(r.v / max * 100)}%"></i></div>`).join("") : `<p class="note">Rien pour l'instant. Regarde des clips jusqu'au bout, like, hype et garde : ton fil s'adapte tout seul.</p>`;
   $("#tasteReset").classList.toggle("hidden", !rows.length);
 }
-$("#tasteReset").onclick = () => { S.taste[S.session] = { games: {}, cats: {} }; save.taste(); renderTaste(); toast("Ton feed repart de zéro"); };
+$("#tasteReset").onclick = () => { S.taste[S.session] = { games: {}, cats: {} }; save.taste(); renderTaste(); toast("Ton fil repart de zéro"); };
 function renderSuggest() {
   const others = S.users.filter(u => u.id !== S.session && !isFollowing(S.session, u.id)).sort((a, b) => followers(b.id) - followers(a.id)).slice(0, 5);
   $("#suggest").innerHTML = others.length ? others.map(u => `<div class="urow" data-user="${u.id}" role="link" tabindex="0" style="cursor:pointer">${avatar(u, 36)}<span class="t">${esc(u.name)}${vb(u)}<small>@${esc(u.handle)}</small></span><button class="btn sec sm" data-follow="${u.id}">Suivre</button></div>`).join("")
@@ -471,7 +471,7 @@ function emptyHTML() {
   if (S.view === "following") return `<div class="empty"><h2>Personne à suivre pour l'instant</h2><p>Abonne-toi à des joueurs depuis leurs clips ou leur profil, leurs clips arriveront ici.</p><button class="btn primary" data-view="explore">Trouver des joueurs</button></div>`;
   if (S.view === "results") return `<div class="empty"><h2>Aucun clip pour ce choix</h2><p>Personne n'a encore posté ce genre de moment. Lance-toi, ou élargis ta recherche.</p><div class="row" style="justify-content:center"><button class="btn ghost" data-view="explore">Modifier</button><button class="btn primary" data-action="upload">Publier un clip</button></div></div>`;
   if (S.view === "single") return `<div class="empty"><h2>Ce clip n'existe plus</h2><p>Il a été supprimé par son auteur.</p></div>`;
-  return `<div class="empty"><h2>Le feed attend ton premier clip</h2><p>Un clutch, un fail, une astuce, ton plus beau but. Poste-le et il apparaît ici, mélangé avec ceux des autres.</p><button class="btn primary" data-action="upload">Publier un clip</button>
+  return `<div class="empty"><h2>Le fil attend ton premier clip</h2><p>Un clutch, un fail, une astuce, ton plus beau but. Poste-le et il apparaît ici, mélangé avec ceux des autres.</p><button class="btn primary" data-action="upload">Publier un clip</button>
     <h4>Les jeux du moment</h4><div class="covers" id="emptyCovers">${allGames().slice(0, 5).map(g => coverHTML(g, false, false)).join("")}${addCardHTML()}</div></div>`;
 }
 
@@ -1135,7 +1135,7 @@ function topGenres() {
 }
 function updateExCta() {
   const f = S.ex, n = S.clips.filter(c => (!f.games.length || f.games.includes(c.game)) && (!f.cats.length || f.cats.includes(c.cat))).length, none = !f.games.length && !f.cats.length;
-  $("#exGo").textContent = none ? "Choisis un jeu ou un type" : `Voir ${n} clip${n > 1 ? "s" : ""}`; $("#exGo").disabled = none;
+  $("#exGo").textContent = none ? "Choisis un jeu ou un type" : `Voir ${n} clip${n > 1 ? "s" : ""}`; $("#exGo").disabled = none; $(".ex-cta").classList.toggle("vide", none);
 }
 $("#exReset").onclick = () => { S.ex = { games: [], cats: [] }; $("#exSearch").value = ""; renderExplore(); };
 $("#exGo").onclick = () => { S.filter = { games: [...S.ex.games], cats: [...S.ex.cats] }; setView("results"); };
@@ -1152,7 +1152,10 @@ function renderProfile() {
   if (S.profileTab === "saved") { const s = mySaved(); list = S.clips.filter(c => s.has(c.id)); }
   if (S.profileTab === "hyped") list = S.clips.filter(c => (c.hypes || []).some(h => h.u === u.id));
   const tile = c => `<button data-open="${c.id}">${thumbMedia(c)}${(c.hypes || []).length ? `<span class="ghype">Hypé ×${c.hypes.length}</span>` : ""}<span class="gstat">${icon("play")}${fmt(c.views || 0)}</span>${c.hidden ? `<span class="ghidden">En vérification</span>` : ""}</button>`;
-  const emptyTxt = { clips: mine ? `Tu n'as encore rien publié. <button class="link" data-action="upload">Publier un clip</button>` : "Aucun clip pour l'instant.", saved: "Les clips que tu gardes apparaîtront ici.", hyped: mine ? "Les clips que tu hypes apparaîtront ici." : "Aucun clip hypé pour l'instant." }[S.profileTab];
+  const vide = (h, p, b = "") => `<div class="empty"><h2>${h}</h2><p>${p}</p>${b}</div>`, verLeFil = `<button class="btn sec" data-view="feed">Voir le fil</button>`;
+  const emptyTxt = { clips: mine ? vide("Ton premier clip", "Une belle action, un fail, un record : 10 secondes suffisent.", `<button class="btn primary" data-action="upload">Publier un clip</button>`) : vide("Aucun clip", `@${esc(u.handle)} n'a encore rien publié.`),
+    saved: vide("Rien de gardé", "Sur un clip, touche « ⋯ » puis Garder. Toi seul vois cette liste.", verLeFil),
+    hyped: mine ? vide("Aucun clip hypé", "Tu as 3 Hypes par jour. Donne-les aux clips qui méritent de monter.", verLeFil) : vide("Aucun clip hypé", `@${esc(u.handle)} n'a encore hypé aucun clip.`) }[S.profileTab];
   $("#profile").innerHTML = `${NAV.stack.length ? `<button class="iconbtn ghost pback" data-pback aria-label="Retour">${icon("back")}</button>` : ""}
     <div class="prof-head${window.cosBanner?.(u) || ""}">${window.cosBannerVid?.(u) || ""}<span class="pav">${avatar(u, 96)}${cloud && u !== GONE && !u.demo ? `<span class="pav-lvl" title="Niveau">${window.lvlOf?.(u) || 1}</span>` : ""}</span><div style="min-width:0"><h2${window.cosName?.(u) || ""}>${esc(u.name)}${vb(u)}</h2>${mine && cloud ? `<button class="handle acc-btn" data-action="accounts" aria-label="Changer de compte">@${esc(u.handle)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button> ${window.lvlChip?.(u) || ""}` : `<div class="handle">@${esc(u.handle)} ${window.lvlChip?.(u) || ""}</div>`}${window.cosTitle?.(u) || ""}
       <div class="prof-actions">${mine ? `<button class="btn sec" data-action="editprof">Modifier le profil</button><button class="btn sec" data-action="account" aria-label="Paramètres">Paramètres</button><button class="btn sec" data-view="quests">Objectifs</button>${cloud ? `<button class="btn sec" data-card="${u.id}">Carte</button>` : ""}`
@@ -1165,7 +1168,7 @@ function renderProfile() {
     ${S.blocks?.has(u.id) ? `<p class="none">Tu as bloqué @${esc(u.handle)}. Vous ne voyez plus vos contenus et vous ne pouvez plus vous écrire. <button class="link" data-unblock="${u.id}">Débloquer</button></p>`
       : S.blockedBy?.has(u.id) ? `<p class="none">Ce profil n'est pas disponible.</p>`
       : S.profileTab === "inv" ? window.invHTML?.() || ""
-      : list.length ? `<div class="grid">${list.map(tile).join("")}</div>` : `<p class="none">${emptyTxt}</p>`}`;
+      : list.length ? `<div class="grid">${list.map(tile).join("")}</div>` : emptyTxt}`;
   $("#pMsg")?.addEventListener("click", () => openConv(getOrCreateDM(u.id).id));
 }
 $("#profile").addEventListener("click", e => {
@@ -1355,7 +1358,7 @@ function renderConvs() {
     const l = c.msgs[c.msgs.length - 1], unr = convUnread(c);
     const prev = !l ? "Nouvelle conversation" : l.sys ? l.t : (l.u === S.session ? "Toi : " : c.group ? userById(l.u).name + " : " : "") + (l.clipId ? "a partagé un clip" : l.t);
     return `<button class="crow ${c.id === S.convId ? "on" : ""} ${unr ? "unr" : ""}" data-conv="${c.id}">${convAvatar(c, 52)}<span class="t"><b>${esc(convTitle(c))}</b><span>${esc(prev)}</span></span><span class="cside">${l ? `<time>${ago(l.at)}</time>` : ""}${unr ? '<span class="dot"></span>' : ""}</span></button>`;
-  }).join("") : `<p class="none" style="padding:16px 8px">Aucune conversation. Lance-en une avec le bouton crayon.</p>`;
+  }).join("") : `<div class="empty"><h2>Aucune conversation</h2><p>Écris à un joueur, ou crée un groupe pour ta soirée de jeu.</p><button class="btn sec" data-action="newchat">Nouveau message</button></div>`;
 }
 $("#convs").onclick = e => { const b = e.target.closest("[data-conv]"); if (b) { S.convId = b.dataset.conv; renderConvs(); renderThread(); renderBadges(); } };
 $("#convSearch").addEventListener("input", renderConvs);
@@ -1778,6 +1781,28 @@ async function authSubmit(kind) {
   } catch (e) { msg.textContent = errMsg(e); }
   finally { btns.forEach(b => b.disabled = false); }
 }
+/* ---- mot de passe oublié : un email avec un lien, qui rouvre Klutchy sur « Nouveau mot de passe » ---- */
+$("#liEye").onclick = () => { const i = $("#liPass"), on = i.type === "password"; i.type = on ? "text" : "password"; $("#liEye").textContent = on ? "Cacher" : "Voir"; $("#liEye").setAttribute("aria-pressed", on); };
+$("#liForgot").onclick = async () => {
+  const email = $("#liEmail").value.trim(), msg = $("#liMsg"), b = $("#liForgot");
+  if (!/^\S+@\S+\.\S+$/.test(email)) { msg.textContent = "Écris d'abord ton email au-dessus, puis touche « Mot de passe oublié »."; $("#liEmail").focus(); return; }
+  b.disabled = true; msg.textContent = "";
+  // même message que le compte existe ou non : on ne dit pas à un inconnu qui est inscrit
+  try { await cloud.forgot(email); msg.textContent = "Si un compte existe avec cet email, un lien vient de partir. Regarde aussi dans les indésirables."; }
+  catch (e) { msg.textContent = /rate|429|seconds/i.test(e?.message || "") ? "Trop de demandes. Réessaie dans quelques minutes." : errMsg(e); }
+  finally { b.disabled = false; }
+};
+function checkRecovery() {
+  if (cloud?.linkError) { cloud.linkError = false; history.replaceState(null, "", location.pathname + location.search); return toast("Ce lien a expiré. Redemande-en un depuis la connexion."); }
+  if (!cloud?.recovery || !S.session) return; cloud.recovery = false; $("#npPass").value = ""; $("#npMsg").textContent = ""; open("newpass"); setTimeout(() => $("#npPass").focus(), 350);
+}
+$("#npForm").onsubmit = async e => {
+  e.preventDefault(); const p = $("#npPass").value, b = $("#npGo"); if (p.length < 6) { $("#npMsg").textContent = "6 caractères minimum."; return; }
+  b.disabled = true;
+  try { await cloud.newPassword(p); close("newpass"); toast("Mot de passe changé"); }
+  catch (err) { $("#npMsg").textContent = /different|same/i.test(err?.message || "") ? "Choisis un mot de passe différent de l'ancien." : errMsg(err); }
+  finally { b.disabled = false; }
+};
 $("#loginForm").onsubmit = e => { e.preventDefault(); authSubmit("login"); };
 $("#liSignup").onclick = () => authSubmit("signup");
 
@@ -1951,7 +1976,7 @@ addEventListener("online", () => { if (S.offline) return location.reload(); offB
   if (cloud) {
     cloud.onTokens((ev, s) => { if (s && (ev === "TOKEN_REFRESHED" || ev === "SIGNED_IN")) ACC.tokens(s); });
     let uid = null; try { uid = await cloud.session(); } catch (e) {}
-    return uid ? cloudEnter(uid) : enterGuest();
+    await (uid ? cloudEnter(uid) : enterGuest()); return checkRecovery();
   }
   const rows = await db.all();
   S.clips = rows.filter(r => r.blob).map(r => ({ ...r, src: URL.createObjectURL(r.blob) })).concat(demoClips);
@@ -1974,6 +1999,8 @@ async function doInstall() {
   if (installPrompt) { installPrompt.prompt(); const r = await installPrompt.userChoice.catch(() => null); if (r?.outcome === "accepted") installPrompt = null; renderInstall(); }
   else open("install");
 }
+const sonsRow = () => $("#acSons").setAttribute("aria-checked", store.get("sons", true) !== false);
+$("#acSons").onclick = () => { store.set("sons", store.get("sons", true) === false); sonsRow(); if (window.sonsOn?.()) window.hypeSound?.(); }; sonsRow();
 $("#acInstall").onclick = doInstall; $("#sideInstall").onclick = doInstall;
 renderInstall();
 if ("serviceWorker" in navigator && location.protocol !== "file:") (function () {
@@ -2049,34 +2076,6 @@ addEventListener("appinstalled", () => { $("#instCard").classList.add("hidden");
   if (!isDesk()) return; // sur téléphone, il n'est jamais affiché
   loadScript("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js").then(() => { const q = qrcode(0, "M"); q.addData(url); q.make(); $("#qr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }).catch(() => $("#qr").classList.add("hidden"));
 })();
-
-/* intro au lancement : à chaque ouverture, l'écusson (courte vidéo Blender) apparaît seul sur fond noir pendant 1,5 s.
-   Au tout premier lancement sur l'appareil, la vidéo 3D (l'écusson forme KLUTCHY, hf-ecusson/lancement) passe avant. Un toucher la passe. */
-(function () {
-  const sp = $("#splash"), v = $("#splashVid"), HOLD = 1500;
-  let first = false, again = false;
-  try { first = localStorage.getItem("rsp.splashSeen") !== "1"; again = sessionStorage.getItem("rsp.splash") === "1"; localStorage.setItem("rsp.splashSeen", "1"); sessionStorage.setItem("rsp.splash", "1"); } catch (e) {}
-  if (again) { sp.remove(); return; } // simple rechargement pendant la même session : pas d'intro
-  const hide = () => { if (sp.classList.contains("out")) return; sp.classList.add("out"); setTimeout(() => sp.remove(), 600); };
-  let still = 0;
-  const logo = () => {
-    if (sp.classList.contains("logo")) return; clearTimeout(still); try { v.pause(); } catch (e) {} sp.classList.add("logo"); setTimeout(hide, HOLD);
-    // la courte vidéo de l'écusson (outils/ecusson-blender) : si elle ne démarre pas dans les 300 ms, on garde l'image fixe
-    const lv = $("#splashLogoVid"); if (!lv || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let ok = false;
-    lv.addEventListener("playing", () => { if (ok !== null) { ok = true; lv.classList.add("on"); } }, { once: true });
-    setTimeout(() => { if (!ok) { ok = null; try { lv.pause(); } catch (e) {} } }, 300);
-    try { lv.currentTime = 0; const p = lv.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
-  };
-  sp.addEventListener("click", hide);
-  if (!first || matchMedia("(prefers-reduced-motion: reduce)").matches) { v.remove(); return logo(); }
-  still = setTimeout(logo, 1500); // vidéo pas prête (réseau lent, mode économie d'énergie) : on passe à l'écusson
-  v.addEventListener("playing", () => { clearTimeout(still); still = setTimeout(logo, 4400); }, { once: true });
-  v.addEventListener("ended", logo);
-  v.addEventListener("error", logo);
-  const p = v.play(); if (p && p.catch) p.catch(() => {});
-})();
-
 
 /* ---- glisser vers la droite pour revenir en arrière (profil ouvert depuis le fil, QG, salons, conversations…) ---- */
 (function swipeBack() {
