@@ -166,16 +166,6 @@ mark{background:rgba(255,210,63,.35);color:#fff}
 .top-quests .qe-dots{fill:#000;opacity:.6}
 .top-quests.on .qe-body{stroke:#fff}
 .top-quests .qe-lv{background:#000;color:var(--accent);font-family:var(--display);font-stretch:100%;font-weight:800;border-radius:0;box-shadow:0 0 0 1.5px var(--accent)}
-/* écusson de chaque ouverture : la courte vidéo Blender (le pin's se pose, une bande de lumière passe sur le vernis).
-   L'image de sa dernière vue reste dessous si la vidéo ne démarre pas tout de suite (mode économie d'énergie…). */
-#splashLogo{width:min(66vw,44vh,290px)}
-#splashLogo img{filter:none}
-#splashLogo::after{display:none}
-#splashLogo video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;opacity:0;transition:none}
-#splash.logo #splashLogo video.on{opacity:1}
-#splash.logo #splashLogo{animation:spFade .2s ease both}
-@keyframes spFade{from{opacity:0}to{opacity:1}}
-
 /* ---------- Social : onglets soulignés, cartes et champs à bords droits (remplace social.css) ---------- */
 .inbox>.seg,.seg-lob{gap:18px!important;padding:0!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:none!important}
 .inbox>.seg button,.seg-lob button{flex:none!important;padding:10px 0 11px!important;border-radius:0!important;background:none!important;color:var(--dim)!important;box-shadow:none!important}

@@ -36,18 +36,21 @@ Compter environ 15 s par image sur un Mac M1 en 720 px (132 images). `--frames 1
 
 `--blend fichier.blend` enregistre la scène pour l'ouvrir dans Blender et la retoucher à la main.
 
-## Écusson de chaque ouverture (1,5 s)
+## Ouverture de l'appli : les trois pièces (`assets/ouverture-*.webp`)
 
-Le pin's déjà fini se pose de face pendant qu'une bande de lumière passe sur le vernis (`#splashLogo` dans l'appli).
+À chaque lancement, le K tombe dans l'écusson et s'encastre, puis l'écusson s'ouvre sur l'appli. Blender ne fait que trois images transparentes au même cadrage ; le mouvement est dans `js/ouverture.js` (style en fin de `css/recadrage.css`).
+
+- `creux` : le pin's sans son K, on voit l'empreinte brune ;
+- `k` : le K seul ;
+- `complet` : le pin's fini, avec les vraies ombres du K posé.
 
 ```bash
-$B -b -P ecusson.py -- --court court/ --size 480 --samples 64
-ffmpeg -y -framerate 30 -i court/f_%04d.png -f lavfi -i color=c=black:s=480x480:r=30 \
-  -filter_complex "[1][0]overlay=shortest=1,format=yuv420p" -c:v libx264 -crf 22 -preset slow -an -movflags +faststart assets/ecusson-ouverture.mp4
-ffmpeg -y -i court/f_0045.png -f lavfi -i color=c=black:s=480x480 -filter_complex "[1][0]overlay" -frames:v 1 -q:v 3 assets/ecusson-ouverture.jpg
+$B -b -P ecusson.py -- --pieces pieces/ --size 720 --samples 48
 ```
 
-Puis augmenter le `?v=N` des deux fichiers (`index.html`, et `sw.js` pour l'image) et la `VERSION` de `sw.js`.
+Environ 1 min 30 pour les trois. La ligne `CONTOUR` affichée à la fin donne la forme de l'écusson dans l'image : c'est elle qui sert au trou du voile (`.sp-voile`) et aux tracés SVG de `index.html`. Convertir les PNG en WebP (qualité 86 environ, 15 à 35 Ko chacun), puis augmenter le `?v=N` (`index.html`, `sw.js`) et la `VERSION` de `sw.js`.
+
+L'ancienne ouverture (`--court`, `assets/ecusson-ouverture.mp4` et `.jpg`) n'est plus utilisée.
 
 ## Écusson seul et logo complet (`assets/brand/`)
 

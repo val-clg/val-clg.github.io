@@ -160,6 +160,12 @@ function tileInner(id) {
 }
 function questHTML(q) {
   const done = q.progress >= q.goal, pct = Math.round(Math.min(1, q.progress / q.goal) * 100), it = q.item && ITEMS[q.item];
+  // un objectif qui ne donne que de l'XP tient sur moins de place : la récompense passe à côté du nom
+  if (!it && !/^c_ref/.test(q.id)) return `<div class="quest xp1${q.claimed ? " claimed" : done ? " done" : ""}"><div class="q-l">
+    <div class="q-top"><b>${esc(q.label)}</b></div>
+    <div class="q-prog"><div class="q-bar"><i style="width:${pct}%"></i></div><small>${fmt(Math.min(q.progress, q.goal))} / ${fmt(q.goal)}${done && !q.claimed ? ` · <b>+${q.xp} XP</b>` : ""}</small></div></div>
+    ${q.claimed ? `<span class="q-ok" aria-label="Récupéré">✓</span>` : done ? `<button class="btn primary sm" data-claim="${q.id}" aria-label="Récupérer ${q.xp} XP">Récupérer</button>` : `<span class="q-gain">+${q.xp} XP</span>`}
+  </div>`;
   return `<div class="quest${q.claimed ? " claimed" : done ? " done" : ""}">
     <div class="q-top"><b>${esc(q.label)}</b><span class="q-diff" title="Difficulté">${[1, 2, 3, 4].map(i => `<i class="${i <= q.diff ? "on" : ""}"></i>`).join("")}</span></div>
     <div class="q-prog"><div class="q-bar"><i style="width:${pct}%"></i></div><small>${fmt(Math.min(q.progress, q.goal))} / ${fmt(q.goal)}</small></div>

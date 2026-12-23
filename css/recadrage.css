@@ -260,3 +260,67 @@ div.empty h2{font-family:var(--display);font-weight:800;font-style:italic;text-t
   .comments .grab{display:none}
   .comments .cform .btn{padding-inline:14px}
 }
+
+/* ================= ouverture de l'appli (js/ouverture.js) ================= */
+/* le voile noir est percé d'un trou en forme d'écusson, caché derrière l'écusson jusqu'à ce qu'on l'agrandisse */
+#splash{--u:min(76vw,50vh,440px);background:none;transition:none;overflow:hidden;touch-action:none}
+#splash.passe{pointer-events:none}
+.sp-voile{position:absolute;inset:-2px;background:#000;clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0, calc(50% + var(--u) * -0.1015) calc(50% + var(--u) * -0.3186), calc(50% + var(--u) * 0.3658) calc(50% + var(--u) * -0.3186), calc(50% + var(--u) * 0.2200) calc(50% + var(--u) * 0.2252), calc(50% + var(--u) * 0.1015) calc(50% + var(--u) * 0.3186), calc(50% + var(--u) * -0.3658) calc(50% + var(--u) * 0.3186), calc(50% + var(--u) * -0.2200) calc(50% + var(--u) * -0.2252), calc(50% + var(--u) * -0.1015) calc(50% + var(--u) * -0.3186),0 0)}
+.sp-ecu{position:absolute;left:50%;top:50%;width:var(--u);height:var(--u);margin:calc(var(--u) / -2) 0 0 calc(var(--u) / -2);visibility:hidden}
+#splash.joue .sp-ecu{visibility:visible}
+.sp-ecu>*{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sp-plein,.sp-k,.sp-cadre,.sp-onde{opacity:0}
+.sp-onde,.sp-cadre{overflow:visible;fill:none;stroke:#ffd23f}
+.sp-onde{stroke-width:1.2}.sp-cadre{stroke-width:7}
+#splash video{position:relative}
+#splash:not(.joue){background:#000}
+
+/* ================= finitions du 23 décembre 2026 (version 100) ================= */
+/* inscription et installation : mêmes titres que la connexion, et l'écusson laisse la place au formulaire */
+#signup1 h2,#authAccounts h2,.gate h1{font-family:var(--display);font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:-.01em;font-size:30px;line-height:1}
+@media (max-width:1023px){
+  .auth:has(#signup1:not(.hidden)) .hero,.auth:has(#signup2:not(.hidden)) .hero{height:calc(118px + var(--top));min-height:0}
+  .auth:has(#signup1:not(.hidden)) .hero .ecu-tour,.auth:has(#signup2:not(.hidden)) .hero .ecu-tour{width:104px}
+}
+/* l'étape en cours : deux barres penchées, la première puis les deux */
+#signup1 .step,#signup2 .step{display:flex;align-items:center;gap:10px;color:var(--muted);letter-spacing:.04em}
+#signup1 .step::before,#signup2 .step::before{content:"";width:46px;height:6px;flex:none;transform:skewX(-22deg);background:linear-gradient(90deg,var(--accent) 0 21px,transparent 21px 25px,var(--surface-3) 25px)}
+#signup2 .step::before{background:linear-gradient(90deg,var(--accent) 0 21px,transparent 21px 25px,var(--accent) 25px)}
+/* mot de passe : le voir, ou le retrouver */
+.pass{position:relative}.pass input{width:100%;padding-right:78px}
+.pass button{position:absolute;right:0;top:0;bottom:0;padding:0 16px;font-family:var(--display);font-weight:700;font-size:14px;text-transform:uppercase;color:var(--muted)}
+.li-forgot{padding:12px 0 4px;font-size:14px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+#su2Skip{padding:10px 14px}
+/* interrupteur dans Paramètres */
+.menu .sw{margin-left:auto;width:42px;height:24px;flex:none;position:relative;background:var(--surface-3);transition:background .15s}
+.menu .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;background:#fff;transition:transform .15s ease-out}
+.menu [aria-checked=true] .sw{background:var(--accent)}.menu [aria-checked=true] .sw::after{transform:translateX(18px);background:#000}
+/* Explorer : la barre du bas n'apparaît qu'une fois un choix fait, elle cachait les jeux */
+.ex-cta.vide{display:none}
+/* écrans vides du profil et des messages */
+#profile>div.empty{min-height:0;padding:44px 16px 24px}
+#convs div.empty,.clist2 div.empty{min-height:46vh;padding:24px 12px}
+/* objectifs qui ne donnent que de l'XP : une carte plus basse */
+.quest.xp1{flex-direction:row;align-items:center;gap:14px;padding:12px 14px}
+.quest.xp1 .q-l{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.quest.xp1 .q-gain{flex:none;min-width:64px;text-align:right;font-family:var(--display);font-weight:800;font-style:italic;font-size:17px;color:var(--muted)}
+.quest.xp1 .q-prog small b{color:#fff}
+/* QG : pastilles de couleur en ligne, penchées comme les icônes ; rôles écrits au lieu d'un émoji */
+.avpick>div:has(>.swatches){flex:1;min-width:0}
+.avpick .swatches{display:grid;grid-template-columns:repeat(4,34px);gap:10px 12px;padding:2px 5px 0}
+.swatch{width:34px;height:26px;border-radius:0;transform:skewX(-12deg);box-shadow:none;position:relative}
+.swatch::after{content:"";position:absolute;inset:-6px -5px}
+.swatch.on{box-shadow:0 0 0 2px var(--surface),0 0 0 4px #fff}
+.people .hrole{font-family:var(--display);font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:#000;background:#fff;padding:1px 6px;margin-top:-2px}
+.invite{border-radius:0}
+.vbig{border-radius:0;clip-path:var(--ecu)}
+/* lobbies : « Rejoindre » reste entier, ce sont les places qui se resserrent */
+.lfoot{gap:12px}.lfoot .btn{flex:none}
+.lfoot .slots{flex:1;min-width:0}.lfoot .slots i{flex:0 1 14px;min-width:3px}.lfoot .slots em{flex:none}
+/* badge certifié sur la ligne du nom dans les listes de joueurs */
+.urow .t{display:block}.urow .t small{display:block}
+/* Objectifs sur ordinateur : tout sur la même colonne */
+@media (min-width:1024px) and (min-height:560px){
+  #p-quests>*{width:100%;max-width:880px;margin-left:auto!important;margin-right:auto!important}
+  .auth .hero .tag-line h1{font-family:var(--display);font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:-.01em;line-height:1}
+}
