@@ -7,6 +7,11 @@
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
+/* Champs que n'importe quel compte peut écrire en base (photo, couverture, identifiant de jeu, tenue) : vérifiés avant d'être
+   affichés, sinon une fausse adresse pourrait glisser du code dans la page des autres. */
+const safeUrl = u => typeof u === "string" && /^https:\/\/[^\s"'<>\\`]+$/.test(u) ? u : "";
+const safeId = s => String(s ?? "").replace(/[^\w.:-]/g, "");
+const safeCos = v => typeof v === "string" ? (/^[\w.:-]{0,80}$/.test(v) ? v : "") : Array.isArray(v) ? v.map(safeCos) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [safeId(k), safeCos(x)])) : v;
 const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(".0", "") + " M" : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1).replace(".0", "") + " k" : String(n);
 const hash = s => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -73,6 +78,7 @@ const db = (() => {
 const persistClip = c => { if (c.demo) return DEMO.save(c); if (cloud) return; const { src, ...rec } = c; db.put(rec); };
 const thumbMedia = c => c.poster ? `<img src="${c.poster}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover">` : c.demo ? `<img src="${c.poster}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover">` : `<video src="${c.src}#t=0.5" muted preload="metadata"></video>`;
 const likeCount = c => (c.likesBase || 0) + (c.likes || []).length;
+const cmCount = c => c.nc ?? (c.cm || []).length; // les commentaires ne sont chargés qu'à l'ouverture : avant, on n'a que leur nombre
 
 /* ================= catalogue ================= */
 let CATALOG = []; // filled at boot from assets/games.json (≈1000 games, each with a cover)
@@ -248,11 +254,47 @@ function chipCats(el, sel, onToggle, single) {
 }
 const toggleIn = (arr, id) => { const i = arr.indexOf(id); i < 0 ? arr.push(id) : arr.splice(i, 1); };
 // fenêtres : elles s'ouvrent en glissant et se referment en glissant vers le bas au lieu de disparaître d'un coup
-function open(id) { const el = $("#" + id); clearTimeout(el._c); el.classList.remove("closing", "swiped"); el.classList.add("open"); }
+// OPEN garde l'ordre d'ouverture : Échap ferme la dernière, et le clavier (ou le lecteur d'écran) reprend là où il était.
+const OPEN = [];
+function open(id) {
+  const el = $("#" + id); clearTimeout(el._c); el.classList.remove("closing", "swiped");
+  const again = el.classList.contains("open"); el.classList.add("open"); if (again) return;
+  const i = OPEN.findIndex(o => o.id === id); if (i >= 0) OPEN.splice(i, 1);
+  OPEN.push({ id, back: document.activeElement });
+  const box = el.classList.contains("scrim") ? el.querySelector(".sheet") || el : el, h = box.querySelector("h2,h3");
+  box.setAttribute("role", "dialog"); if (el.classList.contains("scrim")) box.setAttribute("aria-modal", "true");
+  if (h) { h.id ||= "dlg-" + id; box.setAttribute("aria-labelledby", h.id); }
+  box.tabIndex = -1; box.focus({ preventScroll: true });
+}
 function close(id) {
   const el = $("#" + id); if (!el) return; const was = el.classList.contains("open"); el.classList.remove("open");
   if (was && el.classList.contains("scrim") && !reducedMotion()) { el.classList.add("closing"); clearTimeout(el._c); el._c = setTimeout(() => el.classList.remove("closing", "swiped"), 280); }
+  if (!was) return;
+  if (id === "comments") { cmStop?.(); cmStop = null; }
+  const i = OPEN.findIndex(o => o.id === id), back = i >= 0 && OPEN.splice(i, 1)[0].back, now = document.activeElement;
+  // au doigt, on ne redonne pas la main à un champ : le clavier se rouvrirait
+  if (back?.isConnected && (!now || now === document.body || el.contains(now)) && (isDesk() || !/INPUT|TEXTAREA/.test(back.tagName))) back.focus({ preventScroll: true });
+  else if (el.contains(now)) now.blur();
+  if (id === "askdlg") askEnd?.(false);
 }
+/* La question de confirmation de Klutchy, à la place de celle du navigateur : ask("Titre", "Ce qui va se passer", "Verbe") → vrai ou faux */
+let askEnd = null;
+function ask(title, text = "", yes = "Confirmer") {
+  askEnd?.(false);
+  $("#askT").textContent = title; $("#askP").textContent = text; $("#askP").classList.toggle("hidden", !text); $("#askYes").textContent = yes;
+  open("askdlg");
+  return new Promise(ok => { askEnd = v => { askEnd = null; close("askdlg"); ok(v); }; });
+}
+$("#askYes").onclick = () => askEnd?.(true); $("#askNo").onclick = () => askEnd?.(false);
+document.addEventListener("keydown", e => {
+  while (OPEN.length && !$("#" + OPEN.at(-1).id).classList.contains("open")) OPEN.pop();
+  const top = OPEN.at(-1), el = top && $("#" + top.id); if (!el) return;
+  if (e.key === "Escape") { if (el.classList.contains("locked")) return; if (top.id === "editor") return $("#edCancel").click(); return close(top.id); }
+  if (e.key !== "Tab" || !el.classList.contains("scrim")) return; // Tab reste dans la fenêtre
+  const f = [...el.querySelectorAll("button,input,select,textarea,a[href],[tabindex='0']")].filter(x => !x.disabled && x.offsetParent && x.type !== "file"); if (!f.length) return e.preventDefault();
+  const a = document.activeElement, first = f[0], last = f.at(-1);
+  if (!f.includes(a) || a === (e.shiftKey ? first : last)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+});
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const isDesk = () => matchMedia("(min-width:1024px) and (min-height:560px)").matches;
 // navigation empilée : un profil ouvert depuis le fil (ou ailleurs) se pose par-dessus, et on revient exactement où on était
@@ -352,7 +394,7 @@ function tierOf(c) { const h = (c.hypes || []).length; let t = TIERS[0]; for (co
 const rkIcon = k => `<svg class="rk-ic" aria-hidden="true"><use href="#rk-${k}"/></svg>`;
 const BUBBLE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>`;
 function clipHTML(c) {
-  const g = gameById(c.game), u = userById(c.uid), mine = c.uid === S.session, liked = (c.likes || []).includes(S.session), hyped = (c.hypes || []).some(h => h.u === S.session), hc = (c.hypes || []).length, t = tierOf(c), nc = (c.cm || []).length;
+  const g = gameById(c.game), u = userById(c.uid), mine = c.uid === S.session, liked = (c.likes || []).includes(S.session), hyped = (c.hypes || []).some(h => h.u === S.session), hc = (c.hypes || []).length, t = tierOf(c), nc = cmCount(c);
   // le rang du clip n'est plus qu'un petit emblème en haut à droite de la vidéo (détail au survol), la Hype reste le bouton principal
   const nx = TIERS[TIERS.indexOf(t) + 1];
   const boost = (() => { const b = window.activeBoost?.(c); return b ? `<span class="boostchip bt-${b.tier}" title="Clip boosté"><span class="bch">${icon("boost" + ({ rare: 1, epique: 2, legendaire: 3 }[b.tier] || ""))}</span>Boosté</span>` : ""; })();
@@ -452,7 +494,7 @@ const io = new IntersectionObserver(es => es.forEach(e => {
 const VIEWED = new Set();
 function countView(el) {
   const id = el.dataset.id; clearTimeout(countView.t);
-  countView.t = setTimeout(() => { const c = clipById(id); if (c && active === el) markSeen(id); if (!c || active !== el || VIEWED.has(id) || c.uid === S.session || c.demo) return; VIEWED.add(id); c.views = (c.views || 0) + 1; cloud?.view(id); nudgeInstall(); }, 2000);
+  countView.t = setTimeout(() => { const c = clipById(id); if (c && active === el) markSeen(id); if (!c || active !== el || VIEWED.has(id) || c.uid === S.session || c.demo) return; VIEWED.add(id); c.views = (c.views || 0) + 1; cloud?.view(id); window.Quests?.pokeLater(); nudgeInstall(); }, 2000);
 }
 // les vidéos ne chargent que près de l'écran : le clip affiché, les deux suivants (prêts à l'avance) et le précédent.
 // Les autres rendent leur mémoire, sinon le téléphone ralentit après quelques dizaines de clips.
@@ -486,8 +528,12 @@ function renderFeed() {
     const cur = active?.dataset.id;
     if (wantFresh && list.length > 1) { for (const id of [cur, lastTop]) { const i = list.findIndex(c => c.id === id); if (i >= 0 && i < 2) list.push(...list.splice(i, 1)); } }
     if (wantFresh) { feed.classList.remove("refresh"); void feed.offsetWidth; feed.classList.add("refresh"); }
-    wantFresh = false; lastTop = list[0]?.id ?? null;
+    wantFresh = false;
+    // les clips tout juste arrivés d'abord, du plus récent au plus ancien
+    for (const id of FRESH) { const i = list.findIndex(c => c.id === id), c = i >= 0 ? list.splice(i, 1)[0] : clipById(id); if (c) list.unshift(c); }
+    lastTop = list[0]?.id ?? null;
   }
+  FRESH.length = 0;
   if (active) leaveClip(active); io.disconnect(); active = null; ARMED.clear();
   feed.classList.toggle("filtered", S.view === "results" || S.view === "single");
   feed.innerHTML = list.length ? list.map(clipHTML).join("") + (S.view === "feed" || S.view === "following" ? endHTML() : "") : emptyHTML();
@@ -587,7 +633,7 @@ function toggleLike(c, x, y, quiet) {
   persistClip(c); learn(c, on ? 3 : -3);
   remote(!c.demo && cloud?.like(c.id, S.session, on), () => { const i = c.likes.indexOf(S.session); on ? i >= 0 && c.likes.splice(i, 1) : c.likes.push(S.session); refreshClip(c); });
   if (on) { quiet || window.fx3d?.burst(x, y, "like"); buzz(8); notify(c.uid, "like", { clipId: c.id }); } else unnotify(c.uid, "like", c.id);
-  refreshClip(c); popBtn(c, "like", on);
+  refreshClip(c); popBtn(c, "like", on); window.Quests?.poke();
 }
 const HYPES_PER_DAY = 3;
 const hypesLeft = () => HYPES_PER_DAY - S.clips.reduce((n, c) => n + (c.hypes || []).filter(h => h.u === S.session && Date.now() - h.at < DAY).length, 0);
@@ -601,7 +647,7 @@ function toggleHype(c, x, y) {
   c.hypes.push({ u: S.session, at: Date.now() }); persistClip(c); learn(c, 4);
   remote(!c.demo && cloud?.hype(c.id, S.session, true), () => { c.hypes = c.hypes.filter(h => h.u !== S.session); refreshClip(c); });
   window.fx3d?.burst(x, y, "hype"); buzz([12, 40, 16]); notify(c.uid, "hype", { clipId: c.id });
-  refreshClip(c); popBtn(c, "hype", true); window.hypeSound?.(); // pas de message : il cachait l'animation et la vidéo
+  refreshClip(c); popBtn(c, "hype", true); window.Quests?.poke(); window.hypeSound?.(); // pas de message : il cachait l'animation et la vidéo
 }
 function toggleFollow(uid) {
   if (uid === S.session) return;
@@ -610,8 +656,8 @@ function toggleFollow(uid) {
   if (i >= 0) { S.follows.splice(i, 1); unnotify(uid, "follow"); } else { S.follows.push({ from: S.session, to: uid, at: Date.now() }); notify(uid, "follow"); }
   save.follows();
   const nowOn = i < 0;
-  remote(cloud?.follow(S.session, uid, nowOn), () => { nowOn ? S.follows = S.follows.filter(f => !(f.from === S.session && f.to === uid)) : S.follows.push({ from: S.session, to: uid, at: Date.now() }); });
-  afterFollow(uid);
+  remote(cloud?.follow(S.session, uid, nowOn), () => { nowOn ? S.follows = S.follows.filter(f => !(f.from === S.session && f.to === uid)) : S.follows.push({ from: S.session, to: uid, at: Date.now() }); afterFollow(uid); });
+  afterFollow(uid); window.Quests?.poke();
 }
 function afterFollow(uid) {
   const on = isFollowing(S.session, uid);
@@ -688,7 +734,7 @@ $("#feed").addEventListener("click", e => {
   if (e.target.closest("[data-game]")) { const id = e.target.closest("[data-game]").dataset.game; S.filter = { games: [id], cats: [] }; S.ex = { games: [id], cats: [] }; return setView("results"); }
   if ((b = e.target.closest("[data-more]"))) { const a = b.closest(".acts"), on = !a.classList.contains("more"); closeMore(); a.classList.toggle("more", on); b.setAttribute("aria-expanded", on); return; }
   if (e.target.closest("[data-report]")) return Mod.report("clip", c.id, `le clip de @${userById(c.uid).handle}`, c.uid);
-  if (e.target.closest("[data-del]")) { if (!confirm("Supprimer ce clip ? Il sera effacé pour tout le monde.")) return; deleteClip(c); renderFeed(); return toast("Clip supprimé"); }
+  if (e.target.closest("[data-del]")) { return ask("Supprimer ce clip ?", "Il sera effacé pour tout le monde, avec ses commentaires et ses Hypes.", "Supprimer").then(ok => { if (!ok) return; deleteClip(c); renderFeed(); toast("Clip supprimé"); }); }
   if (e.target.closest(".acts,.meta,.ctop,.cbot,[data-seek]")) return;
   if (performance.now() - tapAt < 800) return; // déjà fait au toucher
   if (v.paused) { v.play().catch(() => {}); pl.classList.remove("is-paused"); } else { v.pause(); pl.classList.add("is-paused"); }
@@ -728,37 +774,59 @@ function deleteClip(c) {
 }
 
 /* ---- comments ---- */
-let cmClip = null;
+let cmClip = null, cmStop = null;
+// ouvrir : les commentaires sont chargés à ce moment-là, puis suivis en direct tant que la fenêtre est ouverte
 function openComments(c) {
-  cmClip = c; c.cm ||= [];
-  $("#cTitle").textContent = c.cm.length ? `${c.cm.length} commentaire${c.cm.length > 1 ? "s" : ""}` : "Commentaires";
-  $("#cmlist").innerHTML = c.cm.length ? c.cm.map(m => { const u = userById(m.u), on = (m.likes || []).includes(S.session);
-    return `<div class="cm">${avatar(u, 32).replace('class="av"', `class="av" data-user="${u.id}"`)}<div class="body"><b data-user="${u.id}" role="link" tabindex="0">${esc(u.name)}${vb(u)}${m.u === c.uid ? "<em>Auteur</em>" : ""}</b><p>${esc(m.t)}</p><span class="cmt"><time>${ago(m.at)}</time>${cloud && !c.demo && m.u !== S.session ? `<button class="cmx" data-cmrep="${m.id}">Signaler</button>` : ""}${cloud && !c.demo && (m.u === S.session || c.uid === S.session) ? `<button class="cmx" data-cmdel="${m.id}">Supprimer</button>` : ""}${m.hidden ? `<em class="cmh">En vérification</em>` : ""}</span></div><button class="cl ${on ? "on" : ""}" data-cmlike="${m.id}" aria-label="J'aime">${icon("heart")}${(m.likes || []).length || ""}</button></div>`; }).join("")
+  cmClip = c; if (c.demo || !cloud) c.cm ||= [];
+  open("comments"); renderComments(); $("#cmlist").scrollTop = 0; loadComments(c);
+  cmStop?.(); cmStop = !c.demo && !S.guest && cloud?.watchComments?.(c.id, m => {
+    if (isBlocked(m.u) || !c.cm || c.cm.some(x => x.id === m.id)) return;
+    needUser(m.u).then(() => { if (c.cm.some(x => x.id === m.id)) return; c.cm.unshift(m); c.nc = (c.nc || 0) + 1; if (cmClip === c) renderComments(); refreshClip(c); });
+  }) || null;
+  if (isDesk()) setTimeout(() => $("#cinput").focus(), 250); // au doigt, le clavier cachait les commentaires qu'on venait lire
+}
+function loadComments(c) {
+  if (c.demo || !cloud?.comments) return;
+  return Promise.resolve(cloud.comments(c.id, S.guest)).then(async rows => {
+    if (!Array.isArray(rows)) return;
+    c.cm = rows.filter(m => !isBlocked(m.u)); if (rows.length < 500) c.nc = c.cm.length;
+    await needUser(...c.cm.map(m => m.u)); if (cmClip === c) renderComments(); refreshClip(c);
+  }).catch(e => { console.warn(e); if (cmClip === c && !c.cm) $("#cmlist").innerHTML = `<p class="none">Les commentaires n'ont pas pu être chargés. <button class="link" data-cmretry>Réessayer</button></p>`; });
+}
+function renderComments() {
+  const c = cmClip, n = cmCount(c), el = $("#cmlist"), top = el.scrollTop;
+  $("#cTitle").textContent = n ? `${fmt(n)} commentaire${n > 1 ? "s" : ""}` : "Commentaires";
+  el.innerHTML = !c.cm && n ? `<div class="loader"></div>` : c.cm?.length ? c.cm.map(m => { const u = userById(m.u), on = (m.likes || []).includes(S.session), nl = (m.likes || []).length;
+    return `<div class="cm">${avatar(u, 32).replace('<span class="av', `<span data-user="${u.id}" class="av`)}<div class="body"><b data-user="${u.id}" role="link" tabindex="0">${esc(u.name)}${vb(u)}${m.u === c.uid ? "<em>Auteur</em>" : ""}</b><p>${esc(m.t)}</p><span class="cmt"><time>${ago(m.at)}</time>${cloud && !c.demo && m.u !== S.session ? `<button class="cmx" data-cmrep="${m.id}">Signaler</button>` : ""}${cloud && !c.demo && (m.u === S.session || c.uid === S.session) ? `<button class="cmx" data-cmdel="${m.id}">Supprimer</button>` : ""}${m.hidden ? `<em class="cmh">En vérification</em>` : ""}</span></div><button class="cl ${on ? "on" : ""}" data-cmlike="${m.id}" aria-label="J'aime ce commentaire" aria-pressed="${on}">${icon("heart")}${nl || ""}</button></div>`; }).join("")
     : `<p class="none">Aucun commentaire. Lance la discussion.</p>`;
-  open("comments"); setTimeout(() => $("#cinput").focus(), 250);
+  el.scrollTop = top;
 }
 $("#cmlist").addEventListener("click", e => {
   let x;
+  if (e.target.closest("[data-cmretry]") && cmClip) { renderComments(); return loadComments(cmClip); }
   if ((x = e.target.closest("[data-cmrep]")) && cmClip) { const m = cmClip.cm.find(y => y.id === x.dataset.cmrep); return m && Mod.report("comment", m.id, `le commentaire de @${userById(m.u).handle}`, m.u); }
   if ((x = e.target.closest("[data-cmdel]")) && cmClip) {
-    const c = cmClip, m = c.cm.find(y => y.id === x.dataset.cmdel); if (!m || !confirm("Supprimer ce commentaire ?")) return;
-    c.cm = c.cm.filter(y => y !== m); openComments(c); refreshClip?.(c);
-    return remote(cloud.deleteComment(m.id).then(() => toast("Commentaire supprimé")), () => { c.cm.push(m); openComments(c); });
+    const c = cmClip, i = c.cm.findIndex(y => y.id === x.dataset.cmdel), m = c.cm[i]; if (!m) return;
+    const show = () => { if (cmClip === c) renderComments(); refreshClip(c); };
+    return ask("Supprimer ce commentaire ?", "", "Supprimer").then(ok => { if (!ok) return;
+      c.cm = c.cm.filter(y => y !== m); if (c.nc) c.nc--; show();
+      remote(cloud.deleteComment(m.id).then(() => toast("Commentaire supprimé")), () => { c.cm.splice(i, 0, m); c.nc = (c.nc || 0) + 1; show(); }); });
   }
   const b = e.target.closest("[data-cmlike]"); if (!b || !cmClip) return;
-  const m = cmClip.cm.find(x => x.id === b.dataset.cmlike); m.likes ||= [];
+  const m = cmClip.cm?.find(x => x.id === b.dataset.cmlike); if (!m) return; m.likes ||= [];
   const on = !m.likes.includes(S.session); on ? m.likes.push(S.session) : m.likes.splice(m.likes.indexOf(S.session), 1);
   persistClip(cmClip); if (on) notify(m.u, "cmlike", { clipId: cmClip.id, text: m.t.slice(0, 80) });
-  remote(!cmClip.demo && cloud?.cmLike(m.id, S.session, on), () => { toggleIn(m.likes, S.session); });
-  openComments(cmClip);
+  remote(!cmClip.demo && cloud?.cmLike(m.id, S.session, on), () => { toggleIn(m.likes, S.session); if (cmClip) renderComments(); });
+  if (on) buzz(8); renderComments();
 });
 $("#cform").addEventListener("submit", e => {
   e.preventDefault(); const t = $("#cinput").value.trim(); if (!t || !cmClip) return;
   const m = { id: uuid(), u: S.session, t, at: Date.now(), likes: [] }, cc = cmClip;
-  cc.cm.unshift(m); persistClip(cc); learn(cc, 2);
-  remote(!cc.demo && cloud?.comment(cc.id, S.session, m), () => { cc.cm = cc.cm.filter(x => x !== m); });
+  (cc.cm ||= []).unshift(m); if (cc.nc != null) cc.nc++; persistClip(cc); learn(cc, 2); window.Quests?.poke();
+  // refusé par le serveur : le commentaire disparaît, mais son texte revient dans le champ
+  remote(!cc.demo && cloud?.comment(cc.id, S.session, m), () => { cc.cm = cc.cm.filter(x => x !== m); if (cc.nc) cc.nc--; refreshClip(cc); if (cmClip === cc) { renderComments(); if (!$("#cinput").value) $("#cinput").value = t; } });
   notify(cmClip.uid, "comment", { clipId: cmClip.id, text: t.slice(0, 80) });
-  $("#cinput").value = ""; openComments(cmClip); refreshClip(cmClip);
+  $("#cinput").value = ""; renderComments(); $("#cmlist").scrollTop = 0; refreshClip(cmClip);
 });
 
 /* ---- share to conversations ---- */
@@ -943,7 +1011,7 @@ function goBack(dx = 0) {
   return true;
 }
 $("#filterEdit").onclick = () => setView("explore");
-$("#newPill").onclick = () => renderFeed();
+$("#newPill").onclick = () => { if (active) markSeen(active.dataset.id); renderFeed(); };
 $("#filterClear").onclick = () => {
   if (S.view === "results") { S.filter = null; S.ex = { games: [], cats: [] }; return setView("feed"); }
   const to = S.back || S.prev; S.back = null; setView(to, { keepStack: to === "profile" });
@@ -962,7 +1030,7 @@ document.addEventListener("click", e => {
   if ((t = e.target.closest("[data-close]"))) return close(t.dataset.close);
   if (e.target.classList.contains("scrim") && !e.target.classList.contains("locked")) close(e.target.id);
 });
-document.addEventListener("keydown", e => { if (e.key !== "Escape") return; close("comments"); for (const id of ["sounds", "loot", "boostpick", "groupinfo", "newchat", "share", "addgame", "editprof", "account", "upload"]) if ($("#" + id).classList.contains("open")) return close(id); });
+
 
 /* ================= search ================= */
 S.sq = ""; S.stab = "all"; S.exGenre = ""; S.exLimit = 48;
@@ -1005,7 +1073,7 @@ function renderSearch() {
     return;
   }
   const users = S.users.filter(u => hits([u.name, u.handle, u.bio, Object.values(u.tags || {}).join(" ")].join(" "), ts)).sort((a, b) => followers(b.id) - followers(a.id));
-  const clips = S.clips.filter(c => hits(clipText(c), ts)).sort((a, b) => (hypeScore(b) * 3 + (b.likes || []).length * .3 + b.created / 1e12) - (hypeScore(a) * 3 + (a.likes || []).length * .3 + a.created / 1e12));
+  const clips = S.clips.filter(c => hits(clipText(c), ts)).sort((a, b) => (hypeScore(b) * 3 + likeCount(b) * .3 + b.created / 1e12) - (hypeScore(a) * 3 + likeCount(a) * .3 + a.created / 1e12));
   const games = allGames().filter(g => hits(g.name + " " + g.genre, ts));
   const T = [["all", "Tout", users.length + clips.length + games.length], ["users", "Joueurs", users.length], ["clips", "Clips", clips.length], ["games", "Jeux", games.length]];
   tabs.classList.remove("hidden");
@@ -1076,7 +1144,7 @@ $("#exGo").onclick = () => { S.filter = { games: [...S.ex.games], cats: [...S.ex
 function renderProfile() {
   const u = userById(S.profileUid), mine = u.id === S.session;
   const clips = S.clips.filter(c => c.uid === u.id).sort((a, b) => b.created - a.created);
-  const likes = clips.reduce((s, c) => s + (c.likes || []).length, 0), hypes = clips.reduce((s, c) => s + (c.hypes || []).length, 0);
+  const likes = clips.reduce((s, c) => s + likeCount(c), 0), hypes = clips.reduce((s, c) => s + (c.hypes || []).length, 0);
   const tags = PLATFORMS.filter(p => u.tags?.[p.k]);
   const tabs = [["clips", "Clips"], ...(mine ? [["saved", "Gardés"]] : []), ["hyped", "Hypés"], ...(mine && cloud ? [["inv", "Inventaire"]] : [])];
   if (!tabs.some(t => t[0] === S.profileTab)) S.profileTab = "clips";
@@ -1208,7 +1276,7 @@ $("#acLogout").onclick = async () => {
   showAuth();
 };
 $("#acDelete").onclick = async () => {
-  if (!confirm("Supprimer ton compte ? Tes clips, abonnements et messages seront effacés. C'est définitif.")) return;
+  if (!await ask("Supprimer ton compte ?", "Tes clips, abonnements et messages seront effacés. C'est définitif.", "Supprimer mon compte")) return;
   if (cloud) {
     try { await cloud.deleteAccount(S.session); } catch (e) { return toast(errMsg(e)); }
     ACC.drop(S.session); stopLive(); S.session = null; close("account");
@@ -1297,6 +1365,12 @@ function renderThread() {
   if (!c) { $("#thread").innerHTML = `<div class="blank"><div><b>Tes messages</b>Écris à un joueur ou crée un groupe pour organiser vos sessions.<div class="row" style="justify-content:center"><button class="btn primary" data-action="newchat">Nouveau message</button></div></div></div>`; return; }
   if (convUnread(c) && cloud) remote(whenReady(c, () => cloud.markRead(c.id, S.session)));
   c.read[S.session] = Date.now(); save.convos();
+  // un message qui arrive ne doit ni effacer ce qu'on écrit, ni nous arracher de ce qu'on relit plus haut
+  const oldIn = $("#msgIn"), oldB = $("#tbody"), same = $("#thread").dataset.conv === c.id, prevC = S.convos.find(x => x.id === $("#thread").dataset.conv);
+  if (oldIn && prevC) prevC._draft = oldIn.value;
+  const typing = same && document.activeElement === oldIn, sel = typing && [oldIn.selectionStart, oldIn.selectionEnd];
+  const readUp = same && oldB && oldB.scrollHeight - oldB.scrollTop - oldB.clientHeight > 120 ? oldB.scrollTop : null;
+  $("#thread").dataset.conv = c.id;
   const o = convOthers(c), sub = c.group ? `${c.members.length} membres` : o[0] ? "@" + o[0].handle : "";
   let html = "", lastU = null, lastAt = 0;
   c.msgs.forEach(m => {
@@ -1306,17 +1380,18 @@ function renderThread() {
     const u = userById(m.u), mine = m.u === S.session, cont = lastU === m.u; lastU = m.u;
     let body = window.emotify ? emotify(esc(m.t), u) : esc(m.t);
     if (m.clipId) { const cl = clipById(m.clipId), g = cl ? gameById(cl.game) : null;
-      body = cl ? `<span class="shared" data-clip="${cl.id}"><span class="thumb">${thumbMedia(cl)}</span><span>Clip de @${esc(userById(cl.uid).handle)}<small>${esc(g.name)}${cl.cap ? " · " + esc(cl.cap.slice(0, 40)) : ""}</small></span></span>` : `<em style="opacity:.7">Clip supprimé</em>`; }
+      body = cl ? `<span class="shared" data-clip="${cl.id}"><span class="thumb">${thumbMedia(cl)}</span><span>Clip de @${esc(userById(cl.uid).handle)}<small>${esc(g.name)}${cl.cap ? " · " + esc(cl.cap.slice(0, 40)) : ""}</small></span></span>` : `<em style="opacity:.7">Clip indisponible</em>`; }
     html += `<div class="bub ${mine ? "me" : ""} ${cont ? "cont" : ""}"${mine || !cloud ? "" : ` data-mid="${m.id}" data-mk="message" data-mu="${m.u}"`}>${mine ? "" : avatar(u, 26)}<div class="in">${c.group && !mine && !cont ? `<i>${esc(u.name)}</i>` : ""}${body}</div></div>`;
   });
   $("#thread").innerHTML = `<div class="head"><button class="iconbtn ghost back" id="thBack" aria-label="Retour">${icon("back")}</button>${convAvatar(c, 40)}<div class="t"><b>${esc(convTitle(c))}</b><small>${esc(sub)}</small></div>
       <button class="iconbtn ghost" id="thInfo" aria-label="Infos">${icon("dots")}</button></div>
     <div class="tbody" id="tbody">${html || `<div class="sys">${c.group ? "Groupe créé. Dites bonjour." : "Début de votre conversation."}</div>`}</div>
     <form class="composer" id="composer"><input id="msgIn" placeholder="Écris un message" autocomplete="off" maxlength="1000">${window.emoteBtn?.() || ""}<button class="iconbtn" type="submit" aria-label="Envoyer">${icon("msg")}</button></form>`;
-  const tb = $("#tbody"); tb.scrollTop = tb.scrollHeight;
+  const tb = $("#tbody"); tb.scrollTop = readUp ?? tb.scrollHeight;
+  const inp = $("#msgIn"); inp.value = c._draft || ""; if (typing) { inp.focus({ preventScroll: true }); inp.setSelectionRange(...sel); }
   $("#thBack").onclick = () => { S.convId = null; renderConvs(); renderThread(); };
   $("#thInfo").onclick = () => c.group ? openGroupInfo(c) : o[0] && openProfile(o[0].id);
-  $("#composer").onsubmit = e => { e.preventDefault(); const t = $("#msgIn").value.trim(); if (!t) return; sendMsg(c, t); renderThread(); renderConvs(); $("#msgIn").focus(); };
+  $("#composer").onsubmit = e => { e.preventDefault(); const t = $("#msgIn").value.trim(); if (!t) return; $("#msgIn").value = ""; tb.scrollTop = tb.scrollHeight; sendMsg(c, t); renderThread(); renderConvs(); $("#msgIn").focus(); };
   tb.onclick = e => { const s = e.target.closest("[data-clip]"); if (s) { S.back = "messages"; openClip(s.dataset.clip); } };
   renderConvs(); renderBadges();
 }
@@ -1366,8 +1441,8 @@ $("#giRename").onclick = () => {
   sysMsg(giConv, n ? `renommé le groupe en « ${n} »` : "retiré le nom du groupe"); close("groupinfo"); renderThread(); toast("Groupe renommé");
 };
 $("#giAdd").onclick = () => { close("groupinfo"); S.convId = giConv.id; openNewChat("add"); };
-$("#giLeave").onclick = () => {
-  if (!confirm("Quitter ce groupe ? Tu ne recevras plus ses messages.")) return;
+$("#giLeave").onclick = async () => {
+  if (!await ask("Quitter ce groupe ?", "Tu ne recevras plus ses messages.", "Quitter")) return;
   sysMsg(giConv, "quitté le groupe"); giConv.members = giConv.members.filter(m => m !== S.session);
   const gl = giConv; remote(whenReady(gl, () => cloud.leave(gl.id, S.session)));
   if (!giConv.members.length) S.convos = S.convos.filter(c => c !== giConv); save.convos();
@@ -1447,9 +1522,11 @@ $("#uGames").onclick = e => {
 };
 $("#uSearch").addEventListener("input", () => { upLimit = 35; renderUpGames(); });
 $("#upDraftX").onclick = () => { upFile = null; openUpload(); };
+// certains téléphones et les .mkv n'annoncent pas de type : on regarde alors l'extension
+const isVideo = f => f.type ? f.type.startsWith("video/") : /\.(mp4|mov|m4v|webm|mkv|avi|3gp|ts)$/i.test(f.name || "");
 function setFile(f) {
-  if (!f || !f.type.startsWith("video/")) return toast("Choisis un fichier vidéo");
-  upFile = f; upPoster = ""; upPosterOwn = false; const pv = $("#pv"); pv.src = URL.createObjectURL(f); window.Editor?.onFile(f);
+  if (!f) return; if (!isVideo(f)) return toast("Choisis un fichier vidéo");
+  upFile = f; upPoster = ""; upPosterOwn = false; const pv = $("#pv"); if (pv.src.startsWith("blob:")) URL.revokeObjectURL(pv.src); pv.src = URL.createObjectURL(f); window.Editor?.onFile(f);
   $("#preview").style.display = "block"; $("#drop").style.display = "none"; $("#upGuide") && ($("#upGuide").style.display = "none"); $("#coverPick").style.display = ""; $("#cpRange").value = 3; $("#cpImg").removeAttribute("src");
   pv.addEventListener("loadeddata", () => { pv.currentTime = Math.min(.3, (pv.duration || 1) / 10); }, { once: true });
   checkUp();
@@ -1464,7 +1541,10 @@ function grabFrame() {
 $("#pv").addEventListener("seeked", grabFrame);
 $("#cpRange").addEventListener("input", e => { const pv = $("#pv"); upPosterOwn = false; pv.pause(); if (pv.duration) pv.currentTime = e.target.value / 1000 * pv.duration; $("#cpOwn").classList.remove("on"); });
 $("#cpFile").onchange = e => cropImage(e.target.files[0], 540, 960).then(d => { upPoster = d; upPosterOwn = true; $("#cpImg").src = d; $("#cpOwn").classList.add("on"); }).catch(() => toast("Choisis une image"));
-function checkUp() { $("#uPost").disabled = !(upFile && upCat && upGame); }
+function checkUp() {
+  const miss = [!upFile && "la vidéo", !upGame && "le jeu", !upCat && "le type de clip"].filter(Boolean);
+  $("#uPost").disabled = miss.length > 0; $("#uMiss").textContent = miss.length ? "Il manque " + (miss.length > 1 ? miss.slice(0, -1).join(", ") + " et " + miss.at(-1) : miss[0]) : "Tout est prêt";
+}
 $("#file").onchange = e => setFile(e.target.files[0]);
 ["dragover", "dragenter"].forEach(ev => $("#drop").addEventListener(ev, e => { e.preventDefault(); $("#drop").classList.add("over"); }));
 ["dragleave", "drop"].forEach(ev => $("#drop").addEventListener(ev, e => { e.preventDefault(); $("#drop").classList.remove("over"); }));
@@ -1505,11 +1585,11 @@ async function runUpload(job) {
     if (job.sound) { set("Ajout du son", 0); file = await window.Editor.bake(file, job.sound, p => set("Ajout du son", p)); job.file = file; job.sound = null; }
     const big = file.size > 25 * 1024 * 1024;
     file = await prepareVideo(file, p => set("Compression", p * .5));
-    const c = { ...job.meta, likes: [], hypes: [], cm: [], views: 0, created: Date.now() };
+    const c = { ...job.meta, likes: [], likesBase: 0, hypes: [], cm: [], nc: 0, views: 0, created: Date.now() };
     if (cloud) Object.assign(c, await cloud.uploadClip(S.session, c, file, job.poster, p => set("Envoi", (big ? .5 : 0) + p * (big ? .5 : 1))));
     else Object.assign(c, { blob: file, src: URL.createObjectURL(file), poster: job.poster });
     if (!clipById(c.id)) { S.clips.unshift(c); persistClip(c); learn(c, 1); }
-    job.state = "ok"; renderUpPill(); toast("Clip publié"); window.Perm?.afterPublish?.();
+    job.state = "ok"; renderUpPill(); toast("Clip publié"); window.Quests?.poke(); window.Perm?.afterPublish?.();
     setTimeout(() => { if (UPJOBS[UPJOBS.length - 1] === job && job.state === "ok") { UPJOBS.pop(); renderUpPill(); } }, 6000);
   } catch (e) {
     job.state = "err"; job.err = e.message === "too_long" ? "Vidéo trop longue : 7 minutes maximum" : e.message === "too_big" ? "Vidéo trop lourde pour ce navigateur" : "Touche pour réessayer"; renderUpPill();
@@ -1664,7 +1744,10 @@ document.addEventListener("focusin", e => { if (S.guest && e.target.id === "cinp
 function openFromHash() {
   const m = location.hash.match(/^#clip-([\w-]+)$/); if (!m) return;
   history.replaceState(null, "", location.pathname + location.search);
-  if (clipById(m[1])) openClip(m[1]); else toast("Ce clip n'est plus disponible");
+  if (clipById(m[1])) return openClip(m[1]);
+  // plus ancien que les 500 clips chargés : on va le chercher
+  const none = () => toast("Ce clip n'est plus disponible"); if (!cloud?.clip) return none();
+  Promise.resolve(cloud.clip(m[1], S.session)).then(async c => { if (!c?.id || c.hidden) return none(); await needUser(c.uid); if (!clipById(c.id)) S.clips.push(c); openClip(c.id); }).catch(none);
 }
 
 /* ---- connexion avec Apple ou Google : à activer dans Supabase (Authentication › Providers), les boutons apparaissent seuls ---- */
@@ -1701,10 +1784,14 @@ $("#liSignup").onclick = () => authSubmit("signup");
 /* ---- sync with the server ---- */
 const isBlocked = uid => !!uid && (S.blocks?.has(uid) || S.blockedBy?.has(uid));
 window.isBlocked = isBlocked;
+let lastSync = 0;
 async function sync() {
   if (!cloud || !S.session) return;
-  const d = await cloud.loadAll(S.session), prev = new Map(S.convos.map(c => [c.id, c]));
-  Object.assign(S, { users: d.users.concat(DEMO.users), games: d.games, clips: d.clips.concat(DEMO.visible), follows: d.follows, notifs: d.notifs, saved: { [S.session]: d.saved } });
+  const who = S.session, d = await cloud.loadAll(who), prev = new Map(S.convos.map(c => [c.id, c])), had = new Map(S.clips.map(c => [c.id, c]));
+  if (S.session !== who) return; // on a changé de compte pendant le chargement
+  // un clip déjà là garde le même objet : ses commentaires chargés restent, et une action en cours s'applique au bon clip
+  const clips = d.clips.map(c => { const p = had.get(c.id); return p ? Object.assign(p, c) : c; });
+  Object.assign(S, { users: d.users.concat(DEMO.users), games: d.games, clips: clips.concat(DEMO.visible), follows: d.follows, notifs: d.notifs, saved: { [S.session]: d.saved } });
   S.blocks = new Set(d.blocks || []); S.blockedBy = new Set(d.blockedBy || []); S.priv = d.priv;
   // les comptes bloqués (dans un sens ou dans l'autre) disparaissent : clips, commentaires, notifications, messages
   if (S.blocks.size || S.blockedBy.size) {
@@ -1713,6 +1800,7 @@ async function sync() {
   }
   S.convos = d.convos.map(c => { const p = prev.get(c.id); if (p) { c._ready = p._ready; c._q = p._q; } return c; });
   prev.forEach(p => { if (p._ready && !p._done && !S.convos.some(c => c.id === p.id)) S.convos.push(p); }); // still being created
+  lastSync = Date.now();
 }
 window.afterSyncApp = () => afterSync();
 function afterSync() {
@@ -1727,15 +1815,81 @@ function afterSync() {
   else if (v === "profile") renderProfile();
   else if (v === "search") renderSearch();
   else if (v === "explore") updateExCta();
-  if ($("#comments").classList.contains("open") && cmClip) { const c = clipById(cmClip.id); if (c) { cmClip = c; openComments(c); } }
+  if ($("#comments").classList.contains("open") && cmClip) { const c = clipById(cmClip.id); if (c) { cmClip = c; loadComments(c); } }
 }
-let unsub = null, syncT = null, poll = null;
+/* ---- direct ----
+   Trois niveaux, du plus léger au plus lourd :
+   1. onLive : ce qui te concerne arrive tout seul (notification, message, nouveau clip) et s'ajoute sans rien recharger ;
+   2. catchUp : au retour dans l'appli et toutes les 5 minutes, on demande seulement ce qui est arrivé depuis la dernière fois ;
+   3. sync : tout recharger. À l'ouverture, puis au plus toutes les 30 minutes (compteurs, profils modifiés). */
+let unsub = null, syncT = null, poll = null, catching = false;
+const FULL_SYNC = 30 * 60e3;
 const resync = () => { clearTimeout(syncT); syncT = setTimeout(() => sync().then(afterSync).catch(e => console.warn(e)), 500); };
+const lastAt = l => l.reduce((m, x) => Math.max(m, x.at || x.created || 0), 0);
+async function catchUp() {
+  if (!cloud || !me() || catching) return;
+  if (Date.now() - lastSync > FULL_SYNC || !cloud.since) return resync();
+  catching = true;
+  try {
+    // les heures viennent des lignes du serveur (pas de la montre du téléphone, qui peut être décalée) ; nos propres messages portent la nôtre, on les laisse de côté
+    const d = await cloud.since(S.session, { clips: lastAt(S.clips.filter(c => c.uid !== S.session && !c.demo)), notifs: lastAt(S.notifs), messages: lastAt(S.convos.flatMap(c => c.msgs.filter(m => m.u !== S.session))) });
+    for (const t of ["clips", "notifs", "messages"]) for (const r of d[t]) onLive(t, { eventType: "INSERT", new: r });
+  } catch (e) { console.warn(e); } finally { catching = false; }
+}
+// un joueur inscrit après notre dernier chargement : on va chercher son profil, lui seul
+const asking = new Map();
+function needUser(...ids) {
+  return Promise.all([...new Set(ids)].filter(id => id && !S.users.some(u => u.id === id) && cloud?.profile).map(id => {
+    if (!asking.has(id)) asking.set(id, Promise.resolve(cloud.profile(id, S.guest)).then(u => { if (u?.id && !S.users.some(x => x.id === u.id)) S.users.push(u); }).catch(() => {}).finally(() => asking.delete(id)));
+    return asking.get(id);
+  }));
+}
+async function onLive(table, p) {
+  const r = p.new || {};
+  if (table === "messages") {
+    const c = S.convos.find(x => x.id === r.convo_id); if (!c) return resync(); // une nouvelle conversation
+    if (isBlocked(r.uid) || c.msgs.some(m => m.id === r.id)) return;
+    await needUser(r.uid); if (c.msgs.some(m => m.id === r.id)) return;
+    const m = cloud.toMsg(r); c.msgs.push(m); c.msgs.sort((a, b) => a.at - b.at); c.last = Math.max(c.last, m.at);
+    if (S.view === "messages") { renderConvs(); if (S.convId === c.id) renderThread(); }
+    renderBadges(); return window.Desktop?.rail();
+  }
+  if (table === "notifs") {
+    if (S.notifs.some(n => n.id === r.id) || isBlocked(r.from_id)) return;
+    const n = cloud.toNotif(r); S.notifs.unshift(n); S.notifs.sort((a, b) => b.at - a.at); await needUser(n.from);
+    const c = n.clipId && clipById(n.clipId);
+    if (c && c.uid === S.session && n.at > lastSync - 5000) { // ton clip bouge sous tes yeux
+      if (n.type === "like") c.likesBase = (c.likesBase || 0) + 1;
+      if (n.type === "hype" && !c.hypes.some(h => h.u === n.from)) c.hypes.push({ u: n.from, at: n.at });
+      if (n.type === "comment" && !(cmClip === c && $("#comments").classList.contains("open"))) c.nc = (c.nc || 0) + 1;
+      refreshClip(c);
+    }
+    if (n.type === "follow" && !isFollowing(n.from, S.session)) S.follows.push({ from: n.from, to: S.session, at: n.at });
+    renderBadges(); window.Quests?.poke(); if (S.view === "activity") renderActivity(); return;
+  }
+  if (table === "clips") {
+    if (r.hidden || r.uid === S.session || isBlocked(r.uid) || clipById(r.id)) return;
+    await needUser(r.uid); const c = await cloud.clip(r.id, S.session).catch(() => null); if (!c?.id || clipById(c.id)) return;
+    if (c.game && !GAME_IDX.has(c.game) && !S.games.some(g => g.id === c.game)) { const g = await cloud.game(c.game).catch(() => null); if (g?.id) S.games.unshift(g); }
+    S.clips.unshift(c); FRESH.push(c.id);
+    if (S.view === "feed" || S.view === "following") { if (!$("#feed .clip")) return renderFeed(); showNewPill(); }
+    return;
+  }
+  const c = S.convos.find(x => x.id === (r.convo_id || r.id || p.old?.convo_id));
+  if (table === "convo_members" && p.eventType === "UPDATE") { if (c) { c.read[r.uid] = Date.parse(r.read_at); if (r.uid === S.session) renderBadges(); } return; }
+  if (table === "convo_members" && p.eventType === "DELETE" && !c) return; // la base prévient tout le monde des départs : seuls nos groupes comptent
+  if (table === "convos" && c) { c.name = r.name || ""; if (S.view === "messages") { renderConvs(); if (S.convId === c.id) renderThread(); } return; }
+  resync();
+}
+// clips arrivés pendant qu'on regarde : une pastille en haut du fil, et ils passent en tête quand on la touche
+const FRESH = [];
+function showNewPill() { const n = FRESH.length, el = $("#newPill"); if (!n) return; el.textContent = n > 1 ? `${n} nouveaux clips` : "1 nouveau clip"; el.classList.add("show"); }
+const onFocus = () => catchUp();
 function startLive() {
   if (!cloud) return; stopLive();
-  unsub = cloud.subscribe(resync); poll = setInterval(resync, 60000); addEventListener("focus", resync);
+  unsub = cloud.subscribe(S.session, onLive, catchUp); poll = setInterval(() => { if (!document.hidden) catchUp(); }, 5 * 60e3); addEventListener("focus", onFocus);
 }
-function stopLive() { unsub && unsub(); unsub = null; clearInterval(poll); removeEventListener("focus", resync); }
+function stopLive() { unsub?.(); unsub = null; cmStop?.(); cmStop = null; clearInterval(poll); removeEventListener("focus", onFocus); }
 // Direct économe : Supabase gratuit n'accepte que 200 connexions en direct à la fois. 20 s après que l'appli passe
 // en arrière-plan (téléphone verrouillé, autre appli), on ferme toutes ses connexions, sauf pendant un appel vocal ;
 // au retour, on rebranche et on rattrape ce qui a changé. Ne compte ainsi que qui a vraiment l'appli sous les yeux.
@@ -1748,7 +1902,7 @@ document.addEventListener("visibilitychange", () => {
     if (typeof Voice !== "undefined" && Voice.ch) return;
     stopLive(); window.Social?.sleep(); liveNap = true;
   }, 20000);
-  else if (liveNap) { liveNap = false; startLive(); resync(); window.Social?.wake(S.view); }
+  else if (liveNap) { liveNap = false; startLive(); catchUp(); window.Social?.wake(S.view); if (cmClip && $("#comments").classList.contains("open")) openComments(cmClip); }
 });
 async function cloudEnter(uid) {
   S.session = uid;
@@ -1822,7 +1976,18 @@ async function doInstall() {
 }
 $("#acInstall").onclick = doInstall; $("#sideInstall").onclick = doInstall;
 renderInstall();
-if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator && location.protocol !== "file:") (function () {
+  /* Nouvelle version : elle s'installe en silence, puis l'appli se recharge quand on la quitte des yeux, jamais pendant
+     un envoi, un appel, un brouillon ou une fenêtre ouverte. On cherche une mise à jour au plus une fois par heure. */
+  const had = !!navigator.serviceWorker.controller; let ready = false, last = Date.now(), reg = null;
+  const busy = () => $(".scrim.open,.comments.open") || upFile || (typeof Voice !== "undefined" && Voice.ch) || $(".up-pill.show") || [...$$("input,textarea")].some(i => i.offsetParent && /text|search|^$/.test(i.type === "textarea" ? "text" : i.type) && i.value) || S.convos.some(c => c._draft);
+  navigator.serviceWorker.register("sw.js").then(r => reg = r).catch(() => {});
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (had) ready = true; });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { if (ready) setTimeout(() => { if (document.hidden && !busy()) location.reload(); }, 3000); }
+    else if (Date.now() - last > 36e5) { last = Date.now(); reg?.update().catch(() => {}); }
+  });
+})();
 
 
 /* ================= install guide =================
@@ -1881,7 +2046,8 @@ addEventListener("appinstalled", () => { $("#instCard").classList.add("hidden");
 (function () {
   const url = location.origin + location.pathname, local = /localhost|127\.0\.0\.1/.test(location.hostname);
   $("#deskUrl").textContent = local ? "Lien local : il ne marche que sur cet ordinateur. Mets Klutchy en ligne pour scanner le code." : url.replace(/^https?:\/\//, "");
-  try { const q = qrcode(0, "M"); q.addData(url); q.make(); $("#qr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { $("#qr").classList.add("hidden"); }
+  if (!isDesk()) return; // sur téléphone, il n'est jamais affiché
+  loadScript("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js").then(() => { const q = qrcode(0, "M"); q.addData(url); q.make(); $("#qr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }).catch(() => $("#qr").classList.add("hidden"));
 })();
 
 /* intro au lancement : à chaque ouverture, l'écusson (courte vidéo Blender) apparaît seul sur fond noir pendant 1,5 s.

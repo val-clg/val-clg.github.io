@@ -302,7 +302,7 @@ async function drawCard(u, finId) {
   if (t) { x.font = `800 32px ui-monospace, Menlo, monospace`; const tw = x.measureText(t.name.toUpperCase()).width + 48, tc = RAR[t.r][1];
     rr(x, cx - tw / 2, 838, tw, 58, 14); x.lineWidth = 3; x.strokeStyle = tc; x.stroke(); x.fillStyle = tc; x.textBaseline = "middle"; x.fillText(t.name.toUpperCase(), cx, 868); x.textBaseline = "alphabetic"; }
   // chiffres
-  const clips = S.clips.filter(c => c.uid === u.id), hy = clips.reduce((s, c) => s + (c.hypes || []).length, 0), lk = clips.reduce((s, c) => s + (c.likes || []).length, 0);
+  const clips = S.clips.filter(c => c.uid === u.id), hy = clips.reduce((s, c) => s + (c.hypes || []).length, 0), lk = clips.reduce((s, c) => s + likeCount(c), 0);
   const stats = [[fmt(clips.length), "clips"], [fmt(followers(u.id)), "abonnés"], [fmt(lk), "j'aime"], [fmt(hy), "hypes"]];
   const sy = 1010, sw = (W - P * 2 - 80) / 4;
   x.strokeStyle = "#26262c"; x.lineWidth = 2; x.beginPath(); x.moveTo(P + 60, sy - 80); x.lineTo(W - P - 60, sy - 80); x.stroke();

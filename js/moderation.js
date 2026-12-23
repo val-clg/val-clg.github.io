@@ -45,7 +45,7 @@
   /* ---------- bloquer ---------- */
   async function block(uid, on, asked) {
     const u = userById(uid);
-    if (on && !asked && !confirm(`Bloquer @${u.handle} ? Vous ne verrez plus vos clips, commentaires et messages, et vous ne pourrez plus vous écrire.`)) return;
+    if (on && !asked && !await ask(`Bloquer @${u.handle} ?`, "Vous ne verrez plus vos clips, commentaires et messages, et vous ne pourrez plus vous écrire.", "Bloquer")) return;
     try {
       await cloud.block(uid, on);
       on ? S.blocks.add(uid) : S.blocks.delete(uid);
@@ -168,7 +168,7 @@
     let h = "";
     if (MQ.tab === "rep") h = MQ.rep.length ? MQ.rep.map(r => `<div class="mq-item" data-k="${r.kind}" data-t="${r.target}">
         <div class="mq-top"><b>${KIND[r.kind] || r.kind}</b> de ${who(r.target_uid)}<span>${r.n} signalement${r.n > 1 ? "s" : ""} · ${ago(new Date(r.first_at).getTime())}</span></div>
-        ${r.video_url ? `<a class="mq-clip" href="${esc(r.video_url)}" target="_blank" rel="noopener">${r.poster_url ? `<img src="${esc(r.poster_url)}" alt="">` : ""}<span>Voir la vidéo</span></a>` : ""}
+        ${safeUrl(r.video_url) ? `<a class="mq-clip" href="${safeUrl(r.video_url)}" target="_blank" rel="noopener">${r.poster_url ? `<img src="${esc(r.poster_url)}" alt="">` : ""}<span>Voir la vidéo</span></a>` : ""}
         ${r.excerpt ? `<p class="mq-ex">${esc(r.excerpt)}</p>` : ""}
         <div class="mq-tags">${(r.reasons || []).map(x => `<span>${esc(REASON_NAME[x] || x)}</span>`).join("")}${r.hidden ? `<span class="hid">Masqué en attendant</span>` : ""}</div>
         ${r.notes?.length ? `<ul class="mq-notes">${r.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
@@ -190,8 +190,8 @@
     if (e.target.closest("[data-user]")) return close("modq"); // le profil s'ouvre par le gestionnaire général
     if ((b = e.target.closest("[data-mq]"))) {
       const it = b.closest(".mq-item"), a = b.dataset.mq;
-      if (a === "supprimer" && !confirm("Supprimer ce contenu pour tout le monde ?")) return;
-      if (a === "bannir" && !confirm("Suspendre ce compte ? Il ne pourra plus rien publier et tous ses clips et commentaires seront masqués.")) return;
+      if (a === "supprimer" && !await ask("Supprimer ce contenu ?", "Il disparaîtra pour tout le monde.", "Supprimer")) return;
+      if (a === "bannir" && !await ask("Suspendre ce compte ?", "Il ne pourra plus rien publier et tous ses clips et commentaires seront masqués.", "Suspendre")) return;
       b.disabled = true;
       try {
         await cloud.modAct(it.dataset.k, it.dataset.t, a);
@@ -209,7 +209,7 @@
     if ((b = e.target.closest("[data-unban]"))) { const id = b.closest("[data-ban]").dataset.ban; await unban(id); MQ.ban = MQ.ban.filter(u => u.id !== id); drawMod(); }
   });
   async function banUser(uid) {
-    if (!confirm(`Suspendre @${userById(uid).handle} ? Il ne pourra plus rien publier et tous ses clips et commentaires seront masqués.`)) return;
+    if (!await ask(`Suspendre @${userById(uid).handle} ?`, "Il ne pourra plus rien publier et tous ses clips et commentaires seront masqués.", "Suspendre")) return;
     try { await cloud.modAct("user", uid, "bannir"); toast("Compte suspendu"); resync(); } catch (e) { toast(errMsg(e)); }
   }
   async function unban(uid) {

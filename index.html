@@ -28,7 +28,10 @@
 <link rel="apple-touch-icon" href="assets/icons/klutchy-180.png?v=6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,600..900;1,62..125,800..900&family=Inter:wght@400;500;600;700;800&family=Barlow+Semi+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=Barlow+Condensed:wght@900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=Barlow+Condensed:wght@900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- demandés dès le début : sans ça, ils n'arrivaient qu'après tous les scripts -->
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js">
+<link rel="modulepreload" href="js/cloud.js">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/arene.css">
 <link rel="stylesheet" href="css/finitions.css">
@@ -299,7 +302,7 @@
     <div class="up-draft hidden" id="upDraft"><span>Ton brouillon est là où tu l'avais laissé.</span><button type="button" class="link" id="upDraftX">Recommencer</button></div>
     <p class="sub">MP4 ou MOV, vertical ou horizontal, jusqu'à 7 minutes. Les grosses vidéos sont compressées automatiquement.</p>
     <div class="up-guide" id="upGuide"></div>
-    <label class="drop" id="drop"><strong>Glisse ta vidéo ici</strong>ou clique pour choisir un fichier<input type="file" accept="video/*" id="file" hidden></label>
+    <label class="drop" id="drop"><span class="d-pc"><strong>Glisse ta vidéo ici</strong>ou clique pour choisir un fichier</span><span class="d-tel"><strong>Choisis ta vidéo</strong>dans ta galerie ou tes fichiers</span><input type="file" accept="video/*" id="file" hidden></label>
     <div class="preview" id="preview"><video id="pv" muted loop playsinline autoplay></video></div>
     <div class="up-tools" id="upTools" style="display:none">
       <button type="button" class="btn sec sm" id="upSoundAdd" data-sounds><svg width="16" height="16"><use href="#i-music"/></svg>Ajouter un son</button>
@@ -330,7 +333,7 @@
     <div class="covers upick" id="uGames"></div>
     <h4>Type de clip</h4>
     <div class="chips" id="uCats"></div>
-    <div class="row"><button class="btn ghost" data-close="upload">Annuler</button><button class="btn primary" id="uPost" disabled>Publier</button></div>
+    <div class="row up-foot"><span id="uMiss" role="status">Il manque la vidéo</span><button class="btn ghost" data-close="upload">Annuler</button><button class="btn primary" id="uPost" disabled>Publier</button></div>
   </div>
 </div>
 
@@ -662,13 +665,15 @@
   <button class="inst-x" id="instX" type="button" aria-label="Plus tard"><svg><use href="#i-x"/></svg></button>
 </div>
 <div class="offline-bar" id="offBar" role="status" aria-live="polite"><svg width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg><span>Pas de connexion. Les derniers clips restent là, les vidéos reviendront dès que tu seras en ligne.</span></div>
+<div class="scrim" id="askdlg">
+  <div class="sheet sm"><h2 id="askT"></h2><p class="sub" id="askP"></p><div class="row"><button type="button" class="btn sec" id="askNo">Annuler</button><button type="button" class="btn danger" id="askYes"></button></div></div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="splash" aria-label="Klutchy"><video id="splashVid" src="assets/intro-logo.mp4?v=4" poster="assets/intro-logo.jpg?v=4" muted playsinline preload="none" aria-hidden="true"></video><div id="splashLogo" aria-hidden="true"><img src="assets/ecusson-ouverture.jpg?v=1" alt="" decoding="async"><video id="splashLogoVid" src="assets/ecusson-ouverture.mp4?v=1" muted playsinline preload="auto" aria-hidden="true"></video></div></div>
 
 </div><!-- /phone -->
 
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script src="js/config.js"></script>
 <script src="js/app.js"></script>
 <script src="js/social.js"></script>

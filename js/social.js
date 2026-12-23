@@ -23,7 +23,8 @@ function needServer(el, what) {
     ? `<div class="empty"><h2>Mise à jour du serveur nécessaire</h2><p>Les ${what} ont besoin d'une petite mise à jour de la base de données. Lance le fichier <b>supabase/02-qg-lobbies.sql</b> dans Supabase (SQL Editor), puis recharge l'app.</p></div>`
     : `<div class="empty"><h2>Connexion requise</h2><p>Les ${what} fonctionnent quand Klutchy est relié au serveur.</p></div>`;
 }
-const hubIcon = (h, s = 48) => `<span class="hub-ic" style="--s:${s}px;--c:${h.color || "#3f3f46"}">${h.icon_url ? `<img src="${h.icon_url}" alt="">` : esc((h.name || "?").trim().slice(0, 2).toUpperCase())}</span>`;
+const hubColor = (h, d = "#3f3f46") => /^#[0-9a-f]{3,8}$/i.test(h?.color || "") ? h.color : d; // champ libre en base : seulement une vraie couleur
+const hubIcon = (h, s = 48) => `<span class="hub-ic" style="--s:${s}px;--c:${hubColor(h)}">${h.icon_url && (safeUrl(h.icon_url) || /^data:image\/[\w+;,=/]+$/.test(h.icon_url)) ? `<img src="${h.icon_url}" alt="">` : esc((h.name || "?").trim().slice(0, 2).toUpperCase())}</span>`;
 const HUB_COLORS = ["#3f3f46", "#ff4d5e", "#ffb020", "#22c55e", "#0ea5e9", "#f472b6", "#14b8a6", "#64748b"];
 
 /* ================= QG ================= */
@@ -47,7 +48,7 @@ async function renderHubs() {
   const members = h => `${fmt(hubCount(h.id))} membre${hubCount(h.id) > 1 ? "s" : ""}`;
   const card = h => `<button class="hub-row" data-hub="${h.id}">${hubIcon(h, 46)}<span class="t"><b>${esc(h.name)}${h.official ? ' <i class="ok">Officiel</i>' : ""}</b>${h.about ? `<small class="hr-about">${esc(h.about)}</small>` : ""}<small class="hr-meta">${members(h)}</small></span>${icon("back")}</button>`;
   // tes QG : des tuiles aux couleurs du QG
-  const tile = h => `<button class="hub-tile" data-hub="${h.id}" style="--c:${h.color || "#3f3f46"}">${hubIcon(h, 44)}<b>${esc(h.name)}</b><small>${members(h)}${h.official ? ' · <i class="ok">Officiel</i>' : ""}</small></button>`;
+  const tile = h => `<button class="hub-tile" data-hub="${h.id}" style="--c:${hubColor(h)}">${hubIcon(h, 44)}<b>${esc(h.name)}</b><small>${members(h)}${h.official ? ' · <i class="ok">Officiel</i>' : ""}</small></button>`;
   el.innerHTML = `
     <div class="hub-actions"><button class="btn primary" data-soc="newhub">${icon("plus")}Créer un QG</button><button class="btn sec" data-soc="joincode">J'ai un code</button></div>
     <h4 class="label">Tes QG</h4>
@@ -70,7 +71,7 @@ async function renderHub() {
   } catch (e) { return needServer(el, "QG"); }
   const member = !!myRole(h.id), role = myRole(h.id), text = SOC.channels.filter(c => c.kind === "text"), voice = SOC.channels.filter(c => c.kind === "voice");
   const memberIds = SOC.members.filter(m => m.hub_id === h.id);
-  el.style.setProperty("--c", SOC.hub.color || "#9146ff"); // teinte le haut de la page aux couleurs du QG
+  el.style.setProperty("--c", hubColor(SOC.hub, "#9146ff")); // teinte le haut de la page aux couleurs du QG
   el.innerHTML = `
     <div class="phead"><button class="iconbtn ghost" data-view="hubs" aria-label="Retour">${icon("back")}</button>${hubIcon(SOC.hub, 40)}
       <div class="t"><b>${esc(SOC.hub.name)}</b><small>${fmt(memberIds.length)} membre${memberIds.length > 1 ? "s" : ""}${SOC.hub.is_public ? "" : " · privé"}</small></div>
@@ -180,11 +181,11 @@ $("#hmSave").onclick = async () => {
   catch (e) { toast(errMsg(e)); }
 };
 $("#hmDelete").onclick = async () => {
-  if (!confirm(`Supprimer « ${SOC.hub.name} » ? Tous ses salons et messages seront effacés.`)) return;
+  if (!await ask(`Supprimer « ${SOC.hub.name} » ?`, "Tous ses salons et messages seront effacés.", "Supprimer")) return;
   try { await q(sb().from("hubs").delete().eq("id", SOC.hub.id)); close("hubmenu"); SOC.hub = null; setView("hubs"); toast("QG supprimé"); } catch (e) { toast(errMsg(e)); }
 };
 $("#hmLeave").onclick = async () => {
-  if (!confirm("Quitter ce QG ?")) return;
+  if (!await ask("Quitter ce QG ?", "Tu pourras revenir avec une invitation, ou depuis la liste s'il est public.", "Quitter")) return;
   try { await q(sb().from("hub_members").delete().match({ hub_id: SOC.hub.id, uid: S.session })); close("hubmenu"); setView("hubs"); } catch (e) { toast(errMsg(e)); }
 };
 $("#ncnGo").onclick = async () => {
@@ -367,7 +368,7 @@ function drawLobbyVoice() {
 /* ================= Lobbies ================= */
 const PLAT = { ps: ["PlayStation", "#0070d1", "psn"], xbox: ["Xbox", "#107c10", "xbox"], pc: ["PC", "#3a3a3a", "steam"], switch: ["Switch", "#e60012", "switch"], mobile: ["Mobile", "#7c3aed", "discord"], cross: ["Crossplay", "#0f766e", null] };
 const MODES = ["1v1", "2v2", "Duo", "Trio", "Squad", "Classé", "Fun", "Tournoi", "Coop"];
-const platTag = p => `<span class="plat" style="--pc:${PLAT[p]?.[1]}">${PLAT[p]?.[0] || p}</span>`;
+const platTag = p => `<span class="plat" style="--pc:${PLAT[p]?.[1]}">${PLAT[p]?.[0] || esc(p)}</span>`;
 function when(ts) {
   const d = new Date(ts), now = Date.now();
   if (d.getTime() <= now + 5 * 6e4) return "Maintenant";
@@ -548,8 +549,8 @@ document.addEventListener("click", e => {
   if ((t = e.target.closest("[data-chan]"))) return openChan(t.dataset.chan);
   if ((t = e.target.closest("[data-ljoin]"))) { e.stopPropagation(); return joinLobby(t.dataset.ljoin); }
   if ((t = e.target.closest("[data-lf]"))) { SOC.lfilter = t.dataset.lf; return renderLobbies(); }
-  if (e.target.closest("[data-lleave]")) return (async () => { if (!confirm("Quitter ce lobby ?")) return; if (Voice.chan?.lobby_id === SOC.lobby?.id) await Voice.leave(); try { await q(sb().from("lobby_members").delete().match({ lobby_id: SOC.lobby.id, uid: S.session })); setView("lobbies"); } catch (err) { toast(errMsg(err)); } })();
-  if (e.target.closest("[data-lclose]")) return (async () => { if (!confirm("Fermer ce lobby ? Il disparaîtra de la liste.")) return; try { await q(sb().from("lobbies").update({ status: "closed" }).eq("id", SOC.lobby.id)); toast("Lobby fermé"); setView("lobbies"); } catch (err) { toast(errMsg(err)); } })();
+  if (e.target.closest("[data-lleave]")) return (async () => { if (!await ask("Quitter ce lobby ?", "Ta place sera libérée pour quelqu'un d'autre.", "Quitter")) return; if (Voice.chan?.lobby_id === SOC.lobby?.id) await Voice.leave(); try { await q(sb().from("lobby_members").delete().match({ lobby_id: SOC.lobby.id, uid: S.session })); setView("lobbies"); } catch (err) { toast(errMsg(err)); } })();
+  if (e.target.closest("[data-lclose]")) return (async () => { if (!await ask("Fermer ce lobby ?", "Il disparaîtra de la liste pour tout le monde.", "Fermer")) return; try { await q(sb().from("lobbies").update({ status: "closed" }).eq("id", SOC.lobby.id)); toast("Lobby fermé"); setView("lobbies"); } catch (err) { toast(errMsg(err)); } })();
   if ((t = e.target.closest(".lcard[data-lobby]"))) { SOC.lobby = SOC.lobbies.find(l => l.id === t.dataset.lobby); return setView("lobby"); }
   if ((t = e.target.closest("#p-lobby [data-copy]"))) { navigator.clipboard?.writeText(t.dataset.copy).catch(() => {}); return toast("Identifiant copié"); }
   if ((t = e.target.closest("[data-soc]"))) {

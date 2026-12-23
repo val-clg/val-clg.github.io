@@ -40,6 +40,31 @@ export function createCloud(cfg) {
     return sb.storage.from("images").getPublicUrl(path).data.publicUrl;
   }
   const all = (q) => q.then(ok);
+  /* Supabase ne renvoie jamais plus de 1 000 lignes à la fois, sans le dire : on lit page par page.
+     make() doit refaire la requête à chaque page, avec un ordre stable. */
+  async function pages(make, max = 20000) {
+    const out = [];
+    for (let i = 0; i < max; i += 1000) { const r = ok(await make().range(i, i + 999)); out.push(...r); if (r.length < 1000) break; }
+    return out;
+  }
+
+  /* ---- lignes de la base → objets de l'appli ----
+     Tout ce qui finit dans une adresse, un identifiant ou une classe est vérifié ici (safeUrl, safeId, safeCos dans app.js) :
+     n'importe quel compte peut écrire ces champs en passant par l'API, sans l'appli. */
+  const toUser = p => ({ id: p.id, handle: p.handle, name: p.name, bio: p.bio, avatar: safeUrl(p.avatar_url), tags: p.tags || {}, verified: !!p.verified, mod: !!p.is_mod, banned: !!p.banned, created: ms(p.created_at), xp: p.xp || 0, cos: safeCos(p.cosmetics) });
+  const toGame = g => ({ id: safeId(g.id), name: g.name, genre: g.genre, cover: safeUrl(g.cover_url), custom: true, by: g.created_by });
+  const toMsg = m => ({ id: m.id, u: m.uid, t: m.t, at: ms(m.created_at), clipId: m.clip_id || undefined, sys: m.sys });
+  const toNotif = n => ({ id: n.id, to: n.to_id, from: n.from_id, type: n.type, clipId: n.clip_id, text: n.text, at: ms(n.created_at), read: n.read });
+  // likesBase : les j'aime des autres (un nombre), likes : seulement le mien ; nc : nombre de commentaires, chargés à l'ouverture
+  const toClip = (c, hypes = [], mine = false) => ({ id: c.id, uid: c.uid, game: safeId(c.game), cat: safeId(c.cat), cap: c.cap, music: c.music || null, created: ms(c.created_at), src: safeUrl(c.video_url), path: c.video_path, poster: safeUrl(c.poster_url), hidden: !!c.hidden, views: c.views || 0,
+    likesBase: Math.max(0, (c.likes?.[0]?.count || 0) - (mine ? 1 : 0)), likes: mine === false ? [] : [mine], hypes, nc: c.comments?.[0]?.count || 0 });
+  const CLIP = "*,likes(count),comments(count)";
+  const clipsQ = () => sb.from("clips").select(CLIP).order("created_at", { ascending: false }).limit(500);
+  const hypesQ = () => pages(() => sb.from("hypes").select("clip_id,uid,created_at").order("created_at", { ascending: false }).order("clip_id").order("uid"));
+  const followsQ = () => pages(() => sb.from("follows").select("*").order("from_id").order("to_id"));
+  const byHype = rows => { const o = {}; rows.forEach(r => (o[r.clip_id] ||= []).push({ u: r.uid, at: ms(r.created_at) })); return o; };
+  const PUBLIC = "id,handle,name,bio,avatar_url,verified,xp,cosmetics,created_at";
+  let questList = null, questAt = 0; // la liste des objectifs ne change presque jamais : gardée une demi-heure
 
   return {
     sb,
@@ -101,40 +126,36 @@ export function createCloud(cfg) {
     contacts: () => sb.from("contact_messages").select("*").eq("done", false).order("created_at").then(ok),
     contactDone: id => sb.from("contact_messages").update({ done: true }).eq("id", id).then(ok),
 
-    // Everything the app needs, loaded in one go (fine for a young network; paginate later).
+    toMsg, toNotif,
+    /* Tout ce qu'il faut pour démarrer. Les j'aime et les commentaires arrivent en nombres, pas en lignes : c'est ce qui
+       pesait le plus. Les messages les plus récents d'abord (au-delà de 1 000, ce sont les vieux qui manquent). */
     async loadAll(uid) {
-      const [profiles, games, clips, likes, hypes, comments, cmlikes, saves, follows, notifs, convos, members, messages, blocks, priv] = await Promise.all([
-        all(sb.from("profiles").select("*")),
+      const [profiles, games, clips, mine, hypes, saves, follows, notifs, convos, members, messages, blocks, priv] = await Promise.all([
+        pages(() => sb.from("profiles").select("*").order("created_at").order("id")),
         all(sb.from("games").select("*").order("created_at", { ascending: false })),
-        all(sb.from("clips").select("*").order("created_at", { ascending: false }).limit(500)),
-        all(sb.from("likes").select("clip_id,uid")),
-        all(sb.from("hypes").select("clip_id,uid,created_at")),
-        all(sb.from("comments").select("*").order("created_at", { ascending: false })),
-        all(sb.from("comment_likes").select("*")),
-        all(sb.from("saves").select("clip_id").eq("uid", uid)),
-        all(sb.from("follows").select("*")),
+        all(clipsQ()),
+        pages(() => sb.from("likes").select("clip_id").eq("uid", uid).order("clip_id")),
+        hypesQ(),
+        pages(() => sb.from("saves").select("clip_id").eq("uid", uid).order("clip_id")),
+        followsQ(),
         all(sb.from("notifs").select("*").order("created_at", { ascending: false }).limit(300)),
         all(sb.from("convos").select("*")),
         all(sb.from("convo_members").select("*")),
-        all(sb.from("messages").select("*").order("created_at", { ascending: true }).limit(3000)),
+        all(sb.from("messages").select("*").order("created_at", { ascending: false }).limit(1000)).then(r => r.reverse()),
         sb.from("blocks").select("uid,blocked").then(r => r.data || []), // tolérant : la table peut manquer sur une vieille base
         sb.from("profile_private").select("*").eq("id", uid).maybeSingle().then(r => r.error ? { missing: true } : r.data),
       ]);
-      const cmLikes = {}; cmlikes.forEach(l => (cmLikes[l.comment_id] ||= []).push(l.uid));
-      const byClip = (rows, map) => { const o = {}; rows.forEach(r => (o[r.clip_id] ||= []).push(map(r))); return o; };
-      const L = byClip(likes, r => r.uid), H = byClip(hypes, r => ({ u: r.uid, at: ms(r.created_at) })),
-        CM = byClip(comments, r => ({ id: r.id, u: r.uid, t: r.t, hidden: !!r.hidden, at: ms(r.created_at), likes: cmLikes[r.id] || [] }));
+      const H = byHype(hypes), L = new Set(mine.map(r => r.clip_id));
       const mem = {}, read = {}; members.forEach(m => { (mem[m.convo_id] ||= []).push(m.uid); (read[m.convo_id] ||= {})[m.uid] = ms(m.read_at); });
-      const msgs = {}; messages.forEach(m => (msgs[m.convo_id] ||= []).push({ id: m.id, u: m.uid, t: m.t, at: ms(m.created_at), clipId: m.clip_id || undefined, sys: m.sys }));
+      const msgs = {}; messages.forEach(m => (msgs[m.convo_id] ||= []).push(toMsg(m)));
       return {
-        users: profiles.map(p => ({ id: p.id, handle: p.handle, name: p.name, bio: p.bio, avatar: p.avatar_url, tags: p.tags || {}, verified: !!p.verified, mod: !!p.is_mod, banned: !!p.banned, created: ms(p.created_at), xp: p.xp || 0, cos: p.cosmetics || {} })),
-        games: games.map(g => ({ id: g.id, name: g.name, genre: g.genre, cover: g.cover_url, custom: true, by: g.created_by })),
-        clips: clips.map(c => ({ id: c.id, uid: c.uid, game: c.game, cat: c.cat, cap: c.cap, music: c.music || null, created: ms(c.created_at), src: c.video_url, path: c.video_path, poster: c.poster_url || "", hidden: !!c.hidden, views: c.views || 0, likes: L[c.id] || [], hypes: H[c.id] || [], cm: CM[c.id] || [] })),
+        users: profiles.map(toUser), games: games.map(toGame),
+        clips: clips.map(c => toClip(c, H[c.id], L.has(c.id) && uid)),
         saved: saves.map(s => s.clip_id),
         blocks: blocks.filter(b => b.uid === uid).map(b => b.blocked), blockedBy: blocks.filter(b => b.blocked === uid).map(b => b.uid),
         priv,
         follows: follows.map(f => ({ from: f.from_id, to: f.to_id, at: ms(f.created_at) })),
-        notifs: notifs.map(n => ({ id: n.id, to: n.to_id, from: n.from_id, type: n.type, clipId: n.clip_id, text: n.text, at: ms(n.created_at), read: n.read })),
+        notifs: notifs.map(toNotif),
         convos: convos.filter(c => (mem[c.id] || []).includes(uid)).map(c => ({ id: c.id, group: c.is_group, name: c.name, by: c.created_by, members: mem[c.id] || [], read: read[c.id] || {}, msgs: msgs[c.id] || [], last: ms(c.last_at) })),
       };
     },
@@ -142,24 +163,33 @@ export function createCloud(cfg) {
     // Visiteur sans compte (mode invité) : seulement ce qui est public, en lecture seule
     // (règles de supabase/11-visiteurs.sql ; les profils n'exposent que leurs colonnes publiques).
     async loadPublic() {
-      const [profiles, games, clips, likes, hypes, comments, follows] = await Promise.all([
-        all(sb.from("profiles").select("id,handle,name,bio,avatar_url,verified,xp,cosmetics,created_at")),
+      const [profiles, games, clips, hypes, follows] = await Promise.all([
+        pages(() => sb.from("profiles").select(PUBLIC).order("created_at").order("id")),
         all(sb.from("games").select("*").order("created_at", { ascending: false })),
-        all(sb.from("clips").select("*").order("created_at", { ascending: false }).limit(500)),
-        all(sb.from("likes").select("clip_id,uid")),
-        all(sb.from("hypes").select("clip_id,uid,created_at")),
-        all(sb.from("comments").select("*").order("created_at", { ascending: false })),
-        all(sb.from("follows").select("*")),
+        all(clipsQ()), hypesQ(), followsQ(),
       ]);
-      const byClip = (rows, map) => { const o = {}; rows.forEach(r => (o[r.clip_id] ||= []).push(map(r))); return o; };
-      const L = byClip(likes, r => r.uid), H = byClip(hypes, r => ({ u: r.uid, at: ms(r.created_at) })),
-        CM = byClip(comments, r => ({ id: r.id, u: r.uid, t: r.t, hidden: !!r.hidden, at: ms(r.created_at), likes: [] }));
-      return {
-        users: profiles.map(p => ({ id: p.id, handle: p.handle, name: p.name, bio: p.bio, avatar: p.avatar_url, tags: {}, verified: !!p.verified, created: ms(p.created_at), xp: p.xp || 0, cos: p.cosmetics || {} })),
-        games: games.map(g => ({ id: g.id, name: g.name, genre: g.genre, cover: g.cover_url, custom: true, by: g.created_by })),
-        clips: clips.map(c => ({ id: c.id, uid: c.uid, game: c.game, cat: c.cat, cap: c.cap, music: c.music || null, created: ms(c.created_at), src: c.video_url, path: c.video_path, poster: c.poster_url || "", hidden: !!c.hidden, views: c.views || 0, likes: L[c.id] || [], hypes: H[c.id] || [], cm: CM[c.id] || [] })),
-        follows: follows.map(f => ({ from: f.from_id, to: f.to_id, at: ms(f.created_at) })),
-      };
+      const H = byHype(hypes);
+      return { users: profiles.map(toUser), games: games.map(toGame), clips: clips.map(c => toClip(c, H[c.id])), follows: follows.map(f => ({ from: f.from_id, to: f.to_id, at: ms(f.created_at) })) };
+    },
+
+    /* ---- à la demande ---- */
+    // les commentaires d'un clip, au moment où on les ouvre (les visiteurs ne voient pas qui a aimé un commentaire)
+    async comments(clip_id, guest) {
+      const rows = ok(await sb.from("comments").select(guest ? "*" : "*,comment_likes(uid)").eq("clip_id", clip_id).order("created_at", { ascending: false }).limit(500));
+      return rows.map(r => ({ id: r.id, u: r.uid, t: r.t, hidden: !!r.hidden, at: ms(r.created_at), likes: (r.comment_likes || []).map(l => l.uid) }));
+    },
+    async clip(id, uid) {
+      const c = ok(await sb.from("clips").select(CLIP).eq("id", id).maybeSingle()); if (!c) return null;
+      const [h, l] = await Promise.all([all(sb.from("hypes").select("clip_id,uid,created_at").eq("clip_id", id).limit(1000)), uid ? all(sb.from("likes").select("clip_id").match({ clip_id: id, uid })) : []]);
+      return toClip(c, byHype(h)[id], l.length > 0 && uid);
+    },
+    async profile(id, guest) { const p = ok(await sb.from("profiles").select(guest ? PUBLIC : "*").eq("id", id).maybeSingle()); return p && toUser(p); },
+    async game(id) { const g = ok(await sb.from("games").select("*").eq("id", id).maybeSingle()); return g && toGame(g); },
+    // rattrapage : seulement ce qui est arrivé depuis la dernière ligne connue de chaque table
+    async since(uid, t) {
+      const iso = x => new Date(x || 0).toISOString(), get = (table, x) => all(sb.from(table).select("*").gt("created_at", iso(x)).order("created_at", { ascending: false }).limit(200)).then(r => r.reverse());
+      const [clips, notifs, messages] = await Promise.all([get("clips", t.clips), get("notifs", t.notifs), get("messages", t.messages)]);
+      return { clips, notifs, messages };
     },
 
     like: (clip_id, uid, on) => on ? sb.from("likes").insert({ clip_id, uid }).then(ok) : sb.from("likes").delete().match({ clip_id, uid }).then(ok),
@@ -196,7 +226,8 @@ export function createCloud(cfg) {
 
     // ---- Objectifs, inventaire, boosts (récompenses données par la base seulement) ----
     async quests() {
-      const [list, prog, inv] = await Promise.all([all(sb.from("quests").select("*").order("sort")), sb.rpc("my_quests").then(ok), all(sb.from("inventory").select("item,qty"))]);
+      const [list, prog, inv] = await Promise.all([questList && Date.now() - questAt < 18e5 ? questList : all(sb.from("quests").select("*").order("sort")), sb.rpc("my_quests").then(ok), all(sb.from("inventory").select("item,qty"))]);
+      if (list !== questList) { questList = list; questAt = Date.now(); }
       const P = {}; prog.forEach(r => P[r.id] = r);
       return { list: list.map(q => ({ ...q, progress: P[q.id]?.progress || 0, claimed: !!P[q.id]?.claimed })), inv: Object.fromEntries(inv.map(i => [i.item, i.qty])) };
     },
@@ -218,12 +249,19 @@ export function createCloud(cfg) {
     rename: (id, name) => sb.from("convos").update({ name }).eq("id", id).then(ok),
     leave: (convo_id, uid) => sb.from("convo_members").delete().match({ convo_id, uid }).then(ok),
 
-    subscribe(onChange) {
-      const ch = sb.channel("respawn");
-      ["clips", "likes", "hypes", "comments", "follows", "notifs", "convos", "convo_members", "messages", "boosts"].forEach(table =>
-        ch.on("postgres_changes", { event: "*", schema: "public", table }, () => onChange(table)));
-      ch.subscribe();
+    /* Le direct, réduit à ce qui te concerne : tes notifications, tes messages, et l'arrivée d'un nouveau clip.
+       Avant, chaque j'aime, chaque vue et chaque commentaire de n'importe qui faisait recharger toute la base à toutes les
+       applis ouvertes (c'est ce qui a épuisé la bande passante de l'ancien projet). Ne pas y ajouter likes, hypes ou les
+       modifications de clips : une vue suffirait à prévenir tout le monde. */
+    subscribe(uid, onEvent, onBack) {
+      const ch = sb.channel("moi:" + uid), on = (event, table, filter) => ch.on("postgres_changes", { event, schema: "public", table, ...(filter ? { filter } : {}) }, p => onEvent(table, p));
+      on("INSERT", "clips"); on("INSERT", "notifs", `to_id=eq.${uid}`); on("INSERT", "messages"); on("*", "convo_members"); on("UPDATE", "convos");
+      let seen = false; ch.subscribe(st => { if (st === "SUBSCRIBED") { if (seen) onBack(); seen = true; } });
       return () => sb.removeChannel(ch);
+    },
+    watchComments(clip_id, onNew) {
+      const ch = sb.channel("cm:" + clip_id).on("postgres_changes", { event: "INSERT", schema: "public", table: "comments", filter: `clip_id=eq.${clip_id}` }, p => onNew({ id: p.new.id, u: p.new.uid, t: p.new.t, hidden: !!p.new.hidden, at: ms(p.new.created_at), likes: [] }));
+      ch.subscribe(); return () => sb.removeChannel(ch);
     },
   };
 }
