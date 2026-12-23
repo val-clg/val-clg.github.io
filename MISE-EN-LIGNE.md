@@ -16,6 +16,13 @@ Les deux fichiers peuvent être relancés sans risque.
 - **Authentication → URL Configuration** : Site URL = `https://val-clg.github.io`, et la même adresse dans Redirect URLs.
 - **Authentication → Sign In / Providers → Email → Confirm email** : désactivé pour tester vite, activé pour un vrai lancement.
 
+## Protection contre les abus (version 103)
+
+- `supabase/16-protection.sql` : limites par minute et par jour, filtre de textes (table `mots_interdits`), limites d'envoi de fichiers. Ajouter un mot : `insert into mots_interdits (mot, motif) values ('mot', motif_de('mot'));` (minuscules, sans accent).
+- **Anti-robot à la connexion (Turnstile, gratuit)**, dans cet ordre : créer un widget dans Cloudflare › Turnstile avec l'adresse du site ; mettre sa clé « site » dans `turnstileKey` (`js/config.js`) et publier ; attendre que tout le monde ait la nouvelle version ; coller la clé « secrète » dans Supabase › Authentication › Attack Protection. Faire l'inverse bloquerait toutes les connexions.
+- **Confirmation des e-mails** : à activer quand le domaine et le service d'e-mails seront prêts (l'envoi compris dans l'offre gratuite est limité à quelques e-mails par heure).
+- **Double authentification** à activer sur GitHub, Supabase et Cloudflare, pour chaque membre de l'équipe.
+
 ## Bon à savoir
 
 - **Vidéos :** envoyées telles quelles si elles sont déjà en H.264, 1080p au plus et sous 45 Mo ; sinon recompressées sur le téléphone en 1080p jusqu'à 5 Mbit/s (7 minutes maximum, limite de 50 Mo par fichier sur l'offre gratuite de Supabase). Plus de qualité = fichiers plus lourds : le stockage et la bande passante gratuits se remplissent plus vite.

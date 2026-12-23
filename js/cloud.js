@@ -73,12 +73,12 @@ export function createCloud(cfg) {
     sb, recovery, linkError,
     image: uploadImage,
     async session() { const { data } = await sb.auth.getSession(); return data.session?.user?.id || null; },
-    async signIn(email, password) { return ok(await sb.auth.signInWithPassword({ email, password })).user.id; },
-    async signUp(email, password) {
-      const d = ok(await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.href.split("#")[0] } }));
+    async signIn(email, password, captchaToken) { return ok(await sb.auth.signInWithPassword({ email, password, options: { captchaToken } })).user.id; },
+    async signUp(email, password, captchaToken) {
+      const d = ok(await sb.auth.signUp({ email, password, options: { captchaToken, emailRedirectTo: location.href.split("#")[0] } }));
       return { uid: d.session ? d.user.id : null, needsConfirm: !d.session };
     },
-    async forgot(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.href.split("#")[0] })); },
+    async forgot(email, captchaToken) { ok(await sb.auth.resetPasswordForEmail(email, { captchaToken, redirectTo: location.href.split("#")[0] })); },
     async newPassword(password) { ok(await sb.auth.updateUser({ password })); },
     // Apple ou Google : on part sur leur page puis on revient ici, déjà connecté
     async oauth(provider) { ok(await sb.auth.signInWithOAuth({ provider, options: { redirectTo: location.href.split("#")[0] } })); },

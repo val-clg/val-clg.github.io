@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Politique de confidentialité · Klutchy</title>
 <meta name="theme-color" content="#0b0b0d">
@@ -13,9 +14,9 @@
   <header><img src="assets/brand/k-chrome.png?v=4" alt="Klutchy"><a href="./">Retour à Klutchy</a></header>
   <div class="eyebrow">Klutchy · Données personnelles</div>
   <h1>Politique de confidentialité</h1>
-  <p class="maj">Version 1 · en vigueur le 15 décembre 2026</p>
+  <p class="maj">Version 2 · en vigueur le 23 décembre 2026</p>
 
-  <div class="box"><strong>En bref.</strong> On collecte ce qu'il faut pour faire marcher Klutchy : ton compte, ce que tu publies et tes interactions. Pas de publicité, pas de revente de données, pas de traceur publicitaire. Les données sont hébergées dans l'Union européenne (Francfort). Tu peux tout consulter, corriger ou supprimer.</div>
+  <div class="box"><strong>En bref.</strong> On collecte ce qu'il faut pour faire marcher Klutchy : ton compte, ce que tu publies et tes interactions. Pas de publicité, pas de revente de données, pas de traceur publicitaire. La base de données est hébergée à Paris ; les vidéos et les images, chez Cloudflare. Tu peux tout consulter, corriger ou supprimer.</div>
 
   <h2>1. Qui est responsable</h2>
   <p>Klutchy est édité par un particulier, à titre non professionnel (voir les <a href="mentions-legales.html">mentions légales</a>). Pour toute question sur tes données ou pour exercer tes droits : <a href="./?web=1&amp;contact=1">formulaire « Nous contacter »</a>, sujet « Mes données personnelles ».</p>
@@ -30,6 +31,8 @@
     <tr><td>J'aime, Hypes, clips gardés, abonnements, nombre de vues</td><td>Faire fonctionner le fil et les profils</td></tr>
     <tr><td>Messages privés, messages des QG et des lobbies</td><td>Te permettre de discuter. Les messages privés ne sont lus que par les membres de la conversation (et par un modérateur seulement si un message nous est signalé)</td></tr>
     <tr><td>XP, objectifs, cosmétiques, boosts</td><td>Le système de récompenses</td></tr>
+    <tr><td>Adresse de notification de ton appareil, si tu actives les notifications</td><td>Te prévenir. Tu peux les couper à tout moment</td></tr>
+    <tr><td>Nombre d'actions récentes (commentaires, messages, envois…)</td><td>Bloquer le spam et les robots</td></tr>
     <tr><td>Signalements, blocages, messages envoyés via « Nous contacter »</td><td>La sécurité de la communauté et te répondre</td></tr>
   </table>
   <p><strong>Salons vocaux</strong> : la voix passe directement entre les appareils des participants (technologie WebRTC). Elle n'est ni enregistrée ni stockée. Pour établir la connexion, ton adresse IP est visible des autres participants et de serveurs de connexion (Google et Cloudflare).</p>
@@ -45,15 +48,19 @@
   <h2>4. Qui y a accès</h2>
   <ul>
     <li><strong>Les autres utilisateurs</strong> voient ton profil public, tes clips, commentaires et réactions, et les messages des conversations dont ils font partie.</li>
-    <li><strong>Supabase</strong> (Supabase Inc.) héberge la base de données, les fichiers et la connexion, sur des serveurs situés à <strong>Francfort (Union européenne)</strong>, en tant que sous-traitant.</li>
+    <li><strong>Supabase</strong> (Supabase Inc.) héberge la base de données et la connexion, sur des serveurs situés à <strong>Paris</strong>, en tant que sous-traitant.</li>
+    <li><strong>Cloudflare</strong> (Cloudflare Inc.) héberge et distribue les vidéos, les couvertures et les photos, stockées en Europe de l'Ouest, en tant que sous-traitant. Ces fichiers sont publics : toute personne qui a l'adresse d'un fichier peut l'ouvrir.</li>
     <li><strong>GitHub</strong> (GitHub Inc.) héberge le site de l'appli et peut enregistrer des journaux techniques (adresse IP).</li>
     <li><strong>Google Fonts</strong> et <strong>jsDelivr</strong> fournissent les polices et certaines bibliothèques : ton navigateur leur transmet ton adresse IP en les chargeant.</li>
+    <li><strong>Apple, Google ou Mozilla</strong>, selon ton appareil, acheminent les notifications si tu les actives.</li>
+    <li><strong>Openverse</strong> et les sites qui hébergent ses musiques (<strong>Jamendo</strong>, Freesound, Wikimedia) fournissent les musiques libres proposées au montage : ils reçoivent ton adresse IP et ta recherche quand tu t'en sers.</li>
   </ul>
   <p>Certains de ces prestataires sont des sociétés américaines : les transferts éventuels hors de l'Union européenne sont encadrés par les clauses contractuelles types de la Commission européenne ou le cadre de protection des données UE–États-Unis. Nous ne vendons ni ne louons aucune donnée.</p>
 
   <h2>5. Combien de temps</h2>
   <ul>
-    <li>Tant que ton compte existe. Quand tu le supprimes, ton profil, tes clips, photos, commentaires, messages, réactions et abonnements sont effacés immédiatement (les copies de sauvegarde techniques disparaissent ensuite automatiquement).</li>
+    <li>Tant que ton compte existe. Quand tu le supprimes, ton profil, tes clips, photos, commentaires, messages, réactions et abonnements sont effacés immédiatement (les copies de sauvegarde, faites chaque semaine, disparaissent au bout d'environ deux mois).</li>
+    <li>Les compteurs contre le spam sont effacés au fil de l'eau, au bout de quelques jours d'utilisation.</li>
     <li>Les signalements et décisions de modération peuvent être conservés jusqu'à un an pour la sécurité de la communauté.</li>
     <li>Les messages « Nous contacter » sont conservés le temps de traiter ta demande, puis au plus un an.</li>
   </ul>
@@ -65,7 +72,7 @@
   <p>Klutchy est interdit aux moins de 13 ans. Entre 13 et 15 ans, l'accord d'un parent est demandé à l'inscription. Un parent peut nous demander la suppression du compte de son enfant via le formulaire de contact.</p>
 
   <h2>8. Sécurité</h2>
-  <p>Les échanges sont chiffrés (HTTPS). L'accès aux données est contrôlé règle par règle dans la base : chacun ne peut lire et modifier que ce qui le concerne. Aucun système n'est infaillible : en cas de faille touchant tes données, nous te préviendrons comme la loi le prévoit.</p>
+  <p>Les échanges sont chiffrés (HTTPS). L'accès aux données est contrôlé règle par règle dans la base : chacun ne peut modifier que ce qui le concerne, et ne lit que ce qui est public ou lui est adressé. Le nombre d'actions par minute et par jour est limité, et les fichiers envoyés sont contrôlés. Aucun système n'est infaillible : en cas de faille touchant tes données, nous te préviendrons comme la loi le prévoit.</p>
 
   <h2>9. Changements</h2>
   <p>Cette politique peut évoluer. En cas de changement important, l'appli te le signalera.</p>

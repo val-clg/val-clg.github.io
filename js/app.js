@@ -26,6 +26,11 @@ let cloud = null;
 function errMsg(e) {
   const m = String(e?.message || e || "");
   if (m.includes("reports_once")) return "Tu as déjà signalé ce contenu, on s'en occupe";
+  if (m.includes("texte_interdit")) return "Ce texte contient des mots interdits par les règles de Klutchy";
+  if (m.includes("trop_vite")) return "Tu vas trop vite. Réessaie dans une minute";
+  if (m.includes("limite_jour")) return "Tu as atteint la limite du jour. Reviens demain";
+  if (/^(Tu envoies trop|Tu as atteint la limite|Klutchy a reçu|Cette vidéo|Cette image|Ce fichier|Image trop|L'envoi est)/.test(m)) return m; // refus du relais des vidéos, déjà en clair
+  if (m.includes("captcha")) return "La vérification anti-robot n'a pas marché, réessaie";
   if (m.includes("compte_suspendu")) return "Ton compte est suspendu : tu ne peux plus publier";
   if (m.includes("bloque")) return "Impossible : l'un de vous a bloqué l'autre";
   if (m.includes("trop_jeune")) return "Il faut avoir au moins 13 ans pour utiliser Klutchy";
@@ -47,9 +52,11 @@ function errMsg(e) {
 // Optimistic write: the screen already changed; if the server refuses, undo and say why.
 function remote(p, undo) { if (!cloud || !p) return; Promise.resolve(p).catch(e => { console.warn(e); undo && undo(); toast(errMsg(e)); afterSync(); }); }
 const DAY = 864e5;
-const loadScript = src => new Promise((ok, ko) => { const s = document.createElement("script"); s.src = src; s.async = true; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
-const SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js";
-const HLS_JS = "https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js";
+// [adresse, empreinte] : si le fichier du CDN n'est plus exactement celui-là, le navigateur refuse de l'exécuter
+const loadScript = ([src, integrity]) => new Promise((ok, ko) => { const s = document.createElement("script"); if (integrity) { s.integrity = integrity; s.crossOrigin = "anonymous"; } s.src = src; s.async = true; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+const SUPABASE_JS = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js", "sha384-KX6Y/AMIv9qA8TLCDul2JatZWeyrJVgj3Xu/0r30Nr05xO8md1+wHAgtdsRV9LoE"];
+const HLS_JS = ["https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js", "sha384-9v3HcdYrO3D+OPDTjZ40RXocgE4GtXVCd3/mCS62JsM93JXgI1afJVuwjFvsu6ni"];
+const QR_JS = ["https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js", "sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"];
 function ago(ts) { const s = (Date.now() - ts) / 1000; if (s < 60) return "à l'instant"; if (s < 3600) return Math.floor(s / 60) + " min"; if (s < 86400) return Math.floor(s / 3600) + " h"; if (s < 604800) return Math.floor(s / 86400) + " j"; return new Date(ts).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }); }
 const hhmm = ts => new Date(ts).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 2200); }
@@ -230,9 +237,11 @@ const Player = {
 function avatar(u, size = 34) {
   return `<span class="av${window.cosFrame?.(u) || ""}${size >= 40 ? " fx" : ""}" style="--s:${size}px;--h:${u.hue ?? hash(u.id) % 360}">${window.frameLayers?.(u?.cos?.frame, size) || ""}${u.avatar ? `<img src="${u.avatar}" alt="">` : esc((u.name || u.handle || "?")[0].toUpperCase())}</span>`;
 }
+// couvertures de jeu : elles apparaissent une fois chargées, et s'enlèvent si l'image manque (pas d'« onload » dans le HTML, interdit par la page)
+["load", "error"].forEach(ev => document.addEventListener(ev, e => { const i = e.target; if (i.classList?.contains("gimg")) ev === "load" ? i.classList.add("ld") : i.remove(); }, true));
 function art(g) {
   return `<span class="ga" style="--h:${hash(g.name) % 360}"><b>${esc(g.name)}</b>${g.genre ? `<small>${esc(g.genre)}</small>` : ""}</span>` +
-    (g.cover ? `<img class="gimg" src="${g.cover}" alt="" loading="lazy" decoding="async" onload="this.classList.add('ld')" onerror="this.remove()">` : "");
+    (g.cover ? `<img class="gimg" src="${g.cover}" alt="" loading="lazy" decoding="async">` : "");
 }
 function coverHTML(g, on, check = true) {
   const flag = g.custom ? '<span class="flag">Ajouté</span>' : g.isNew ? '<span class="flag new">Nouveau</span>' : "";
@@ -1773,17 +1782,27 @@ $("#oauth").onclick = e => {
 };
 
 /* ---- cloud login (email + password) ---- */
+/* anti-robot (Cloudflare Turnstile) : inactif tant que turnstileKey est vide dans js/config.js. Presque toujours invisible.
+   Ordre à respecter : la clé dans config.js en ligne d'abord, puis « Captcha protection » dans Supabase (sinon plus personne ne se connecte). */
+async function captcha() {
+  if (!CFG.turnstileKey) return undefined;
+  const ko = () => new Error("captcha"), box = $("#liCaptcha"), d = document.createElement("div");
+  if (!window.turnstile) await loadScript(["https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"]).catch(() => { throw ko(); });
+  box.replaceChildren(d);
+  try { return await new Promise((ok, non) => { window.turnstile.render(d, { sitekey: CFG.turnstileKey, theme: "dark", language: "fr", appearance: "interaction-only", callback: ok, "error-callback": () => { non(ko()); return true; }, "timeout-callback": () => non(ko()) }); }); }
+  finally { setTimeout(() => box.contains(d) && box.replaceChildren(), 300); }
+}
 async function authSubmit(kind) {
   const email = $("#liEmail").value.trim(), pass = $("#liPass").value, msg = $("#liMsg");
   if (!email || !pass) { msg.textContent = "Remplis ton email et ton mot de passe."; return; }
   const btns = $$("#loginForm button"); btns.forEach(b => b.disabled = true); msg.textContent = "";
   try {
     if (kind === "signup") {
-      const r = await cloud.signUp(email, pass);
+      const r = await cloud.signUp(email, pass, await captcha());
       if (r.needsConfirm) { msg.textContent = "On t'a envoyé un email. Clique sur le lien de confirmation, puis reviens te connecter ici."; return; }
       return cloudEnter(r.uid);
     }
-    return cloudEnter(await cloud.signIn(email, pass));
+    return cloudEnter(await cloud.signIn(email, pass, await captcha()));
   } catch (e) { msg.textContent = errMsg(e); }
   finally { btns.forEach(b => b.disabled = false); }
 }
@@ -1794,7 +1813,7 @@ $("#liForgot").onclick = async () => {
   if (!/^\S+@\S+\.\S+$/.test(email)) { msg.textContent = "Écris d'abord ton email au-dessus, puis touche « Mot de passe oublié »."; $("#liEmail").focus(); return; }
   b.disabled = true; msg.textContent = "";
   // même message que le compte existe ou non : on ne dit pas à un inconnu qui est inscrit
-  try { await cloud.forgot(email); msg.textContent = "Si un compte existe avec cet email, un lien vient de partir. Regarde aussi dans les indésirables."; }
+  try { await cloud.forgot(email, await captcha()); msg.textContent = "Si un compte existe avec cet email, un lien vient de partir. Regarde aussi dans les indésirables."; }
   catch (e) { msg.textContent = /rate|429|seconds/i.test(e?.message || "") ? "Trop de demandes. Réessaie dans quelques minutes." : errMsg(e); }
   finally { b.disabled = false; }
 };
@@ -2082,7 +2101,7 @@ addEventListener("appinstalled", () => { $("#instCard").classList.add("hidden");
   const url = location.origin + location.pathname, local = /localhost|127\.0\.0\.1/.test(location.hostname);
   $("#deskUrl").textContent = local ? "Lien local : il ne marche que sur cet ordinateur. Mets Klutchy en ligne pour scanner le code." : url.replace(/^https?:\/\//, "");
   if (!isDesk()) return; // sur téléphone, il n'est jamais affiché
-  loadScript("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js").then(() => { const q = qrcode(0, "M"); q.addData(url); q.make(); $("#qr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }).catch(() => $("#qr").classList.add("hidden"));
+  loadScript(QR_JS).then(() => { const q = qrcode(0, "M"); q.addData(url); q.make(); $("#qr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }).catch(() => $("#qr").classList.add("hidden"));
 })();
 
 /* ---- glisser vers la droite pour revenir en arrière (profil ouvert depuis le fil, QG, salons, conversations…) ---- */

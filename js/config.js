@@ -8,4 +8,6 @@ window.RESPAWN_CONFIG = {
   demo: false,
   // adresse du relais Cloudflare R2 des vidéos (outils/r2-videos/LISEZMOI.md). Vide : les vidéos restent dans Supabase.
   mediaUrl: "https://klutchy-media.r2-videos.workers.dev",
+  // anti-robot de la connexion (clé « site » de Cloudflare Turnstile, publique). Vide : pas d'anti-robot. Voir MISE-EN-LIGNE.md.
+  turnstileKey: "",
 };
