@@ -144,10 +144,6 @@ mark{background:rgba(145,70,255,.3)}
 @keyframes arRank{0%{box-shadow:0 0 0 0 var(--tier)}30%{box-shadow:0 0 0 5px color-mix(in srgb,var(--tier) 45%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
 
 /* montée de rang : l'emblème surgit, sans anneau ni étincelle */
-.rankup-fx{background:radial-gradient(60% 40% at 50% 46%,color-mix(in srgb,var(--rc) 18%,transparent),rgba(5,4,8,.78) 70%)}
-.rankup-fx .ru-ring,.rankup-fx .ru-star{display:none}
-.rankup-fx small{font:600 13px/1 var(--font);letter-spacing:0;text-transform:none;color:#d8d5e2}
-.rankup-fx b{font-family:var(--display);font-stretch:112%;font-style:italic;font-weight:900;text-transform:uppercase;font-size:40px;color:var(--rc);text-shadow:none;letter-spacing:-.005em}
 
 /* ---------- barre d'onglets du bas : Accueil, Classement, +, Social, Profil ----------
    Capsule flottante en verre (inspirée des barres flottantes d'iOS et de Material 3) :

@@ -10,7 +10,12 @@
 const ED = { orig: null, url: "", dur: 0, segs: [], sel: 0, hist: [], music: null, musicUrl: "", musicDur: 0, musicStart: 0, volClip: 1, volMusic: .8, edited: false, rendering: false, own: false };
 const edV = () => $("#edV"), edA = () => $("#edA");
 const tfmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-const keptLen = () => ED.segs.reduce((n, [a, b]) => n + (b - a), 0);
+/* Effets d'un morceau, gardés dans sa 3e case : { r: .5 ralenti, z: [x, y] zoom vers ce point (0 à 1), t: "texte" }.
+   À débloquer dans les objectifs : u_ralenti, u_zoom, u_texte. */
+const fxOf = s => s?.[2] || {}, hasFx = s => !!(fxOf(s).r || fxOf(s).z || fxOf(s).t);
+const segLen = s => (s[1] - s[0]) / (fxOf(s).r || 1);
+const keptLen = () => ED.segs.reduce((n, s) => n + segLen(s), 0);
+const zoomAt = (s, t) => fxOf(s).z ? 1 + .7 * (1 - (1 - Math.min(1, Math.max(0, (t - s[0]) / .35))) ** 3) : 1;
 const MIN_SEG = .3;
 
 /* ---- appelé par app.js quand une vidéo est choisie dans Publier ---- */
@@ -65,7 +70,21 @@ function closeEditor() { pause(); close("editor"); }
 
 /* ---- lecture de l'aperçu : on saute les morceaux supprimés, la musique suit ---- */
 let raf = 0;
-function editedTime(t) { let n = 0; for (const [a, b] of ED.segs) { if (t >= b) n += b - a; else { if (t > a) n += t - a; break; } } return n; }
+function editedTime(t) { let n = 0; for (const s of ED.segs) { const [a, b] = s; if (t >= b) n += segLen(s); else { if (t > a) n += (t - a) / (fxOf(s).r || 1); break; } } return n; }
+// l'aperçu montre les effets en direct : vitesse, zoom (transform) et texte
+function boite() { const v = edV(), W = v.clientWidth, H = v.clientHeight, k = Math.min(W / (v.videoWidth || 1), H / (v.videoHeight || 1)), w = v.videoWidth * k, h = v.videoHeight * k; return { x: (W - w) / 2, y: (H - h) / 2, w, h }; }
+function showFx() {
+  const v = edV(), t = v.currentTime, s = ED.segs.find(([a, b]) => t >= a - .02 && t <= b + .02), f = fxOf(s), z = s ? zoomAt(s, t) : 1, r = f.r || 1, el = $("#edTxtV");
+  if (v.playbackRate !== r) v.playbackRate = r;
+  if (z > 1) { const b = boite(); v.style.transformOrigin = `${b.x + f.z[0] * b.w}px ${b.y + f.z[1] * b.h}px`; v.style.transform = `scale(${z})`; } else v.style.transform = "";
+  if (el.textContent !== (f.t || "")) el.textContent = f.t || ""; el.style.display = f.t ? "" : "none"; if (f.t) { const b = boite(); el.style.top = b.y + b.h * .16 + "px"; el.style.fontSize = Math.max(12, b.h * .05) + "px"; el.style.maxWidth = b.w * .86 + "px"; }
+}
+function drawFx() {
+  const s = ED.segs[ED.sel], f = fxOf(s), B = [["r", "u_ralenti", "Ralenti", "slow"], ["z", "u_zoom", "Zoom", "search"], ["t", "u_texte", "Texte", "edit"]];
+  $("#edFx").innerHTML = B.map(([k, id, n, ic]) => { const ok = owns(id); return `<button type="button" data-fx="${k}" class="${f[k] != null ? "on" : ""}${ok ? "" : " lock"}" aria-pressed="${f[k] != null}">${icon(ok ? ic : "lock")}${n}</button>`; }).join("");
+  $("#edTxtF").classList.toggle("hidden", f.t == null); $("#edZoomH").classList.toggle("hidden", !f.z); const i = $("#edTxt"); if (document.activeElement !== i) i.value = f.t || "";
+  showFx();
+}
 function play() {
   audioGraph();
   const v = edV(), t = v.currentTime;
@@ -79,7 +98,7 @@ function tick() {
   const v = edV(), t = v.currentTime, i = ED.segs.findIndex(([a, b]) => t >= a - .05 && t < b);
   if (i < 0) { const next = ED.segs.find(([a]) => a > t); if (next) { v.currentTime = next[0]; syncMusic(true); } else { v.currentTime = ED.segs[0][0]; syncMusic(true); } }
   else syncMusic(false);
-  drawHead();
+  drawHead(); showFx();
   if (!v.paused) raf = requestAnimationFrame(tick);
 }
 function syncMusic(force) {
@@ -95,14 +114,14 @@ function drawTimeline() {
   const tl = $("#edSegs"), D = ED.dur || 1; let html = "", prev = 0;
   ED.segs.forEach(([a, b], i) => {
     if (a > prev + .01) html += `<i class="ed-cut" style="left:${prev / D * 100}%;width:${(a - prev) / D * 100}%"></i>`;
-    html += `<div class="ed-seg${i === ED.sel ? " on" : ""}" data-seg="${i}" style="left:${a / D * 100}%;width:${(b - a) / D * 100}%">${i === ED.sel ? `<span class="ed-h l" data-h="l"></span><span class="ed-h r" data-h="r"></span>` : ""}</div>`;
+    html += `<div class="ed-seg${i === ED.sel ? " on" : ""}" data-seg="${i}" data-e="${[fxOf(ED.segs[i]).r && "Ralenti", fxOf(ED.segs[i]).z && "Zoom", fxOf(ED.segs[i]).t && "Texte"].filter(Boolean).join(" · ")}" style="left:${a / D * 100}%;width:${(b - a) / D * 100}%">${i === ED.sel ? `<span class="ed-h l" data-h="l"></span><span class="ed-h r" data-h="r"></span>` : ""}</div>`;
     prev = b;
   });
   if (prev < D - .01) html += `<i class="ed-cut" style="left:${prev / D * 100}%;width:${(D - prev) / D * 100}%"></i>`;
   tl.innerHTML = html;
   $("#edDur").textContent = tfmt(keptLen());
   $("#edDel").disabled = ED.segs.length < 2; $("#edUndo").disabled = !ED.hist.length;
-  drawHead();
+  drawHead(); drawFx();
 }
 function drawHead() {
   const v = edV(); $("#edHead").style.left = (v.currentTime / (ED.dur || 1) * 100) + "%";
@@ -135,7 +154,7 @@ $("#edTl").addEventListener("pointerdown", e => {
     el.addEventListener("pointermove", move); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
     return;
   }
-  const scrub = ev => { const t = tAt(ev); v.currentTime = t; const i = ED.segs.findIndex(([a, b]) => t >= a && t <= b); if (i >= 0 && i !== ED.sel) { ED.sel = i; drawTimeline(); } else drawHead(); };
+  const scrub = ev => { const t = tAt(ev); v.currentTime = t; const i = ED.segs.findIndex(([a, b]) => t >= a && t <= b); if (i >= 0 && i !== ED.sel) { ED.sel = i; drawTimeline(); } else { drawHead(); showFx(); } };
   scrub(e); const el = $("#edTl"); el.setPointerCapture(e.pointerId);
   const up = () => { el.removeEventListener("pointermove", scrub); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up); };
   el.addEventListener("pointermove", scrub); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
@@ -143,7 +162,7 @@ $("#edTl").addEventListener("pointerdown", e => {
 $("#edSplit").onclick = () => {
   const t = edV().currentTime, i = ED.segs.findIndex(([a, b]) => t > a + MIN_SEG && t < b - MIN_SEG);
   if (i < 0) return toast("Place la tête de lecture au milieu d'un morceau");
-  snap(); const [a, b] = ED.segs[i]; ED.segs.splice(i, 1, [a, t], [t, b]); ED.sel = i + 1; drawTimeline(); toast("Coupé : sélectionne un morceau pour le supprimer");
+  snap(); const [a, b, f] = ED.segs[i]; ED.segs.splice(i, 1, f ? [a, t, { ...f }] : [a, t], f ? [t, b, { ...f }] : [t, b]); ED.sel = i + 1; drawTimeline(); toast("Coupé : sélectionne un morceau pour le supprimer");
 };
 $("#edDel").onclick = () => {
   if (ED.segs.length < 2) return; snap(); ED.segs.splice(ED.sel, 1); ED.sel = Math.min(ED.sel, ED.segs.length - 1);
@@ -152,7 +171,21 @@ $("#edDel").onclick = () => {
 $("#edUndo").onclick = () => { const s = ED.hist.pop(); if (!s) return; ED.segs = JSON.parse(s); ED.sel = Math.min(ED.sel, ED.segs.length - 1); drawTimeline(); };
 $("#edReset").onclick = () => { snap(); ED.segs = [[0, ED.dur]]; ED.sel = 0; clearMusic(); drawTimeline(); drawMusic(); };
 $("#edPlay").onclick = () => edV().paused ? play() : pause();
-edV().addEventListener("click", () => edV().paused ? play() : pause());
+edV().addEventListener("click", e => {
+  const s = ED.segs[ED.sel], f = fxOf(s);
+  if (f.z) { const r = $(".ed-stage").getBoundingClientRect(), b = boite(), x = (e.clientX - r.left - b.x) / b.w, y = (e.clientY - r.top - b.y) / b.h; if (x >= 0 && x <= 1 && y >= 0 && y <= 1) { snap(); f.z = [x, y]; pause(); edV().currentTime = Math.min(s[1] - .02, s[0] + .4); return edV().addEventListener("seeked", showFx, { once: true }); } }
+  edV().paused ? play() : pause();
+});
+$("#edFx").addEventListener("click", e => {
+  const b = e.target.closest("[data-fx]"); if (!b) return; const k = b.dataset.fx, id = { r: "u_ralenti", z: "u_zoom", t: "u_texte" }[k];
+  if (!owns(id)) { const q = Q.list.find(x => x.item === id); return toast(q ? `À débloquer : ${q.label}` : "À débloquer dans les objectifs"); }
+  snap(); const s = ED.segs[ED.sel], f = { ...fxOf(s) }; if (f[k] != null) delete f[k]; else f[k] = k === "r" ? .5 : k === "z" ? [.5, .5] : "";
+  if (Object.keys(f).length) s[2] = f; else s.length = 2;
+  pause(); edV().currentTime = Math.min(s[1] - .02, s[0] + (k === "z" ? .4 : .02)); drawTimeline(); if (k === "t" && f.t === "") $("#edTxt").focus();
+});
+$("#edTxt").addEventListener("input", e => { const s = ED.segs[ED.sel]; if (!s) return; s[2] = { ...fxOf(s), t: e.target.value }; showFx(); });
+$("#edTxt").addEventListener("change", () => drawTimeline());
+edV().addEventListener("seeked", () => { if (!ED.rendering && $("#editor").classList.contains("open")) showFx(); });
 
 /* ---- musique ---- */
 function clearMusic() {
@@ -256,7 +289,7 @@ async function bake(src, snd, onProgress) {
 
 /* ---- rendu final ---- */
 const pickMime = () => ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find(m => window.MediaRecorder?.isTypeSupported?.(m)) || "";
-const untouched = () => ED.segs.length === 1 && ED.segs[0][0] < .05 && ED.segs[0][1] > ED.dur - .05;
+const untouched = () => ED.segs.length === 1 && ED.segs[0][0] < .05 && ED.segs[0][1] > ED.dur - .05 && !hasFx(ED.segs[0]);
 async function render() {
   if (untouched()) {
     if (ED.edited) { ED.edited = false; ED.own = true; setFile(ED.orig); ED.own = false; $("#upEditInfo").textContent = ""; }
@@ -272,14 +305,14 @@ async function render() {
     let out;
     // juste raccourci, sans musique : rapide, sans lecture en temps réel
     const mod = await import("./compress.js").catch(() => null);
-    if (ED.segs.length === 1 && mod?.canCompress()) {
+    if (ED.segs.length === 1 && !hasFx(ED.segs[0]) && mod?.canCompress()) {
       out = (await mod.compress(ED.orig, p => setP(p), { trim: { start: ED.segs[0][0], end: ED.segs[0][1] } })).file;
     } else {
       out = await recordEdit(p => setP(p * (mod?.canCompress() ? .7 : 1)), false);
       if (!/mp4/.test(out.type) && mod?.canCompress()) { setP(.7, "Conversion en MP4…"); out = (await mod.compress(out, p => setP(.7 + p * .3))).file; }
     }
     ED.edited = true; ED.own = true; setFile(out); ED.own = false;
-    $("#upEditInfo").textContent = `Coupé · ${tfmt(keptLen())}`;
+    $("#upEditInfo").textContent = `${ED.segs.some(hasFx) ? "Monté" : "Coupé"} · ${tfmt(keptLen())}`;
     drawSound(); toast(ED.music ? "Coupes prêtes : le son sera ajouté en publiant" : "Montage prêt"); close("editor");
   } catch (e) {
     console.warn(e); toast(e.message === "no_recorder" ? "Le montage n'est pas possible sur ce navigateur" : "Le montage a échoué, réessaie");
@@ -301,25 +334,35 @@ async function recordEdit(onProgress, withMusic) {
   const chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
   const stopped = new Promise(r => rec.onstop = r);
   const total = keptLen(); let doneLen = 0, drawing = true;
-  const draw = () => { if (!drawing) return; ctx.drawImage(v, 0, 0, W, H); requestAnimationFrame(draw); };
+  let seg = ED.segs[0]; const display = getComputedStyle(document.documentElement).getPropertyValue("--display");
+  // une image du montage : la vidéo (zoomée ou non), puis le texte sur sa plaque noire penchée
+  const image = () => {
+    const f = fxOf(seg), z = zoomAt(seg, v.currentTime);
+    if (z > 1) { const w = vw / z, h = vh / z; ctx.drawImage(v, f.z[0] * (vw - w), f.z[1] * (vh - h), w, h, 0, 0, W, H); } else ctx.drawImage(v, 0, 0, W, H);
+    const txt = (f.t || "").trim().toUpperCase(); if (!txt) return;
+    let c = H * .05; ctx.font = `italic 800 ${c}px ${display}`; const l = ctx.measureText(txt).width, max = W * .8; if (l > max) { c *= max / l; ctx.font = `italic 800 ${c}px ${display}`; }
+    const w = Math.min(l, max) + c * 1.1, h = c * 1.45, x = (W - w) / 2, y = H * .16; ctx.fillStyle = "#0a0b0d"; ctx.beginPath(); ctx.moveTo(x + h * .22, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w - h * .22, y + h); ctx.lineTo(x, y + h); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(txt, W / 2, y + h * .54);
+  };
+  const draw = () => { if (!drawing) return; image(); requestAnimationFrame(draw); };
   try {
     v.pause(); a.pause();
     for (let i = 0; i < ED.segs.length; i++) {
-      const [s, e] = ED.segs[i];
+      seg = ED.segs[i]; const [s, e] = seg, vit = fxOf(seg).r || 1; v.playbackRate = vit; v.style.transform = "";
       v.currentTime = s; await new Promise(r => { v.addEventListener("seeked", r, { once: true }); setTimeout(r, 3000); });
-      ctx.drawImage(v, 0, 0, W, H);
+      image();
       if (music) { const mt = ED.musicStart + doneLen; if (mt < ED.musicDur && Math.abs(a.currentTime - mt) > .05) { a.currentTime = mt; await new Promise(r => { a.addEventListener("seeked", r, { once: true }); setTimeout(r, 3000); }); } }
       if (rec.state === "inactive") { rec.start(250); requestAnimationFrame(draw); } else rec.resume();
       await v.play();
       if (music && ED.musicStart + doneLen < ED.musicDur) a.play().catch(() => {});
       await new Promise(res => {
-        const watch = () => { onProgress(Math.min(1, (doneLen + Math.max(0, v.currentTime - s)) / total)); if (v.currentTime >= e - .03 || v.ended) return res(); requestAnimationFrame(watch); };
+        const watch = () => { onProgress(Math.min(1, (doneLen + Math.max(0, v.currentTime - s) / vit) / total)); if (v.currentTime >= e - .03 || v.ended) return res(); requestAnimationFrame(watch); };
         watch();
       });
-      v.pause(); a.pause(); rec.pause(); doneLen += e - s;
+      v.pause(); a.pause(); rec.pause(); doneLen += (e - s) / vit;
     }
   } finally {
-    drawing = false; if (rec.state !== "inactive") rec.stop();
+    drawing = false; v.playbackRate = 1; if (rec.state !== "inactive") rec.stop();
     if (AC && dest) { gClip.disconnect(dest); gMusic.disconnect(dest); gClip.connect(AC.destination); gMusic.connect(AC.destination); }
     setVols();
   }

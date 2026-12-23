@@ -16,7 +16,7 @@
 body{font-feature-settings:"tnum"}
 
 /* ---------- titres : capitales penchées, sans élargissement ---------- */
-.page h2.title,.inbox h2.title,.ar-display,.feed-end h2,.rankup-fx b,.rp-head b{font-family:var(--display);font-stretch:100%;font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:-.01em}
+.page h2.title,.inbox h2.title,.ar-display,.feed-end h2,.rp-head b{font-family:var(--display);font-stretch:100%;font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:-.01em}
 .page h4,.label,.aside h3,div.empty h4{font-family:var(--display);font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .prof-head h2{font-family:var(--display);font-stretch:100%;font-weight:800;font-style:italic;text-transform:uppercase;font-size:clamp(24px,7.5vw,32px);line-height:1}
 
@@ -86,7 +86,6 @@ mark{background:rgba(255,210,63,.35);color:#fff}
   .cbot .acts .hyp{background:var(--accent)}
   .cbot .acts .hyp.hyped{background:#fff}
 }
-.rankup-fx{background:rgba(0,0,0,.72)}
 .rp-gauge i{border-radius:0;transform:skewX(-20deg)}
 .rp-gauge i.f{background:var(--accent)}
 
@@ -217,24 +216,8 @@ mark{background:rgba(255,210,63,.35);color:#fff}
 /* légendaire : un seul éclat quand le clip arrive à l'écran, pas de boucle qui distrait */
 .clip.on.t-legendaire .rk-badge .rk-ic{animation:rkGlint .9s cubic-bezier(.22,1,.36,1) .35s 1 both}
 @keyframes rkGlint{0%{filter:none}35%{filter:brightness(1.55)}100%{filter:none}}
-/* montée de rang : le pin d'avant se pose, la Hype en fait tomber un coin (vers le bas, avec la gravité),
-   et au même instant il prend l'émail du nouveau rang avec un petit rebond. Le légendaire n'a plus de coin à perdre :
-   l'écusson s'allume en feuille dorée. */
-.rankup-fx .ru-rk{width:104px;height:104px;margin:-52px;filter:none}
-.rankup-fx .ru-old{animation:ruOld .44s cubic-bezier(.22,1,.36,1) both}
-.rankup-fx .ru-new{animation:ruNew .5s cubic-bezier(.34,1.5,.5,1) .4s both}
-.rankup-fx .ru-cut{--dx:-34px;--rot:-75deg;opacity:0;animation:ruCut .75s cubic-bezier(.5,0,.9,.5) .4s forwards}
-.rankup-fx .ru-epique .ru-cut{--dx:30px;--rot:65deg}
-.rankup-fx .ru-legendaire .ru-new{animation:ruNew .5s cubic-bezier(.34,1.5,.5,1) .4s both,ruFoil .7s ease-out .4s both}
-@keyframes ruOld{0%{opacity:0;transform:scale(.7)}40%{opacity:1;transform:none}99%{opacity:1}100%{opacity:0;transform:none}}
-@keyframes ruNew{0%{opacity:0;transform:scale(1.14)}1%{opacity:1}100%{opacity:1;transform:none}}
-@keyframes ruCut{0%{opacity:1;transform:none}100%{opacity:0;transform:translate(var(--dx),96px) rotate(var(--rot))}}
-@keyframes ruFoil{0%{filter:brightness(1.9)}100%{filter:none}}
 @media (prefers-reduced-motion:reduce){
   .rk-badge .rk-ic,.clip.on.t-legendaire .rk-badge .rk-ic{transition:none;animation:none}
-  .rankup-fx .ru-old,.rankup-fx .ru-cut{display:none}
-  .rankup-fx .ru-new,.rankup-fx .ru-legendaire .ru-new{animation:ruFade .25s ease both}
-  @keyframes ruFade{from{opacity:0}to{opacity:1}}
 }
 /* échelle des rangs (fiche d'un clip) : les rangs atteints en couleur, ceux à gagner en silhouette grise
    (on voit déjà le coin qu'il faudra couper), le rang actuel encadré */
