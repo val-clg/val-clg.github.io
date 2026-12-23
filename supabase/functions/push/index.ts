@@ -11,11 +11,18 @@ webpush.setVapidDetails("https://val-clg.github.io", Deno.env.get("VAPID_PUBLIC"
 
 const TEXT: Record<string, (t: string) => string> = {
   like: () => "a aimé ton clip",
-  hype: () => "a hypé ton clip, il remonte dans Pour toi",
+  hype: t => (t === "super" ? "a mis une Super Hype sur ton clip : elle compte pour 3" : "a hypé ton clip, il remonte dans Pour toi"),
   comment: t => (t ? `a commenté : « ${t} »` : "a commenté ton clip"),
   follow: () => "s'est abonné à toi",
+  referral: () => "a rejoint Klutchy grâce à toi",
   cmlike: () => "a aimé ton commentaire",
   lobby: t => (t ? `a rejoint ton lobby « ${t} »` : "a rejoint ton lobby"),
+};
+// un rang n'a pas d'expéditeur : c'est Klutchy qui l'annonce
+const RANG: Record<string, string> = { rare: "Rare", epique: "Épique", legendaire: "Légendaire" };
+const ANNONCE: Record<string, (r: string) => { title: string; body: string }> = {
+  rank: r => ({ title: `Ton clip est passé ${r}`, body: "Touche pour voir ce qui change." }),
+  find: r => ({ title: `Bien repéré : le clip est ${r}`, body: "Tu étais parmi les 3 premiers à le hyper." }),
 };
 const ICON = "https://val-clg.github.io/assets/icons/klutchy-192.png?v=3";
 const done = (n = 0) => new Response(JSON.stringify({ sent: n }), { headers: { "Content-Type": "application/json" } });
@@ -53,6 +60,8 @@ Deno.serve(async req => {
     const { data: from } = await sb.from("profiles").select("name,handle,avatar_url").eq("id", n.from_id).maybeSingle();
     if (!from) return done();
     const go = n.type === "follow" ? `user:${n.from_id}` : n.type === "lobby" ? "lobbies" : n.clip_id ? `clip:${n.clip_id}` : "activity";
+    const an = ANNONCE[n.type]?.(RANG[n.text] || "Rare");
+    if (an) return done(await sendTo([n.to_id], { ...an, icon: ICON, tag: `rang-${n.clip_id}`, go }));
     return done(await sendTo([n.to_id], {
       title: from.name || `@${from.handle}`,
       body: (TEXT[n.type] || (() => "a réagi"))(n.text || ""),

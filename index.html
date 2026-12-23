@@ -40,20 +40,11 @@
 <link rel="stylesheet" href="css/recompenses.css">
 <link rel="stylesheet" href="css/objets.css">
 <link rel="stylesheet" href="css/recadrage.css">
+<link rel="stylesheet" href="css/rangs.css">
 <script src="js/ecran.js"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <!-- emblèmes de rang des clips (19 décembre 2026) : des pin's émaillés, comme l'écusson du logo. Chaque rang coupe un coin de plus,
-       en biais comme le bouton Hype : carré de métal brut (commun), un coin coupé en émail bleu (rare), les deux coins de l'écusson
-       en émail violet (épique), l'écusson en feuille dorée avec un liseré gravé (légendaire). Penchés comme les titres.
-       Fabriqués par outils/rangs/pins.py, copies dans assets/ranks/rk_*.svg (export TikTok) -->
-  <symbol id="rk-commun" viewBox="0 0 32 32"><path d="M6.12 4.50 29.12 4.50 25.88 27.50 2.88 27.50Z" fill="#c4c7cf"/><path d="M25.88 27.50 2.88 27.50 6.12 4.50 8.09 6.80 5.51 25.20 23.91 25.20Z" fill="#7c808a"/><path d="M8.09 6.80 26.49 6.80 23.91 25.20 5.51 25.20Z" fill="#60646d"/><path d="M5.51 25.20 8.09 6.80 26.49 6.80 25.01 8.10 9.21 8.10 6.99 23.90Z" fill="#4a4d55"/><path d="M24.68 9.00L24.04 13.60" stroke="#fff" stroke-opacity="0.45" stroke-width="1.3"/></symbol>
-  <symbol id="rk-rare" viewBox="0 0 32 32"><path d="M13.62 4.50 29.12 4.50 25.88 27.50 2.88 27.50 5.06 12.00Z" fill="#e6ebf2"/><path d="M25.88 27.50 2.88 27.50 5.06 12.00 7.23 12.95 5.51 25.20 23.91 25.20Z" fill="#9aa6b8"/><path d="M14.25 6.80 26.49 6.80 23.91 25.20 5.51 25.20 7.23 12.95Z" fill="#4da3ff"/><path d="M5.51 25.20 7.23 12.95 14.25 6.80 26.49 6.80 25.01 8.10 14.60 8.10 8.45 13.49 6.99 23.90Z" fill="#2f7fe0"/><path d="M24.68 9.00L24.04 13.60" stroke="#fff" stroke-opacity="0.85" stroke-width="1.3"/></symbol>
-  <symbol id="rk-epique" viewBox="0 0 32 32"><path d="M13.62 4.50 29.12 4.50 26.94 20.00 18.38 27.50 2.88 27.50 5.06 12.00Z" fill="#e6ebf2"/><path d="M18.38 27.50 2.88 27.50 5.06 12.00 7.23 12.95 5.51 25.20 17.75 25.20Z" fill="#9aa6b8"/><path d="M14.25 6.80 26.49 6.80 24.77 19.05 17.75 25.20 5.51 25.20 7.23 12.95Z" fill="#b97bff"/><path d="M5.51 25.20 7.23 12.95 14.25 6.80 26.49 6.80 25.01 8.10 14.60 8.10 8.45 13.49 6.99 23.90Z" fill="#9256e6"/><path d="M24.68 9.00L24.04 13.60" stroke="#fff" stroke-opacity="0.85" stroke-width="1.3"/></symbol>
-  <symbol id="rk-legendaire" viewBox="0 0 32 32"><path d="M13.62 4.50 29.12 4.50 26.94 20.00 18.38 27.50 2.88 27.50 5.06 12.00Z" fill="#e0a326"/><path d="M18.38 27.50 2.88 27.50 5.06 12.00 7.23 12.95 5.51 25.20 17.75 25.20Z" fill="#94590a"/><path d="M14.25 6.80 26.49 6.80 24.77 19.05 17.75 25.20 5.51 25.20 7.23 12.95Z" fill="#ffd23f"/><path d="M6.65 17.10 26.34 7.90 25.57 13.40 5.87 22.60Z" fill="#ffe98a"/><path d="M5.87 22.60 25.57 13.40 25.42 14.40 5.73 23.60Z" fill="#ff7ab8"/><path d="M5.73 23.60 25.42 14.40 25.28 15.40 5.59 24.60Z" fill="#6fdcff"/><path d="M12.31 25.20 23.97 19.75 17.75 25.20Z" fill="#ff9f2a"/><path d="M24.68 9.00L24.04 13.60" stroke="#fff" stroke-opacity="1" stroke-width="1.3"/></symbol>
-  <symbol id="rk-cut-epique" viewBox="0 0 32 32"><path d="M26.94 20.00 25.88 27.50 18.38 27.50Z" fill="#4da3ff" stroke="#e6ebf2" stroke-width="1.8" stroke-linejoin="miter"/></symbol>
-  <symbol id="rk-cut-rare" viewBox="0 0 32 32"><path d="M6.12 4.50 13.62 4.50 5.06 12.00Z" fill="#60646d" stroke="#c4c7cf" stroke-width="1.8" stroke-linejoin="miter"/></symbol>
   <!-- motifs des couleurs de la barre du bas (aperçus de la boutique) -->
   <defs><linearGradient id="padFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17171b"/><stop offset=".5" stop-color="#0f0f12"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient>
         <pattern id="padCamo" width="140" height="70" patternUnits="userSpaceOnUse"><path d="M10 22c10-13 32-9 36 4s-13 21-26 17S0 33 10 22ZM78 8c15-6 32 2 28 15s-24 11-30 2 0-15 2-17ZM64 48c11-6 28-2 26 9s-19 8-26 2ZM118 40c8-4 20 0 18 8s-14 6-19 1Z" fill="#000" opacity=".3"/><path d="M40 52c7-5 18-2 16 5s-12 6-16 1ZM110 2c6-2 14 1 12 6s-10 4-12 0Z" fill="#c8c09a" opacity=".12"/></pattern>
@@ -79,6 +70,8 @@
         <linearGradient id="gHype" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#fff4cf"/><stop offset=".4" stop-color="#ffc53d"/><stop offset="1" stop-color="#ff8a1f"/></linearGradient>
         <linearGradient id="gChat" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#e6dbff"/><stop offset="1" stop-color="#9146ff"/></linearGradient></defs>
   <symbol id="i-heart" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path style="fill:var(--if,none)" d="M12 20.6c-.3 0-.6-.1-.8-.3C8.5 18.1 2.8 13.9 2.8 8.9 2.8 6.1 5 3.8 7.8 3.8c1.8 0 3.3.9 4.2 2.4.9-1.5 2.4-2.4 4.2-2.4 2.8 0 5 2.3 5 5.1 0 5-5.7 9.2-8.4 11.4-.2.2-.5.3-.8.3z"/><path style="stroke:var(--ig,none)" stroke-width="1.6" d="M6.4 7.3c-.8.5-1.3 1.3-1.4 2.3"/></symbol>
+  <symbol id="i-slow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.6 2M9.5 2.5h5M12 2.5V6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 11h14v10H5zM8 11V7.5a4 4 0 0 1 8 0V11"/></symbol>
   <symbol id="i-bolt" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path style="fill:var(--if,none)" d="M10.6 3.2c.5 4.9 3.6 8 8.5 8.5-4.9.5-8 3.6-8.5 8.5-.5-4.9-3.6-8-8.5-8.5 4.9-.5 8-3.6 8.5-8.5z"/><path style="fill:var(--if2,currentColor)" stroke-width="1" d="M19.4 2.3c.2 1.5 1.1 2.4 2.6 2.6-1.5.2-2.4 1.1-2.6 2.6-.2-1.5-1.1-2.4-2.6-2.6 1.5-.2 2.4-1.1 2.6-2.6z"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path style="fill:var(--if,none)" d="M6.2 4.2h12.6c1.6 0 2.7 1.2 2.7 2.7v7.6c0 1.6-1.2 2.7-2.7 2.7h-6.4l-4.6 3.3c-.5.3-1.1 0-1.1-.6v-2.7h-.5c-1.6 0-2.7-1.2-2.7-2.7V6.9c0-1.5 1.2-2.7 2.7-2.7z"/><g style="fill:var(--id,currentColor)" stroke="none"><circle cx="8.4" cy="10.7" r="1.15"/><circle cx="12.5" cy="10.7" r="1.15"/><circle cx="16.6" cy="10.7" r="1.15"/></g></symbol>
   <symbol id="i-save" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></symbol>
@@ -359,7 +352,7 @@
     <h2>Modifier le profil</h2>
     <div class="avpick">
       <label class="av" id="epAv" style="--s:76px"><input type="file" accept="image/*" hidden id="epAvFile"></label>
-      <div><label class="btn sec sm" for="epAvFile" style="cursor:pointer">Changer la photo</label><button class="link" id="epAvDel" style="margin-top:0">Retirer la photo</button></div>
+      <div><label class="btn sec sm" for="epAvFile" style="cursor:pointer">Changer la photo</label><button type="button" class="btn sec sm" data-atelier>Créer mon écusson</button><button class="link" id="epAvDel" style="margin-top:0">Retirer la photo</button></div>
     </div>
     <div class="field"><label for="epName">Nom affiché</label><input id="epName" maxlength="30"></div>
     <div class="field"><label for="epHandle">Nom d'utilisateur</label><div class="prefix"><span>@</span><input id="epHandle" maxlength="20"></div><span class="hint" id="epHint"></span></div>
@@ -367,6 +360,14 @@
     <h4>Comptes de jeu · facultatif</h4>
     <div class="tagfields" id="epTags"></div>
     <div class="row"><button class="btn ghost" data-close="editprof">Annuler</button><button class="btn primary" id="epSave">Enregistrer</button></div>
+  </div>
+</div>
+
+<div class="scrim" id="atelier">
+  <div class="sheet at-sheet">
+    <div class="at-tete"><canvas id="atVue" width="336" height="336" role="img" aria-label="Aperçu de ton écusson"></canvas><div><h2>Atelier</h2><p class="sub">Fabrique ta photo de profil. Les objectifs débloquent d'autres pièces.</p><button type="button" class="btn sec sm" id="atHasard">Au hasard</button></div></div>
+    <div id="atBody"></div>
+    <div class="row"><button class="btn ghost" data-close="atelier">Annuler</button><button class="btn primary" id="atOk">En faire ma photo</button></div>
   </div>
 </div>
 
@@ -495,13 +496,19 @@
   <div class="sheet editor">
     <div class="ed-head"><button type="button" class="btn ghost sm" id="edCancel">Annuler</button><h2>Montage</h2><button type="button" class="btn primary sm" id="edDone">Terminé</button></div>
     <div id="edMain">
-      <div class="ed-stage"><video id="edV" playsinline preload="auto"></video><audio id="edA" preload="auto"></audio></div>
+      <div class="ed-stage"><video id="edV" playsinline preload="auto"></video><b class="ed-txt" id="edTxtV" aria-hidden="true"></b><audio id="edA" preload="auto"></audio></div>
       <div class="ed-bar"><button type="button" class="ed-play" id="edPlay" aria-label="Lecture"><svg><use href="#i-play"/></svg></button><span class="ed-time"><b id="edT">0:00</b> / <span id="edDur">0:00</span></span><button type="button" class="link" id="edReset">Tout remettre</button></div>
       <div class="ed-tl" id="edTl"><canvas id="edThumbs"></canvas><div class="ed-segs" id="edSegs"></div><i class="ed-head-line" id="edHead"></i></div>
       <div class="ed-tools">
         <button type="button" id="edSplit"><svg><use href="#i-scissors"/></svg>Couper ici</button>
         <button type="button" id="edDel"><svg><use href="#i-trash"/></svg>Supprimer le morceau</button>
         <button type="button" id="edUndo"><svg><use href="#i-back"/></svg>Annuler</button>
+      </div>
+      <div class="ed-effets">
+      <h4>Effets sur ce morceau</h4>
+      <div class="ed-tools ed-fx" id="edFx"></div>
+      <div class="field hidden" id="edTxtF"><label for="edTxt">Texte à l'écran</label><input id="edTxt" maxlength="40" placeholder="Attends la fin…"></div>
+      <p class="ed-help hidden" id="edZoomH">Touche l'image pour choisir où zoomer.</p>
       </div>
       <p class="ed-help">Touche la frise pour te placer, « Couper ici » pour séparer, puis supprime les morceaux en trop. Tire les poignées blanches pour raccourcir.</p>
       <h4>Musique</h4>
@@ -695,7 +702,9 @@
 <script src="js/moderation.js"></script>
 <script src="js/permissions.js"></script>
 <script src="js/rewards.js"></script>
+<script src="js/atelier.js"></script>
 <script src="js/objets.js"></script>
+<script src="js/rangs.js"></script>
 <script src="js/editor.js"></script>
 <script src="js/desktop.js"></script>
 <script src="js/ecusson-tour.js"></script>

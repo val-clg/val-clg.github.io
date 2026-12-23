@@ -62,9 +62,10 @@ export function createCloud(cfg) {
     likesBase: Math.max(0, (c.likes?.[0]?.count || 0) - (mine ? 1 : 0)), likes: mine === false ? [] : [mine], hypes, nc: c.comments?.[0]?.count || 0 });
   const CLIP = "*,likes(count),comments(count)";
   const clipsQ = () => sb.from("clips").select(CLIP).order("created_at", { ascending: false }).limit(500);
-  const hypesQ = () => pages(() => sb.from("hypes").select("clip_id,uid,created_at").order("created_at", { ascending: false }).order("clip_id").order("uid"));
+  const hypesQ = () => pages(() => sb.from("hypes").select("clip_id,uid,w,created_at").order("created_at", { ascending: false }).order("clip_id").order("uid"));
   const followsQ = () => pages(() => sb.from("follows").select("*").order("from_id").order("to_id"));
-  const byHype = rows => { const o = {}; rows.forEach(r => (o[r.clip_id] ||= []).push({ u: r.uid, at: ms(r.created_at) })); return o; };
+  // une Super Hype (w = 3) compte pour trois : la sienne (s: 1), plus deux entrées sans joueur
+  const byHype = rows => { const o = {}; rows.forEach(r => { const l = o[r.clip_id] ||= [], at = ms(r.created_at); if (r.w === 3) l.push({ u: r.uid, at, s: 1 }, { u: null, at }, { u: null, at }); else l.push({ u: r.uid, at }); }); return o; };
   const PUBLIC = "id,handle,name,bio,avatar_url,verified,xp,cosmetics,created_at";
   let questList = null, questAt = 0; // la liste des objectifs ne change presque jamais : gardée une demi-heure
 
@@ -184,7 +185,7 @@ export function createCloud(cfg) {
     },
     async clip(id, uid) {
       const c = ok(await sb.from("clips").select(CLIP).eq("id", id).maybeSingle()); if (!c) return null;
-      const [h, l] = await Promise.all([all(sb.from("hypes").select("clip_id,uid,created_at").eq("clip_id", id).limit(1000)), uid ? all(sb.from("likes").select("clip_id").match({ clip_id: id, uid })) : []]);
+      const [h, l] = await Promise.all([all(sb.from("hypes").select("clip_id,uid,w,created_at").eq("clip_id", id).limit(1000)), uid ? all(sb.from("likes").select("clip_id").match({ clip_id: id, uid })) : []]);
       return toClip(c, byHype(h)[id], l.length > 0 && uid);
     },
     async profile(id, guest) { const p = ok(await sb.from("profiles").select(guest ? PUBLIC : "*").eq("id", id).maybeSingle()); return p && toUser(p); },
@@ -236,6 +237,7 @@ export function createCloud(cfg) {
       return { list: list.map(q => ({ ...q, progress: P[q.id]?.progress || 0, claimed: !!P[q.id]?.claimed })), inv: Object.fromEntries(inv.map(i => [i.item, i.qty])) };
     },
     claimQuest: id => sb.rpc("claim_quest", { q: id }).then(ok),
+    superHype: clip => sb.rpc("super_hype", { clip }).then(ok),
     useBoost: (clip, tier) => sb.rpc("use_boost", { clip, tier }).then(ok),
     boosts: () => all(sb.from("boosts").select("clip_id,uid,tier,ends_at").gt("ends_at", new Date(Date.now() - 864e5).toISOString())),
     equip: (uid, cosmetics) => sb.from("profiles").update({ cosmetics }).eq("id", uid).select("cosmetics").single().then(ok),

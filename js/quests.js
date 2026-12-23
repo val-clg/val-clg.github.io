@@ -197,6 +197,7 @@ function invBoosts() {
       const k = "boost_" + t, n = Q.inv[k] || 0;
       return `<div class="bcard" style="--rc:${RAR[t][1]}"><span class="bic">${boostIc(t)}</span><b>${RAR[t][0]}</b><small>${BOOST_H[t]} h de boost</small><span class="bqty">×${n}</span><button class="btn sm ${n ? "primary" : "sec"}" data-useboost="${t}" ${n ? "" : "disabled"}>Utiliser</button></div>`;
     }).join("")}</div>
+    <div class="sh-carte"><span class="sh-ic">${icon("bolt")}<b>×3</b></span><span><b>Super Hype ×${Q.inv.super_hype || 0}</b><small>Compte pour 3 Hypes. Sur le clip d'un joueur, touche « ⋯ » puis Super Hype.</small></span></div>
     ${act.length ? `<h4 style="margin-top:18px">En cours</h4>${act.map(([c, b]) => `<button class="bact" data-open-clip="${c.id}" style="--rc:${RAR[b.tier][1]}"><span class="bthumb">${thumbMedia(c)}</span><span><b>${esc(c.cap || gameById(c.game).name)}</b><small>Boost ${RAR[b.tier][0].toLowerCase()} · encore ${left(Date.parse(b.ends_at) - Date.now())}</small></span>${boostIc(b.tier)}</button>`).join("")}` : ""}
     <p class="note" style="margin-top:14px">Gagne des boosts en terminant les objectifs du jour, de la semaine et du mois. Le boost s'ajoute au temps restant si le clip est déjà boosté.</p></div>`;
 }
@@ -215,9 +216,9 @@ window.invHTML = () => {
   const u = me(); if (!u || !cloud) return "";
   if (!Q.loaded) { loadQuests(true); return `<div class="q-load"><span class="loader"></span></div>`; }
   const cats = [["boost"], ...COS_TYPES].map(([t]) => t).filter(t => t !== "pad"), cur = cats.includes(Q.invT) ? Q.invT : "boost";
-  const count = t => { const l = Object.entries(ITEMS).filter(([id, it]) => it.type === t && (it.r !== "unique" || (Q.inv[id] || 0) > 0)); return t === "boost" ? l.reduce((n, [id]) => n + (Q.inv[id] || 0), 0) : `${l.filter(([id]) => (Q.inv[id] || 0) > 0).length}/${l.length}`; };
+  const count = t => { const l = Object.entries(ITEMS).filter(([id, it]) => it.type === t && (it.r !== "unique" || (Q.inv[id] || 0) > 0)); return t === "boost" ? l.reduce((n, [id]) => n + (Q.inv[id] || 0), Q.inv.super_hype || 0) : `${l.filter(([id]) => (Q.inv[id] || 0) > 0).length}/${l.length}`; };
   return `<div class="inv"><div class="inv-cats" role="tablist">${cats.map(t => `<button role="tab" data-invt="${t}" aria-selected="${t === cur}" class="${t === cur ? "on" : ""}">${INV_SHORT[t] || t}<small>${count(t)}</small></button>`).join("")}</div>
-    ${cur === "boost" ? invBoosts() : invCollection(u, cur)}</div>`;
+    ${cur === "piece" ? `<button class="btn primary block at-go" data-atelier>Ouvrir l'Atelier</button>` : ""}${cur === "boost" ? invBoosts() : invCollection(u, cur)}</div>`;
 };
 function renderQuests() {
   const el = $("#p-quests"), u = me(); if (!el || !u) return;
@@ -272,7 +273,7 @@ async function claim(id, btn) {
   try {
     const r = await cloud.claimQuest(id), u = me();
     u.xp = (u.xp || 0) + (r.xp || 0);
-    if (r.item) Q.inv[r.item] = ITEMS[r.item]?.type === "boost" ? (Q.inv[r.item] || 0) + (r.qty || 1) : 1;
+    if (r.item) Q.inv[r.item] = /^(boost|super)$/.test(ITEMS[r.item]?.type) ? (Q.inv[r.item] || 0) + (r.qty || 1) : 1;
     const q = Q.list.find(x => x.id === id); if (q) q.claimed = true;
     Q.ready = new Set(claimable().map(x => x.id)); qBadges();
     showLoot(r); renderQuests();
@@ -288,7 +289,7 @@ async function claimAll(btn) {
     for (const q of list) {
       try {
         const r = await cloud.claimQuest(q.id); xp += r.xp || 0; u.xp = (u.xp || 0) + (r.xp || 0); q.claimed = true;
-        if (r.item) { Q.inv[r.item] = ITEMS[r.item]?.type === "boost" ? (Q.inv[r.item] || 0) + (r.qty || 1) : 1; items.push([r.item, r.qty || 1]); }
+        if (r.item) { Q.inv[r.item] = /^(boost|super)$/.test(ITEMS[r.item]?.type) ? (Q.inv[r.item] || 0) + (r.qty || 1) : 1; items.push([r.item, r.qty || 1]); }
       } catch (e) { if (String(e?.message || e).includes("already_claimed")) q.claimed = true; }
     }
   } finally { Q.busy = false; }
@@ -319,7 +320,7 @@ function showLoot(r) {
       <span class="loot-rar">${it ? RAR[it.r][0] : "Récompense"}</span>
       ${it && it.type !== "boost" ? profPreview(r.item) : `<span class="loot-ic">${it ? boostIc(it.r) : icon("target")}</span>`}
       <h2>${it ? esc(it.name) : `+${r.xp} XP`}</h2>
-      <p class="sub">${it ? (it.desc || (typeof TYPE_DESC !== "undefined" && TYPE_DESC[it.type] ? TYPE_DESC[it.type] + " " : "") + (window.canEquip?.(it.type) === false ? "C'est débloqué !" : "Équipe-le depuis l'inventaire de ton profil.")) : "Continue comme ça !"}</p>
+      <p class="sub">${it ? (it.desc || (typeof TYPE_DESC !== "undefined" && TYPE_DESC[it.type] ? TYPE_DESC[it.type] + " " : "") + (it.type === "super" ? "" : window.canEquip?.(it.type) === false ? "C'est débloqué !" : "Équipe-le depuis l'inventaire de ton profil.")) : "Continue comme ça !"}</p>
       ${it && r.xp ? `<span class="q-xp">+${r.xp} XP</span>` : ""}
       ${after > before ? `<span class="loot-lvl">Niveau ${after} atteint !</span>` : ""}
     </div><button class="btn primary block" data-close="loot">Super</button>`;
@@ -336,7 +337,7 @@ function profPreview(id) {
 function openPreview(id) {
   const it = ITEMS[id]; if (!it) return;
   const q = Q.list.find(x => x.item === id), own = (Q.inv[id] || 0) > 0, rc = RAR[it.r][1];
-  const how = own ? (it.type === "boost" ? `Tu en as ${Q.inv[id]}.` : window.canEquip?.(it.type) === false ? "Tu l'as déjà." : "Tu l'as déjà : équipe-le depuis l'inventaire de ton profil.")
+  const how = own ? (/^(boost|super)$/.test(it.type) ? `Tu en as ${Q.inv[id]}.` : window.canEquip?.(it.type) === false ? "Tu l'as déjà." : "Tu l'as déjà : équipe-le depuis l'inventaire de ton profil.")
     : q ? (q.cat === "Niveau" ? `Se débloque au niveau ${q.goal}.` : `Objectif : ${esc(q.label)}.`) : "";
   $("#lootBody").innerHTML = `<div class="loot-card" style="--rc:${rc}">
       <span class="loot-rar">${TYPE_NAME[it.type]} · ${RAR[it.r][0]}</span>

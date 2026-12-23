@@ -3,7 +3,7 @@
 // - like-big (double toucher) : un grand cœur de lumière, anneau et étincelles
 // - hype : une comète fait le tour, l'étincelle à 4 branches s'allume en or, éclats et reflet
 // - spark : petit éclat blanc (objectif, abonnement…)
-// - rankUp(nom, couleur) : écran bref « Clip passé Épique » avec l'anneau d'éclipse
+// La montée de rang est dans js/rangs.js.
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const cv = document.getElementById("fx");
 const ctx = cv?.getContext("2d");
@@ -117,22 +117,4 @@ function burst(x, y, kind = "like") {
   if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
 }
 
-// écran bref quand un clip monte de rang : l'anneau d'éclipse dans la couleur du rang
-function rankUp(name, color) {
-  const host = cv?.parentElement || document.body;
-  const el = document.createElement("div"); el.className = "rankup-fx"; el.setAttribute("role", "status");
-  el.style.setProperty("--rc", color || "#ffb020");
-  // le pin du rang d'avant apparaît, la Hype en fait tomber un coin, et il devient le pin du nouveau rang
-  const rk = { "Rare": "rare", "Épique": "epique", "Légendaire": "legendaire" }[name];
-  const was = { rare: "commun", epique: "rare", legendaire: "epique" }[rk];
-  const pin = (id, cls) => `<svg class="ru-rk ${cls}" aria-hidden="true"><use href="#rk-${id}"/></svg>`;
-  el.innerHTML = `<div class="ru-stage ru-${rk || "x"}"><i class="ru-ring"></i>${rk ? pin(was, "ru-old") + pin(rk, "ru-new") + (rk !== "legendaire" ? pin("cut-" + rk, "ru-cut") : "") : ""}<i class="ru-star"></i></div><small>Clip passé</small><b></b>`;
-  el.querySelector("b").textContent = name;
-  host.appendChild(el);
-  const r = el.querySelector(".ru-stage").getBoundingClientRect();
-  if (!reduce) setTimeout(() => burst(r.left + r.width * .78, r.top + r.height * .42, "spark"), 420);
-  setTimeout(() => el.classList.add("out"), 1500); setTimeout(() => el.remove(), 2000);
-  try { navigator.vibrate?.([10, 40, 18]); } catch (e) {}
-}
-
-window.fx3d = { burst, rankUp };
+window.fx3d = { burst };
