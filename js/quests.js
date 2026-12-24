@@ -105,13 +105,14 @@ window.activeBoost = c => { const now = Date.now(); let best = null; for (const 
 window.boostScore = c => { const b = activeBoost(c); return b ? { rare: 5, epique: 7, legendaire: 9 }[b.tier] || 0 : 0; };
 const left = ms => { const m = Math.max(0, Math.round(ms / 60000)); if (m >= 2880) { const j = Math.ceil(m / 1440); return `${j} jours`; } return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min`; };
 
-const Q = { list: [], inv: {}, loaded: false, tab: "quests", per: "day", ready: null, busy: false };
+const Q = { list: [], inv: {}, loaded: false, per: "pass", pass: null, ready: null, busy: false };
 const claimable = () => Q.list.filter(q => !q.claimed && q.progress >= q.goal);
 
 async function loadQuests(silent) {
   if (!cloud || !me()) return;
   try {
-    const [d, boosts] = await Promise.all([cloud.quests(), cloud.boosts()]);
+    const [d, boosts, pass] = await Promise.all([cloud.quests(), cloud.boosts(), Promise.resolve(cloud.pass?.()).catch(() => null)]); // pass : null tant que la base ne le connaît pas
+    Q.pass = pass || null;
     Q.list = d.list; Q.inv = d.inv; S.boosts = boosts;
     const now = new Set(claimable().map(q => q.id));
     if (Q.ready && !silent) for (const id of now) if (!Q.ready.has(id)) { const q = Q.list.find(x => x.id === id); toast(`Objectif terminé : ${q.label}`); try { navigator.vibrate?.([10, 40, 10]); } catch (e) {} break; }
@@ -133,7 +134,7 @@ function topLevel() {
   b.setAttribute("aria-label", `Objectifs, niveau ${L.lv}, ${L.cur} sur ${L.need} XP`);
 }
 window.topLevel = topLevel;
-function qBadges() { topLevel(); const n = claimable().length; $$('[data-badge="quests"]').forEach(b => b.textContent = n || ""); window.afterQuests?.(); }
+function qBadges() { topLevel(); const n = window.Pass0?.() ?? claimable().length; $$('[data-badge="quests"]').forEach(b => b.textContent = n || ""); window.afterQuests?.(); }
 
 /* ================= écran Objectifs ================= */
 const resetIn = p => {
@@ -170,24 +171,10 @@ function questHTML(q) {
     <div class="q-prog"><div class="q-bar"><i style="width:${pct}%"></i></div><small>${fmt(Math.min(q.progress, q.goal))} / ${fmt(q.goal)}</small></div>
     <div class="q-rewrow">
       ${it ? rewardTile(q.item) : `<span class="rtile xp"><b>XP</b></span>`}
-      <span class="q-rinfo">${it ? `<b style="color:${RAR[it.r][1]}">${esc(it.name)}</b><small>${TYPE_NAME[it.type]} ${RAR[it.r][0].toLowerCase()}${q.xp ? ` · +${q.xp} XP` : ""}</small>` : `<b>+${q.xp} XP</b><small>Fait monter ton niveau</small>`}</span>
+      <span class="q-rinfo">${it ? `<b style="color:${RAR[it.r][1]}">${esc(it.name)}</b><small>${it.type === "boost" ? `${BOOST_H[it.r]} h dans « Pour toi »` : `${TYPE_NAME[it.type]} ${RAR[it.r][0].toLowerCase()}`}${q.xp ? ` · +${q.xp} XP` : ""}</small>` : `<b>+${q.xp} XP</b><small>Fait monter ton niveau</small>`}</span>
       ${q.claimed ? `<span class="q-ok" aria-label="Récupéré">✓</span>` : !done && /^c_ref/.test(q.id) ? `<button class="btn sec sm" data-qinvite>Inviter</button>` : `<button class="btn ${done ? "primary" : "sec"} sm" data-claim="${q.id}" ${done ? "" : "disabled"}>${done ? "Récupérer" : "En cours"}</button>`}
     </div>
   </div>`;
-}
-// la piste des niveaux : chaque palier donne un objet
-function levelTrack(lv) {
-  const steps = Q.list.filter(q => q.cat === "Niveau").sort((a, b) => a.goal - b.goal); if (!steps.length) return "";
-  const next = steps.find(q => !q.claimed && q.goal > lv);
-  return `<div class="q-sec"><h4>Paliers de niveau<small>${next ? `Prochain : niveau ${next.goal}` : "Tout est débloqué !"}</small></h4>
-    <div class="ltrack" id="ltrack">${steps.map(q => {
-      const ready = !q.claimed && lv >= q.goal, locked = lv < q.goal;
-      return `<div class="lstep${q.claimed ? " got" : ready ? " ready" : ""}${locked ? " locked" : ""}">
-        <span class="lnum">${q.goal}</span>${rewardTile(q.item, 58)}
-        ${ready ? `<button class="btn primary sm" data-claim="${q.id}">Prendre</button>` : `<small>${q.claimed ? "Obtenu" : locked ? `Niveau ${q.goal}` : ""}</small>`}
-      </div>`;
-    }).join("")}</div>
-    <p class="note">L'XP des objectifs fait monter ton niveau. Chaque palier débloque une récompense, et ton niveau s'affiche sur ton profil.</p></div>`;
 }
 /* ---- inventaire : boosts puis collection de cosmétiques. Affiché dans l'onglet « Inventaire » du profil ---- */
 function invBoosts() {
@@ -203,14 +190,14 @@ function invBoosts() {
 const RARS = ["rare", "epique", "legendaire", "unique"];
 function invCollection(u, only) {
   return COS_TYPES.filter(([type]) => !only || type === only).map(([type, title]) => {
-      const items = Object.entries(ITEMS).filter(([id, it]) => it.type === type && (it.r !== "unique" || (Q.inv[id] || 0) > 0)) // les uniques : seulement chez ceux qui les ont
-        .sort((a, b) => ((Q.inv[b[0]] || 0) > 0) - ((Q.inv[a[0]] || 0) > 0) || RARS.indexOf(b[1].r) - RARS.indexOf(a[1].r)); // les siens d'abord, puis les plus rares
+      const items = Object.entries(ITEMS).filter(([id, it]) => it.type === type && (Q.inv[id] || 0) > 0) // seulement ce qu'on a : ce qui reste à gagner est dans Objectifs › Collection
+        .sort((a, b) => RARS.indexOf(b[1].r) - RARS.indexOf(a[1].r)); // les siens d'abord, puis les plus rares
       return `<div class="q-sec"><h4>${title}</h4><div class="cos-grid g-${type}">${items.map(([id, it]) => {
         const own = (Q.inv[id] || 0) > 0, on = u.cos?.[type] === id, q = Q.list.find(x => x.item === id), eq = window.canEquip ? canEquip(type) : true, av = !own && q && q.goal > 1 ? Math.min(1, (q.progress || 0) / q.goal) : 0;
         return `<button class="cos${own ? "" : " locked"}${on ? " on" : ""}" style="--rc:${RAR[it.r][1]}" ${own && eq ? `data-equip="${type}:${id}"` : `data-preview="${id}"`}>
           <span class="cos-prev">${cosPreview(id, u)}</span><b>${esc(it.name)}</b><small>${own ? on ? "Équipé" : eq ? RAR[it.r][0] : "Débloqué" : q ? esc(q.cat === "Niveau" ? `Niveau ${q.goal}` : q.label) : "Bientôt"}</small>${own ? "" : `<i class="cos-av" style="--p:${av}"></i>`}</button>`;
-      }).join("")}</div></div>`;
-    }).join("") + `<p class="note">Touche un objet verrouillé pour l'essayer sur ton profil avant de le gagner.</p>`;
+      }).join("")}</div>${items.length ? "" : `<p class="ms-fini">Rien ici pour l'instant.</p>`}<button class="btn sec block inv-plus" data-vercol="${type}">Voir ce que tu peux gagner</button></div>`;
+    }).join("");
 }
 const INV_SHORT = { boost: "Boosts", frame: "Cadres", title: "Titres", banner: "Bannières", color: "Pseudos", join: "Arrivées", card: "Cartes", emote: "Emotes", unlock: "Fonctions" };
 window.invHTML = () => {
@@ -221,45 +208,6 @@ window.invHTML = () => {
   return `<div class="inv"><div class="inv-cats" role="tablist">${cats.map(t => `<button role="tab" data-invt="${t}" aria-selected="${t === cur}" class="${t === cur ? "on" : ""}">${INV_SHORT[t] || t}<small>${count(t)}</small></button>`).join("")}</div>
     <div class="inv-c">${cur === "boost" ? invBoosts() : invCollection(u, cur)}</div></div>`;
 };
-function renderQuests() {
-  const el = $("#p-quests"), u = me(); if (!el || !u) return;
-  if (!cloud) { el.innerHTML = `<div class="empty"><h2>Connexion requise</h2><p>Les objectifs fonctionnent quand Klutchy est relié au serveur.</p></div>`; return; }
-  if (Q.missing) { el.innerHTML = `<div class="empty"><h2>Mise à jour du serveur nécessaire</h2><p>Lance le fichier <b>supabase/04-objectifs-boosts-cosmetiques.sql</b> sur la base Supabase.</p></div>`; return; }
-  const L = levelOf(u.xp), n = claimable().length;
-  Q.tab = "quests";
-  let body = "";
-  if (!Q.loaded) body = `<div class="q-load"><span class="loader"></span></div>`;
-  else if (Q.tab === "quests") {
-    // rangés par période : Quotidien, Hebdo, Mensuel, puis les Permanents (carrière et paliers de niveau)
-    // les objectifs déjà récupérés se rangent dans une ligne repliée en bas : il ne reste en vue que ce qui est à faire ou à récupérer
-    const done = l => { const d = l.filter(q => q.claimed); return d.length ? `<details class="q-done"><summary><span class="q-ck" aria-hidden="true">✓</span>${d.length} récupéré${d.length > 1 ? "s" : ""}</summary>${d.map(questHTML).join("")}</details>` : ""; };
-    const left = l => { const r = ready(l); return r ? `<b class="q-left">${r} à récupérer</b>` : ""; };
-    const sec = (title, sub, list) => list.length ? `<div class="q-sec"><h4>${title}<small>${sub}</small></h4>${order(list.filter(q => !q.claimed)).map(questHTML).join("")}${done(list)}</div>` : "";
-    const order = l => l.slice().sort((a, b) => (a.claimed - b.claimed) || ((b.progress >= b.goal) - (a.progress >= a.goal)) || a.sort - b.sort);
-    const of = p => Q.list.filter(q => q.period === p && q.cat !== "Niveau"), ready = l => l.filter(q => !q.claimed && q.progress >= q.goal).length;
-    const PER = [["day", "Quotidien"], ["week", "Hebdo"], ["month", "Mensuel"], ["once", "Permanents"]].filter(([k]) => k === "once" || of(k).length);
-    if (!PER.some(([k]) => k === Q.per)) Q.per = "day";
-    const seg = `<div class="q-per" role="tablist">${PER.map(([k, l]) => { const r = ready(of(k)) + (k === "once" ? ready(Q.list.filter(q => q.cat === "Niveau")) : 0);
-      return `<button role="tab" aria-selected="${Q.per === k}" data-qper="${k}" class="${Q.per === k ? "on" : ""}">${l}${r ? `<i aria-label="${r} à récupérer"></i>` : ""}</button>`; }).join("")}</div>`;
-    if (Q.per === "once") {
-      const once = of("once"), cats = [...new Set(once.map(q => q.cat))];
-      body = seg + levelTrack(L.lv) + cats.map(c => { const l = once.filter(q => q.cat === c); return sec(esc(c), left(l) || `${l.filter(q => q.claimed).length} / ${l.length} obtenus`, l); }).join("");
-    } else {
-      const l = of(Q.per), title = { day: "Objectifs du jour", week: "Objectifs de la semaine", month: "Objectifs du mois" }[Q.per];
-      body = seg + sec(title, `${left(l)}nouveaux dans ${resetIn(Q.per)}`, l);
-    }
-  }
-  el.innerHTML = `
-    <div class="q-hero${cosBanner(u)}">${cosBannerVid(u)}
-      ${avatar(u, 64)}
-      <div class="q-who"><h2${cosName(u)}>${esc(u.name)}${vb(u)}</h2>${cosTitle(u)}
-        <div class="q-lvl"><b>Niveau ${L.lv}</b><div class="q-xpbar"><i style="width:${Math.round(L.cur / L.need * 100)}%"></i></div><small>${L.cur} / ${L.need} XP</small></div></div>
-    </div>
-    ${Q.loaded && n >= 2 ? `<button class="btn primary block q-all" data-claimall>Tout récupérer<small>${n}</small></button>` : ""}
-    <button class="q-invlink" data-invlink>${boostIc("epique")}<span><b>Ton inventaire</b><small>Boosts et cosmétiques, dans ton profil</small></span>${icon("back")}</button>
-    ${body}`;
-  const tr = $("#ltrack"), at = tr?.querySelector(".lstep.ready,.lstep.locked"); if (tr && at) tr.scrollLeft = Math.max(0, at.offsetLeft - tr.offsetLeft - 8);
-}
 function cosPreview(id, u) {
   const it = ITEMS[id], x = window.extraCos?.(id, u); if (x) return x;
   if (it.type === "frame") return avatar({ ...u, cos: { frame: id } }, 64);
@@ -280,32 +228,6 @@ async function claim(id, btn) {
     showLoot(r); renderQuests();
   } catch (e) { toast(questErr(e)); btn && (btn.disabled = false); loadQuests(true); }
   finally { Q.busy = false; }
-}
-// « Tout récupérer » : une seule tape pour tout ce qui est prêt, puis un seul écran de butin qui résume
-async function claimAll(btn) {
-  const list = claimable(); if (Q.busy || !list.length) return;
-  Q.busy = true; if (btn) { btn.disabled = true; btn.textContent = "Récupération…"; }
-  const u = me(); let xp = 0; const items = [];
-  try {
-    for (const q of list) {
-      try {
-        const r = await cloud.claimQuest(q.id); xp += r.xp || 0; u.xp = (u.xp || 0) + (r.xp || 0); q.claimed = true;
-        if (r.item) { Q.inv[r.item] = /^(boost|super)$/.test(ITEMS[r.item]?.type) ? (Q.inv[r.item] || 0) + (r.qty || 1) : 1; items.push([r.item, r.qty || 1]); }
-      } catch (e) { if (String(e?.message || e).includes("already_claimed")) q.claimed = true; }
-    }
-  } finally { Q.busy = false; }
-  Q.ready = new Set(claimable().map(x => x.id)); qBadges(); renderQuests();
-  if (!xp && !items.length) return toast("Rien n'a pu être récupéré, réessaie");
-  if (items.length < 2) return showLoot({ xp, item: items[0]?.[0], qty: items[0]?.[1] });
-  const before = levelOf((u.xp || 0) - xp).lv, after = levelOf(u.xp).lv;
-  $("#lootBody").innerHTML = `<div class="loot-card loot-many" style="--rc:#ffd23f">
-      <span class="loot-rar">${list.length} récompenses</span>
-      <h2>+${xp} XP</h2>
-      <ul class="lm">${items.map(([id, n]) => { const it = ITEMS[id]; if (!it) return ""; return `<li style="--rc:${RAR[it.r][1]}">${it.type === "boost" ? boostIc(it.r) : `<span class="lm-dot"></span>`}<b>${esc(it.name)}${n > 1 ? ` ×${n}` : ""}</b><small>${RAR[it.r][0]}</small></li>`; }).join("")}</ul>
-      ${after > before ? `<span class="loot-lvl">Niveau ${after} atteint !</span>` : ""}
-      <p class="sub">Tout est rangé dans l'inventaire de ton profil.</p>
-    </div><button class="btn primary block" data-close="loot">Super</button>`;
-  open("loot"); try { navigator.vibrate?.([12, 50, 12, 50, 20]); } catch (e) {}
 }
 function questErr(e) {
   const m = String(e?.message || e);
@@ -335,20 +257,6 @@ function profPreview(id) {
   const v = { ...u, cos };
   return `<div class="pv-card${cosBanner(v)}">${cosBannerVid(v)}${avatar(v, 56)}<div class="pv-who"><b${cosName(v)}>${esc(u.name)}</b><small${cosName(v)}>@${esc(u.handle)} ${lvlChip(u)}</small>${cosTitle(v)}</div></div>`;
 }
-function openPreview(id) {
-  const it = ITEMS[id]; if (!it) return;
-  const q = Q.list.find(x => x.item === id), own = (Q.inv[id] || 0) > 0, rc = RAR[it.r][1];
-  const how = own ? (/^(boost|super)$/.test(it.type) ? `Tu en as ${Q.inv[id]}.` : window.canEquip?.(it.type) === false ? "Tu l'as déjà." : "Tu l'as déjà : équipe-le depuis l'inventaire de ton profil.")
-    : q ? (q.cat === "Niveau" ? `Se débloque au niveau ${q.goal}.` : `Objectif : ${esc(q.label)}.`) : "";
-  $("#lootBody").innerHTML = `<div class="loot-card" style="--rc:${rc}">
-      <span class="loot-rar">${TYPE_NAME[it.type]} · ${RAR[it.r][0]}</span>
-      ${it.type === "boost" ? `<span class="loot-ic">${boostIc(it.r)}</span>` : profPreview(id)}
-      <h2>${esc(it.name)}</h2>
-      <p class="sub">${it.desc ? esc(it.desc) + "<br>" : typeof TYPE_DESC !== "undefined" && TYPE_DESC[it.type] ? TYPE_DESC[it.type] + "<br>" : ""}${how}</p>
-    </div><button class="btn primary block" data-close="loot">Fermer</button>`;
-  open("loot"); window.afterPreview?.(id);
-}
-
 /* ---- utiliser un boost : choisir un de ses clips ---- */
 let boostTier = null, boostClip = null;
 function openBoostPick(tier, clipId) {
@@ -387,18 +295,15 @@ async function equip(type, id) {
 /* ---- clics ---- */
 document.addEventListener("click", e => {
   let t;
-  if ((t = e.target.closest("[data-qtab]"))) { Q.tab = t.dataset.qtab; return renderQuests(); }
   if ((t = e.target.closest("[data-invt]"))) { // seul le contenu change : la barre des catégories reste où elle est, l'onglet choisi glisse au milieu
-    const de = $(".inv-cats .on"), sens = de && de.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : -1, calme = matchMedia("(prefers-reduced-motion:reduce)").matches; if (de === t) return; Q.invT = t.dataset.invt;
-    $$(".inv-cats button").forEach(b => { const on = b === t; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+    const de = t.parentElement.querySelector(".on"), sens = de && de.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : -1, calme = matchMedia("(prefers-reduced-motion:reduce)").matches; if (de === t) return; Q.invT = t.dataset.invt;
+    [...t.parentElement.children].forEach(b => { const on = b === t; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
     const bar = t.parentElement; bar.scrollTo({ left: t.offsetLeft - bar.offsetLeft - (bar.clientWidth - t.offsetWidth) / 2, behavior: calme ? "auto" : "smooth" });
     const c = $(".inv-c"); c.innerHTML = Q.invT === "boost" ? invBoosts() : invCollection(me(), Q.invT);
     if (!calme) c.animate([{ opacity: 0, transform: `translateX(${sens * 18}px)` }, { opacity: 1, transform: "none" }], { duration: 240, easing: "cubic-bezier(.22,1,.36,1)" });
     return;
   }
-  if (e.target.closest("[data-invlink]")) { S.profileUid = S.session; S.profileTab = "inv"; return setView("profile", { keepStack: true }); }
   if ((t = e.target.closest("[data-qper]"))) { Q.per = t.dataset.qper; return renderQuests(); }
-  if ((t = e.target.closest("[data-claimall]"))) return claimAll(t);
   if (e.target.closest("[data-qinvite]")) return inviteFriend();
   if ((t = e.target.closest("[data-claim]"))) return claim(t.dataset.claim, t);
   if ((t = e.target.closest("[data-preview]"))) return openPreview(t.dataset.preview);
@@ -416,7 +321,7 @@ document.addEventListener("click", e => {
   }
 });
 
-INTROS.quests = ["target", "Objectifs", "Des défis qui rapportent des récompenses.", ["Objectifs rangés en quotidiens, hebdos, mensuels et permanents : termine-les pour gagner de l'XP et des <b>boosts</b>.", "Un boost fait remonter ton clip dans « Pour toi » : rare 1 h, épique 6 h, légendaire 24 h.", "Les objectifs de carrière débloquent des cosmétiques pour rendre ton profil unique."]];
+INTROS.quests = ["target", "Objectifs", "Joue, récupère, personnalise ton profil.", ["<b>Pass</b> : chaque palier donne une récompense, gratuitement.", "<b>Missions</b> : quelques défis par jour et par semaine, qui font avancer le pass.", "<b>Collection</b> : touche une bannière ou un cadre pour voir comment l'avoir."]];
 /* ================= branchement sur la navigation de l'app ================= */
 window.Quests = {
   render(v) { if (v === "quests") { renderQuests(); loadQuests(true); Intro.maybe("quests"); } },

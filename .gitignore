@@ -15,5 +15,6 @@ _test
 !hf-*/assets/*.mp4
 !assets/clips/*.mp4
 !assets/rewards/*.mp4
+!assets/cos/a/*.mp4
 # lien local de la CLI Supabase (supabase link) : propre à chaque machine
 supabase/.temp
