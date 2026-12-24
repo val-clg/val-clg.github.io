@@ -1,6 +1,6 @@
 /* Klutchy — récompenses en plus des cadres, titres, bannières et couleurs :
    - packs d'emotes (QG, lobbies, messages) : « :gg: » devient une emote si l'auteur possède le pack ;
-   - sons de Hype (joués quand tu mets une Hype) et effets d'arrivée en salon vocal (vus et entendus par tous) ;
+   - effets d'arrivée en salon vocal (vus et entendus par tous) ;
    - couleurs de la manette du bas : plus proposées dans Style depuis le style Killfeed (la barre du bas reste noire),
      les objets restent dans les inventaires et applyPad pose toujours data-pad ;
    - carte de joueur à partager (image), avec des finitions à débloquer ;
@@ -16,13 +16,6 @@ Object.assign(ITEMS, {
   e_rage: { type: "emote", r: "rare", name: "Pack Rage", emotes: ["rip", "tilt", "lag", "nt"] },
   e_clutch: { type: "emote", r: "epique", name: "Pack Clutch", emotes: ["clutch", "ace", "1v5", "hs"] },
   e_legend: { type: "emote", r: "legendaire", name: "Pack Légende", emotes: ["goat", "mvp", "w", "king"] },
-  // sons de Hype
-  s_coin: { type: "hype", r: "rare", name: "Pièce" },
-  s_laser: { type: "hype", r: "rare", name: "Laser" },
-  s_levelup: { type: "hype", r: "epique", name: "Level up" },
-  s_arcade: { type: "hype", r: "epique", name: "Arcade" },
-  s_boss: { type: "hype", r: "legendaire", name: "Boss vaincu" },
-  s_corne: { type: "hype", r: "legendaire", name: "Corne de stade" },
   // couleurs de manette
   p_glacier: { type: "pad", r: "rare", name: "Glacier" },
   p_rouge: { type: "pad", r: "rare", name: "Rouge" },
@@ -43,11 +36,10 @@ Object.assign(ITEMS, {
   // fonctions
   u_vitrine: { type: "unlock", r: "rare", name: "Vitrine", desc: "Épingle tes 3 meilleurs clips en haut de ton profil." },
 });
-COS_TYPES.push(["hype", "Sons de Hype"], ["join", "Effets d'arrivée en vocal"], ["card", "Finitions de carte de joueur"], ["emote", "Packs d'emotes"], ["unlock", "Fonctions"]);
-Object.assign(TYPE_NAME, { emote: "Pack d'emotes", hype: "Son de Hype", pad: "Couleur de la barre du bas", join: "Effet d'arrivée", card: "Finition de carte", unlock: "Fonction" });
+COS_TYPES.push(["join", "Effets d'arrivée en vocal"], ["card", "Finitions de carte de joueur"], ["emote", "Packs d'emotes"], ["unlock", "Fonctions"]);
+Object.assign(TYPE_NAME, { emote: "Pack d'emotes", pad: "Couleur de la barre du bas", join: "Effet d'arrivée", card: "Finition de carte", unlock: "Fonction" });
 const TYPE_DESC = {
   emote: "Des emotes à glisser dans les QG, les lobbies et les messages.",
-  hype: "Le son que tu entends quand tu mets une Hype.",
   pad: "La couleur de ta barre d'onglets, en bas de l'écran sur téléphone.",
   join: "L'effet et le son quand tu arrives dans un salon vocal : tout le salon le voit.",
   card: "La finition de ta carte de joueur à partager.",
@@ -72,12 +64,6 @@ function noise(t, d, vol = .12, freq = 1800) {
   s.connect(f).connect(g).connect(SAC.destination); s.start(t);
 }
 const SFX = {
-  s_coin: t => { tone(t, 988, .09); tone(t + .08, 1319, .3); },
-  s_laser: t => tone(t, 1600, .32, "sawtooth", .07, 180),
-  s_levelup: t => [523, 659, 784, 1047].forEach((f, i) => tone(t + i * .075, f, .16, "triangle", .14)),
-  s_arcade: t => [784, 659, 784, 1175].forEach((f, i) => tone(t + i * .06, f, .1, "square", .08)),
-  s_boss: t => { [131, 196, 262].forEach(f => tone(t, f, .9, "sawtooth", .05)); tone(t + .35, 523, .6, "triangle", .1, 1047); noise(t, .5, .08, 400); },
-  s_corne: t => [233, 235.5, 466].forEach(f => { tone(t, f, .25, "sawtooth", .06); tone(t + .3, f, .7, "sawtooth", .06); }),
   j_eclair: t => { noise(t, .25, .2, 3000); tone(t, 2200, .25, "square", .05, 300); },
   j_glitch: t => { for (let i = 0; i < 6; i++) tone(t + i * .045, 200 + Math.random() * 1600, .04, "square", .07); },
   j_teleport: t => { tone(t, 220, .5, "sine", .14, 1760); tone(t + .05, 330, .45, "triangle", .06, 2640); },
@@ -87,10 +73,9 @@ window.playSfx = id => {
   const f = SFX[id]; if (!f) return;
   try { SAC ||= new (window.AudioContext || window.webkitAudioContext)(); SAC.resume?.(); f(SAC.currentTime + .02); } catch (e) {}
 };
-/* Pas de bruitage d'origine sur la Hype ni sur la montée de rang (essayés en version 100, retirés à la demande du propriétaire).
-   Seul un son de Hype gagné et équipé se joue. « Sons de l'appli » dans Paramètres (rsp.sons) le coupe, avec les arrivées en vocal. */
+/* Aucun bruitage sur la Hype, le j'aime ni la montée de rang : le propriétaire n'en veut pas (les sons de Hype à gagner ont été retirés
+   le 24 décembre 2026). Restent les arrivées en vocal, coupées par le réglage de Paramètres (rsp.sons). */
 window.sonsOn = () => store.get("sons", true) !== false;
-window.hypeSound = () => { if (sonsOn()) playSfx(me()?.cos?.hype); };
 
 /* ================= emotes ================= */
 const EMO = { gg: "GG", wp: "WP", gl: "GL", ez: "EZ", rip: "RIP", tilt: "TILT", lag: "LAG", nt: "NT", clutch: "CLUTCH", ace: "ACE", "1v5": "1V5", hs: "HS", goat: "GOAT", mvp: "MVP", w: "W", king: "KING" };
@@ -163,7 +148,6 @@ window.extraTile = id => {
   const it = ITEMS[id], u = me() || { id: "x", name: "?" };
   switch (it.type) {
     case "emote": return `<span class="rt-emo">${emoSpan(it.emotes[0])}</span>`;
-    case "hype": return `<span class="rt-boost">${icon("bolt")}<small>son</small></span>`;
     case "pad": return `<i class="rt-pad pd-${id}"></i>`;
     case "join": return `<span class="jfx-demo jf-${id}">${avatar(u, 26)}</span>`;
     case "card": return `<i class="rt-card ck-${id}"><b></b></i>`;
@@ -175,7 +159,6 @@ window.extraCos = (id, u) => {
   const it = ITEMS[id];
   switch (it.type) {
     case "emote": return `<span class="cos-emos">${it.emotes.map(emoSpan).join("")}</span>`;
-    case "hype": return `<span class="cos-snd">${icon("bolt")}<small>Écouter</small></span>`;
     case "pad": return padSVG(id);
     case "join": return `<span class="jfx-demo jf-${id}">${avatar(u, 40)}</span>`;
     case "card": return `<i class="rt-card big ck-${id}"><b></b></i>`;
@@ -188,7 +171,6 @@ window.extraPreview = id => {
   const it = ITEMS[id], u = me();
   switch (it.type) {
     case "emote": return `<div class="pv-chat"><div class="hmsg">${avatar(u, 32)}<div><b${cosName(u)}>${esc(u.name)}</b><p>${it.emotes.map(k => `:${k}:`).join(" ").replace(/:([a-z0-9]+):/g, (m, k) => emoSpan(k))}</p></div></div></div>`;
-    case "hype": return `<button class="pv-snd" data-sfx="${id}">${icon("bolt")}<span>Écouter</span></button>`;
     case "pad": return `<div class="pv-padbox">${padSVG(id)}</div>`;
     case "join": return `<div class="pv-join"><div class="vtile jfx-demo jf-${id}" data-sfx-auto="${id}">${avatar(u, 64)}<b>${esc(u.name)}</b></div></div>`;
     case "card": return `<img class="pv-cardimg" data-cardprev="${id}" alt="Carte de joueur">`;
@@ -199,10 +181,10 @@ window.extraPreview = id => {
 // après l'ouverture d'un aperçu : jouer le son, dessiner la carte
 window.afterPreview = id => {
   const it = ITEMS[id]; if (!it) return;
-  if (it.type === "hype" || it.type === "join") playSfx(id);
+  if (it.type === "join") playSfx(id);
   if (it.type === "card") drawCard(me(), id).then(cv => { const img = $(`[data-cardprev="${id}"]`); if (img) img.src = cv.toDataURL("image/png"); });
 };
-window.afterEquip = (type, id) => { if (type === "pad") applyPad(); if ((type === "hype" || type === "join") && me()?.cos?.[type] === id) playSfx(id); };
+window.afterEquip = (type, id) => { if (type === "pad") applyPad(); if (type === "join" && me()?.cos?.[type] === id) playSfx(id); };
 window.afterQuests = () => { applyPad(); syncEmotes(); };
 
 /* ================= enregistrer des cosmétiques (la base nettoie ce qu'on ne possède pas) ================= */
@@ -221,6 +203,7 @@ window.vitrineHTML = (u, mine) => {
   if (!cloud || !u || u.demo) return "";
   const pins = (u.cos?.pins || []).map(clipById).filter(Boolean), can = mine && owns("u_vitrine");
   if (!pins.length && !can) return "";
+  if (!pins.length) return `<button class="vit-vide" data-vpick>${icon("plus")}<span>Épingle tes 3 meilleurs clips ici</span></button>`;
   const slots = can ? [0, 1, 2] : pins.map((_, i) => i);
   return `<div class="vit-sec"><h4 class="label">Vitrine</h4><div class="vit">${slots.map(i => {
     const c = pins[i];

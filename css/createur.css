@@ -1,0 +1,36 @@
+/* Statistiques, publication programmée, clip en fond de profil (js/createur.js) */
+.st-tete{display:flex;gap:14px;align-items:center;margin-bottom:18px}
+.st-tete>:first-child{width:52px!important;height:70px!important;object-fit:cover;flex:none;background:#1b1d21}
+.st-tete>div{min-width:0}.st-tete h2{margin:0}.st-tete .sub{margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-vues{display:flex;align-items:flex-end;gap:10px;margin-bottom:14px}
+.st-vues>b{font:italic 800 56px/.82 var(--display);font-variant-numeric:tabular-nums}
+.st-vues>span{color:var(--muted);line-height:1.25}
+.st-vues small{display:block;font-size:13px}.st-vues .haut{color:#4fd18b}.st-vues .bas{color:var(--muted)}
+.st-graf{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;height:132px;border-bottom:2px solid var(--line)}
+.st-graf button{position:relative;padding:0;background:none;border:0;height:100%;max-width:56px;cursor:pointer}
+.st-graf i{position:absolute;inset:0;background:#6b6f78;transform:scaleY(max(.012,var(--v)));transform-origin:50% 100%;transition:background-color .15s;animation:stMonte .42s cubic-bezier(.2,.9,.25,1) calc(var(--i)*18ms) backwards}
+@keyframes stMonte{from{transform:scaleY(0)}}
+.st-graf button.on i,.st-graf:not(:has(.on)) button:last-child i{background:var(--accent)}
+.st-graf button:hover i{background:#9a9ea8}.st-graf button.on:hover i{background:var(--accent)}
+.st-jour{margin:10px 0 18px;min-height:20px;color:var(--text);font-size:14px}
+.st-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 10px;margin-bottom:18px}
+.st-kpi b{display:block;font:italic 800 26px/1 var(--display);font-variant-numeric:tabular-nums}
+.st-kpi small{color:var(--muted);font-size:13px;line-height:1.2;display:block;margin-top:3px}
+.st-note{color:var(--muted);font-size:13px;margin:0 0 14px}
+.sk-stats{height:300px;background:linear-gradient(90deg,#17181c 25%,#202227 50%,#17181c 75%) 0 0/200% 100%;opacity:.7}
+#uPlan h4{margin-top:18px}
+#uPlan .plan-d{position:relative;overflow:hidden}
+#uPlan .plan-d input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:16px}
+#uPlan .plan-d input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+#uPlan .plan-d:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+#prog .btn.block{margin-top:10px}#prog .danger{color:var(--like)}#prog input{color-scheme:dark;width:100%}
+.progs{margin:18px 0 4px}.progs h3{font:italic 800 18px/1 var(--display);text-transform:uppercase;margin:0 0 10px}
+.progs-l{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.progs-l button{position:relative;flex:none;width:104px;aspect-ratio:3/4;padding:0;border:0;background:#1b1d21;overflow:hidden}
+.progs-l img,.progs-l video{width:100%;height:100%;object-fit:cover;opacity:.55}
+.progs-l span{position:absolute;left:8px;right:8px;bottom:8px;text-align:left;font-weight:700;font-size:13px;line-height:1.15;color:#fff;text-shadow:0 1px 3px #000}
+.fondc video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s}
+.fondc video.on{opacity:1}
+.bnr.b3.fondc b{background-position:50% 40%;animation:none!important}
+.bnr.b3.fondc::after{background:linear-gradient(90deg,rgba(6,7,9,.62),rgba(6,7,9,.3) 70%,rgba(6,7,9,.2)),linear-gradient(0deg,rgba(6,7,9,.7),transparent 60%)}
+@media (prefers-reduced-motion:reduce){.st-graf i{animation:none}}

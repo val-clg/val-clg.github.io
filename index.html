@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- ce que la page a le droit de charger : tout autre script est refusé par le navigateur. À compléter si une adresse change (Supabase, relais R2, bibliothèque) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/ https://cdn.jsdelivr.net/npm/hls.js@1.5.17/ https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/ https://cdn.jsdelivr.net/npm/mediabunny@1.66.0/ https://cdn.jsdelivr.net/npm/lenis@1.3.30/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' data: blob: https://pyrnslaiyxkdfbpmdefk.supabase.co wss://pyrnslaiyxkdfbpmdefk.supabase.co https://klutchy-media.r2-videos.workers.dev https://api.openverse.org https://*.jamendo.com https://cdn.freesound.org https://upload.wikimedia.org https://cdn.jsdelivr.net; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/ https://cdn.jsdelivr.net/npm/hls.js@1.5.17/ https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/ https://cdn.jsdelivr.net/npm/mediabunny@1.66.0/ https://cdn.jsdelivr.net/npm/lenis@1.3.30/ https://cdn.jsdelivr.net/npm/three@0.170.0/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' data: blob: https://pyrnslaiyxkdfbpmdefk.supabase.co wss://pyrnslaiyxkdfbpmdefk.supabase.co https://klutchy-media.r2-videos.workers.dev https://api.openverse.org https://*.jamendo.com https://cdn.freesound.org https://upload.wikimedia.org https://cdn.jsdelivr.net; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Klutchy</title>
@@ -44,6 +44,10 @@
 <link rel="stylesheet" href="css/objets.css">
 <link rel="stylesheet" href="css/recadrage.css">
 <link rel="stylesheet" href="css/rangs.css">
+<link rel="stylesheet" href="css/gestes.css">
+<link rel="stylesheet" href="css/cosmetiques3d.css">
+<link rel="stylesheet" href="css/createur.css">
+<link rel="stylesheet" href="css/mouvement.css">
 <script src="js/ecran.js"></script>
 </head>
 <body>
@@ -61,6 +65,9 @@
   <symbol id="i-inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h4l2 3h4l2-3h4M5 5h14l2 8v6H3v-6z"/></symbol>
   <symbol id="i-boost1" viewBox="0 0 24 24"><path fill="currentColor" d="M3.65 13.60 13.01 7.40 19.65 13.60 18.99 16.60 12.35 10.40 2.99 16.60Z"/></symbol><symbol id="i-boost2" viewBox="0 0 24 24"><path fill="currentColor" d="M4.24 10.90 13.61 4.70 20.24 10.90 19.58 13.90 12.95 7.70 3.58 13.90ZM3.05 16.30 12.42 10.10 19.05 16.30 18.39 19.30 11.76 13.10 2.39 19.30Z"/></symbol><symbol id="i-boost3" viewBox="0 0 24 24"><path fill="currentColor" d="M4.84 8.20 14.20 2.00 20.84 8.20 20.18 11.20 13.54 5.00 4.18 11.20ZM3.65 13.60 13.01 7.40 19.65 13.60 18.99 16.60 12.35 10.40 2.99 16.60ZM2.46 19.00 11.82 12.80 18.46 19.00 17.80 22.00 11.16 15.80 1.80 22.00Z"/></symbol><symbol id="i-boost" viewBox="0 0 24 24"><path fill="currentColor" d="M4.24 10.90 13.61 4.70 20.24 10.90 19.58 13.90 12.95 7.70 3.58 13.90ZM3.05 16.30 12.42 10.10 19.05 16.30 18.39 19.30 11.76 13.10 2.39 19.30Z"/></symbol>
   <symbol id="i-rocket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15c-1.5 1.3-2 4-2 6 2 0 4.7-.5 6-2M9 18l-3-3M14.5 4.5C17 2 21 3 21 3s1 4-1.5 6.5L13 16l-5-5z"/><circle cx="15.5" cy="8.5" r="1.4"/><path d="M8 11H4.5l2.5-3h4M13 16v3.5l3-2.5v-4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20.5h16M6.5 17v-5M12 17V5M17.5 17V9"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.2l3.4 2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17.5 7H20M4 17h2.5M11 17h9"/><circle cx="15.2" cy="7" r="2.3"/><circle cx="8.8" cy="17" r="2.3"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
   <symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.5"/></symbol>
   <symbol id="i-scissors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.6 7.6 20 19M8.6 16.4 20 5"/></symbol>
@@ -158,7 +165,6 @@
 
     <div class="page explore hidden" id="explore">
       <h2 class="title">Explorer</h2>
-      <p class="sub">Choisis exactement ce que tu veux voir. Le fil Pour toi, lui, reste un mélange.</p>
       <label class="search"><svg><use href="#i-search"/></svg><input id="exSearch" placeholder="Chercher un jeu ou un joueur" autocomplete="off"></label>
       <div id="exPeopleWrap" class="hidden"><h4>Joueurs</h4><div class="people" id="exPeople"></div></div>
       <h4>Jeux <span id="exCount"></span></h4>
@@ -239,7 +245,7 @@
 <!-- ============ Auth ============ -->
 <div class="auth hidden" id="auth">
   <div class="hero">
-    <div class="ecu-zone"><div class="ecu-tour" id="ecuTour" data-planche="assets/brand/ecusson-tour.webp?v=2" role="img" aria-label="L'écusson Klutchy"><canvas></canvas></div></div>
+    <div class="ecu-zone"><div class="ecu-tour" id="ecuTour" role="img" aria-label="L'écusson Klutchy"></div></div>
     <div class="tag-line"><h1>Tes meilleurs moments de jeu méritent un public.</h1><p>Clutchs, fails, astuces, records. Poste tes clips, découvre ceux des autres, hype ce qui le mérite.</p></div>
   </div>
   <div class="panel">
@@ -331,6 +337,7 @@
     <div class="covers upick" id="uGames"></div>
     <h4>Type de clip</h4>
     <div class="chips" id="uCats"></div>
+    <div id="uPlan"></div>
     <div class="row up-foot"><span id="uMiss" role="status">Il manque la vidéo</span><button class="btn ghost" data-close="upload">Annuler</button><button class="btn primary" id="uPost" disabled>Publier</button></div>
   </div>
 </div>
@@ -356,7 +363,7 @@
     <h2>Modifier le profil</h2>
     <div class="avpick">
       <label class="av" id="epAv" style="--s:76px"><input type="file" accept="image/*" hidden id="epAvFile"></label>
-      <div><label class="btn sec sm" for="epAvFile" style="cursor:pointer">Changer la photo</label><button type="button" class="btn sec sm" data-atelier>Créer mon écusson</button><button class="link" id="epAvDel" style="margin-top:0">Retirer la photo</button></div>
+      <div><label class="btn sec sm" for="epAvFile" style="cursor:pointer">Changer la photo</label><button class="link" id="epAvDel" style="margin-top:0">Retirer la photo</button></div>
     </div>
     <div class="field"><label for="epName">Nom affiché</label><input id="epName" maxlength="30"></div>
     <div class="field"><label for="epHandle">Nom d'utilisateur</label><div class="prefix"><span>@</span><input id="epHandle" maxlength="20"></div><span class="hint" id="epHint"></span></div>
@@ -364,14 +371,6 @@
     <h4>Comptes de jeu · facultatif</h4>
     <div class="tagfields" id="epTags"></div>
     <div class="row"><button class="btn ghost" data-close="editprof">Annuler</button><button class="btn primary" id="epSave">Enregistrer</button></div>
-  </div>
-</div>
-
-<div class="scrim" id="atelier">
-  <div class="sheet at-sheet">
-    <div class="at-tete"><canvas id="atVue" width="336" height="336" role="img" aria-label="Aperçu de ton écusson"></canvas><div><h2>Atelier</h2><p class="sub">Fabrique ta photo de profil. Les objectifs débloquent d'autres pièces.</p><button type="button" class="btn sec sm" id="atHasard">Au hasard</button></div></div>
-    <div id="atBody"></div>
-    <div class="row"><button class="btn ghost" data-close="atelier">Annuler</button><button class="btn primary" id="atOk">En faire ma photo</button></div>
   </div>
 </div>
 
@@ -384,7 +383,7 @@
       <button id="acSwitch"><svg><use href="#i-swap"/></svg>Changer de compte</button>
       <button id="acMod" class="hidden"><svg><use href="#i-shield"/></svg>Modération<span class="badge" id="acModN"></span></button>
       <button id="acPush" class="hidden"><svg><use href="#i-bell"/></svg><span id="acPushL">Activer les notifications</span></button>
-      <button id="acSons" role="switch" aria-checked="true"><svg><use href="#i-sound"/></svg><span>Sons de l'appli</span><i class="sw" aria-hidden="true"></i></button>
+      <button id="acSons" role="switch" aria-checked="true"><svg><use href="#i-sound"/></svg><span>Sons d'arrivée en vocal</span><i class="sw" aria-hidden="true"></i></button>
       <button data-contact><svg><use href="#i-mail"/></svg>Nous contacter</button>
       <button data-blocked><svg><use href="#i-flag"/></svg>Comptes bloqués</button>
       <a class="menu-a" href="cgu.html" target="_blank" rel="noopener"><svg><use href="#i-doc"/></svg>Conditions et confidentialité</a>
@@ -672,7 +671,7 @@
 
 <!-- ============ Install guide (phones only, until Klutchy is on the home screen) ============ -->
 <div class="gate hidden" id="gate">
-  <div class="ecu-tour gate-ecu" data-planche="assets/brand/ecusson-tour.webp?v=2" role="img" aria-label="L'écusson Klutchy"><canvas></canvas></div>
+  <div class="ecu-tour gate-ecu" role="img" aria-label="L'écusson Klutchy"><canvas></canvas></div>
   <h1>Installe Klutchy</h1>
   <p class="lead">Ajoute Klutchy à ton écran d'accueil : elle s'ouvre en plein écran, comme une app, et peut te prévenir quand on hype tes clips. Ça prend 10 secondes.</p>
   <ol id="gateSteps"></ol>
@@ -706,8 +705,11 @@
 <script src="js/moderation.js"></script>
 <script src="js/permissions.js"></script>
 <script src="js/rewards.js"></script>
-<script src="js/atelier.js"></script>
+<script src="js/bonus.js"></script>
 <script src="js/objets.js"></script>
+<script src="js/cosmetiques3d.js"></script>
+<script src="js/createur.js"></script>
+<script src="js/mouvement.js"></script>
 <script src="js/rangs.js"></script>
 <script src="js/editor.js"></script>
 <script src="js/desktop.js"></script>

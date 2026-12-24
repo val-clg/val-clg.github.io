@@ -1,120 +1,98 @@
-// Effets « Éclipse » par-dessus l'appli, dessinés en 2D (plus de Three.js) : la lumière remplace les confettis.
-// - like : un anneau de lumière rouge s'ouvre, quelques étincelles
-// - like-big (double toucher) : un grand cœur de lumière, anneau et étincelles
-// - hype : une comète fait le tour, l'étincelle à 4 branches s'allume en or, éclats et reflet
-// - spark : petit éclat blanc (objectif, abonnement…)
+// Effets du j'aime, de la Hype et de la Super Hype (24 décembre 2026) : de vrais objets 3D rendus dans Blender
+// (outils/objets-3d), rangés en planches de vues (assets/fx), et quelques éclats pleins. Aucun son.
+// - like : un petit cœur saute du bouton, tourne et retombe dedans
+// - like-big (double toucher) : le cœur gonfle sous le doigt puis file dans le bouton
+// - hype : l'écusson jaune saute du bouton, tourne, et va frapper la plaque du rang : c'est elle qu'on fait monter
+// - super : trois écussons s'encastrent l'un dans l'autre, puis frappent la plaque
+// - spark : petite gerbe d'éclats (objectif, abonnement…)
 // La montée de rang est dans js/rangs.js.
-const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const cv = document.getElementById("fx");
-const ctx = cv?.getContext("2d");
-const TAU = Math.PI * 2;
-const outCubic = t => 1 - Math.pow(1 - t, 3), outBack = t => 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2);
-const clamp = t => Math.max(0, Math.min(1, t));
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+const cv = document.getElementById("fx"), ctx = cv?.getContext("2d"), TAU = Math.PI * 2;
+const lim = (t, a = 0, b = 1) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+const sort = t => 1 - (1 - t) ** 3, entre = t => t * t * t, doux = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+const ressort = t => t <= 0 ? 0 : 1 - Math.exp(-7.5 * t) * Math.cos(t * 13); // dépasse un peu puis se cale (0 à 1 s)
 let W = 0, H = 0, dpr = 1, items = [], raf = 0, last = 0;
+function resize() { if (!cv) return; dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+addEventListener("resize", () => { W = 0; });
 
-function resize() {
-  if (!cv) return; const r = cv.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 2);
-  W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+const PL = { coeur: [24, 6], ecusson: [36, 6] }, img = {};
+const planche = k => img[k] ||= (() => { const i = new Image(); i.src = `assets/fx/${k}.webp?v=1`; i.decode?.().then(() => i.ok = true, () => { delete img[k]; }); return i; })();
+// une vue de l'objet : tour = fraction de tour (0 : de face)
+function objet(k, x, y, taille, tour = 0, rot = 0, a = 1) {
+  const i = planche(k); if (!i.ok || taille < 1 || a <= 0) return; const [n, col] = PL[k], c = i.naturalWidth / col, v = ((Math.round(tour * n) % n) + n) % n;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a; ctx.drawImage(i, (v % col) * c, Math.floor(v / col) * c, c, c, -taille / 2, -taille / 2, taille, taille); ctx.restore();
 }
-resize(); addEventListener("resize", resize);
+// éclats pleins, en biais comme les boutons : ils partent vite, tournent et retombent
+const COUL = { like: ["#ff4d6a", "#ff4d6a", "#ffffff"], hype: ["#ffd23f", "#ffd23f", "#ffffff", "#0a0b0d"], blanc: ["#ffffff", "#ffffff", "#ffd23f"] };
+const eclats = (n, force, coul, t = 7, haut = 0) => Array.from({ length: n }, (_, i) => { const a = (i + Math.random() * .7) / n * TAU, f = force * (.55 + Math.random() * .6); return { vx: Math.cos(a) * f, vy: Math.sin(a) * f - haut, r: Math.random() * TAU, vr: (Math.random() - .5) * 16, t: t * (.6 + Math.random() * .8), c: coul[i % coul.length] }; });
+function gerbe(l, x, y, t, vie) {
+  if (t <= 0 || t >= vie) return; const k = (1 - Math.exp(-5 * t)) / 5;
+  for (const p of l) { const s = p.t * (1 - lim(t, vie * .45, vie)); if (s < .4) continue; ctx.save(); ctx.translate(x + p.vx * k, y + p.vy * k + 260 * t * t); ctx.rotate(p.r + p.vr * t); ctx.fillStyle = p.c; ctx.beginPath(); ctx.moveTo(-s * .5, -s * .5); ctx.lineTo(s, -s * .5); ctx.lineTo(s * .5, s * .5); ctx.lineTo(-s, s * .5); ctx.fill(); ctx.restore(); }
+}
+// contour d'écusson qui s'ouvre au moment du choc
+function onde(x, y, r, ep, coul, a) {
+  if (a <= 0 || ep <= .2) return; ctx.save(); ctx.translate(x, y); ctx.transform(1, 0, -.16, 1, 0, 0); ctx.globalAlpha = a; ctx.lineWidth = ep; ctx.strokeStyle = coul; ctx.beginPath(); const c = r * .48;
+  ctx.moveTo(-r + c, -r); ctx.lineTo(r, -r); ctx.lineTo(r, r - c); ctx.lineTo(r - c, r); ctx.lineTo(-r, r); ctx.lineTo(-r, -r + c); ctx.closePath(); ctx.stroke(); ctx.restore();
+}
+const arc = (a, b, k, h) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k - Math.sin(Math.PI * k) * h];
+const secoue = (el, f = 1) => el?.animate([{ transform: "none" }, { transform: `scale(${1 + .28 * f})`, offset: .28 }, { transform: `scale(${1 - .07 * f})`, offset: .62 }, { transform: "none" }], { duration: 340, easing: "ease-out" });
+const milieu = el => { if (!el?.isConnected) return null; const r = el.getBoundingClientRect(); return r.width ? [r.left + r.width / 2, r.top + r.height / 2] : null; };
+const dansClip = s => document.querySelector(`#feed .clip.on ${s}`);
 
-// ---------- pinceaux ----------
-function ellipse(x, y, rx, ry, rot, a0, a1, passes, alpha) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
-  for (const [w, col, blur] of passes) { ctx.beginPath(); ctx.ellipse(0, 0, Math.max(.1, rx), Math.max(.1, ry), 0, a0, a1); ctx.lineWidth = w; ctx.strokeStyle = col(alpha); ctx.shadowColor = col(Math.min(1, alpha * 1.2)); ctx.shadowBlur = blur; ctx.stroke(); }
-  ctx.restore();
-}
-const P = {
-  like: [[7, a => `rgba(255,60,80,${.4 * a})`, 22], [3, a => `rgba(255,140,155,${.75 * a})`, 10], [1.3, a => `rgba(255,255,255,${.95 * a})`, 4]],
-  hype: [[8, a => `rgba(255,120,40,${.38 * a})`, 24], [5, a => `rgba(90,140,255,${.45 * a})`, 16], [2.4, a => `rgba(255,215,150,${.8 * a})`, 8], [1.2, a => `rgba(255,255,255,${a})`, 3]],
-  white: [[5, a => `rgba(160,190,255,${.35 * a})`, 16], [1.4, a => `rgba(255,255,255,${.95 * a})`, 4]],
-};
-function star(x, y, s, core, glow, alpha, rot = 0) {
-  if (s <= .2) return;
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = alpha;
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, s * 1.6); g.addColorStop(0, glow.replace("A", ".55")); g.addColorStop(1, glow.replace("A", "0"));
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, s * 1.6, 0, TAU); ctx.fill();
-  ctx.fillStyle = core; ctx.shadowColor = glow.replace("A", "1"); ctx.shadowBlur = s * .8;
-  ctx.beginPath(); ctx.moveTo(0, -s); ctx.quadraticCurveTo(0, 0, s, 0); ctx.quadraticCurveTo(0, 0, 0, s); ctx.quadraticCurveTo(0, 0, -s, 0); ctx.quadraticCurveTo(0, 0, 0, -s); ctx.fill();
-  ctx.restore();
-}
-function heart(x, y, s, alpha) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(s / 24, s / 24); ctx.translate(-12, -12); ctx.globalAlpha = alpha;
-  const p = new Path2D("M12 21s-8-4.9-9.8-9.9C1 7.6 3.3 3.8 7 3.8c2.1 0 3.7 1.2 5 2.9 1.3-1.7 2.9-2.9 5-2.9 3.7 0 6 3.8 4.8 7.3C20 16.1 12 21 12 21z");
-  ctx.fillStyle = "rgba(255,60,80,.35)"; ctx.shadowColor = "rgba(255,60,80,1)"; ctx.shadowBlur = 30; ctx.fill(p);
-  ctx.lineJoin = "round"; ctx.lineWidth = 1.6; ctx.strokeStyle = "#fff"; ctx.shadowBlur = 12; ctx.stroke(p);
-  ctx.restore();
-}
-function sparks(x, y, n, spread, col, glow, size = 5) {
-  return Array.from({ length: n }, (_, i) => { const a = (i / n) * TAU + Math.random() * .5, d = spread * (.55 + Math.random() * .6);
-    return { x, y, dx: Math.cos(a) * d, dy: Math.sin(a) * d * .8 - spread * .15, s: size * (.6 + Math.random() * .8), col, glow, delay: Math.random() * .08, rot: Math.random() * .6 }; });
-}
-function drawSparks(list, t, life) {
-  for (const p of list) { const u = clamp((t - p.delay) / life); if (u <= 0 || u >= 1) continue; const e = outCubic(u), tw = .6 + .4 * Math.sin(u * 18);
-    star(p.x + p.dx * e, p.y + p.dy * e + 14 * u * u, p.s * (1 - u * .6), p.col, p.glow, (1 - u) * tw, p.rot); }
-}
-
-// ---------- effets ----------
 const KINDS = {
   like(x, y) {
-    const sp = sparks(x, y, 8, 62, "#fff", "rgba(255,77,94,A)");
-    return { life: .75, draw(t) {
-      const u = clamp(t / .55), e = outCubic(u);
-      ellipse(x, y, 12 + 50 * e, (12 + 50 * e) * .4, -.26, 0, TAU, P.like, 1 - u);
-      if (t < .2) star(x, y, 14 * (1 - t / .2) + 4, "#fff", "rgba(255,120,140,A)", 1 - t / .2);
-      drawSparks(sp, t, .65);
+    const e = eclats(6, 190, COUL.like, 5, 60), sens = Math.random() < .5 ? -1 : 1; let pose = false;
+    return { vie: .72, draw(t) {
+      const k = lim(t, 0, .5), h = Math.sin(Math.PI * k) * 58; if (k < 1) objet("coeur", x + sens * 9 * Math.sin(Math.PI * k), y - h, 58 * Math.min(1, .35 + ressort(t * 1.6) * .65) * (1 - .55 * lim(t, .38, .5)), sens * sort(k), 0);
+      else { if (!pose) { pose = true; secoue(dansClip("[data-like] .ic"), .8); } gerbe(e, x, y, t - .5, .22); }
     } };
   },
   "like-big"(x, y) {
-    const sp = sparks(x, y, 12, 120, "#fff", "rgba(255,77,94,A)", 7);
-    return { life: 1.05, draw(t) {
-      const a = clamp(t / .22), s = 96 * (a < 1 ? outBack(a) : 1) * (1 + .06 * Math.max(0, t - .22)), fade = t < .6 ? 1 : 1 - clamp((t - .6) / .4);
-      heart(x, y - 30 * clamp((t - .5) / .5), s, fade);
-      const u = clamp((t - .08) / .7), e = outCubic(u);
-      ellipse(x, y + 6, 30 + 120 * e, (30 + 120 * e) * .36, -.22, 0, TAU, P.like, 1 - u);
-      drawSparks(sp, t - .05, .8);
+    const e = eclats(10, 330, COUL.like, 8, 40), inc = (Math.random() - .5) * .5, cible = () => dansClip("[data-like] .ic"); let but = null, pose = false;
+    return { vie: 1.0, draw(t) {
+      const v = lim(t, .5, .82); if (v > 0 && !but) but = milieu(cible()) || [x, y - 120];
+      const [px, py] = v > 0 ? arc([x, y], but, entre(v) * .35 + doux(v) * .65, 46) : [x, y]; gerbe(e, x, y, t - .07, .6);
+      if (v < 1) objet("coeur", px, py, 168 * ressort(t * 1.15) * (1 - .8 * doux(v)), -.32 * (1 - sort(lim(t, 0, .42))) + .9 * entre(v), inc * (1 - v), 1);
+      else if (!pose) { pose = true; secoue(cible(), 1.1); }
     } };
   },
   hype(x, y) {
-    const sp = sparks(x, y, 14, 96, "#fff7df", "rgba(255,190,90,A)", 7), RX = 46, RY = 17, ROT = -.32;
-    return { life: 1.15, draw(t) {
-      // la comète fait un tour et demi autour du bouton
-      const c = clamp(t / .62), head = -Math.PI / 2 + outCubic(c) * TAU * 1.35, tail = 2.4 * (1 - c * .5);
-      if (c < 1) for (let k = 0; k < 6; k++) { const a1 = head - tail * k / 6, a0 = head - tail * (k + 1) / 6; ellipse(x, y, RX, RY, ROT, a0, a1, P.hype, (1 - k / 6) * (c < .85 ? 1 : (1 - c) / .15)); }
-      if (c < 1) { ctx.save(); ctx.translate(x, y); ctx.rotate(ROT); star(RX * Math.cos(head), RY * Math.sin(head), 7, "#fff", "rgba(255,200,120,A)", 1); ctx.restore(); }
-      // l'anneau complet s'ouvre et s'éteint
-      const r = clamp((t - .45) / .6), re = outCubic(r);
-      if (r > 0) ellipse(x, y, RX * (1 + re * 1.1), RY * (1 + re * 1.1), ROT, 0, TAU, P.hype, 1 - r);
-      // l'étincelle s'allume, avec un reflet horizontal
-      const f = clamp((t - .4) / .55);
-      if (f > 0 && f < 1) {
-        const s = 34 * (f < .3 ? outBack(f / .3) : 1 - (f - .3) / .7 * .9);
-        ctx.save(); ctx.globalAlpha = (1 - f) * .9; const g = ctx.createLinearGradient(x - 130, 0, x + 130, 0);
-        g.addColorStop(0, "rgba(91,140,255,0)"); g.addColorStop(.4, "rgba(255,220,170,.8)"); g.addColorStop(.5, "#fff"); g.addColorStop(.6, "rgba(255,220,170,.8)"); g.addColorStop(1, "rgba(255,138,61,0)");
-        ctx.fillStyle = g; ctx.fillRect(x - 130, y - 1, 260, 2); ctx.restore();
-        star(x, y, s, "#fff", "rgba(255,190,90,A)", 1 - f * .7);
-      }
-      drawSparks(sp, t - .45, .65);
+    const e = eclats(9, 260, COUL.hype, 6), cible = () => dansClip(".rk-badge"); let but = null, pose = false;
+    return { vie: 1.02, draw(t) {
+      const m = sort(lim(t, 0, .3)), v = lim(t, .36, .72); if (v > 0 && !but) but = milieu(dansClip(".rk-badge .rk-ic")) || [x, y - 260];
+      const haut = [x, y - 118 * m], [px, py] = v > 0 ? arc(haut, but, entre(v) * .6 + v * .4, 26) : haut;
+      if (v < 1) objet("ecusson", px, py, (104 * Math.min(1, .3 + ressort(t * 1.4) * .7)) * (1 - .6 * entre(v)), sort(lim(t, 0, .4)) + entre(v), 0);
+      else { const q = t - .72; if (!pose) { pose = true; secoue(cible(), .55); } onde(but[0], but[1], 18 + 34 * sort(lim(q, 0, .28)), 5 * (1 - lim(q, 0, .28)), "#ffd23f", 1); gerbe(e, but[0], but[1], q, .3); }
     } };
   },
-  spark(x, y) {
-    const sp = sparks(x, y, 7, 46, "#fff", "rgba(170,195,255,A)", 5);
-    return { life: .7, draw(t) { const u = clamp(t / .5); ellipse(x, y, 10 + 34 * outCubic(u), (10 + 34 * outCubic(u)) * .4, -.26, 0, TAU, P.white, 1 - u); if (t < .3) star(x, y, 16 * (1 - t / .3) + 3, "#fff", "rgba(170,195,255,A)", 1 - t / .3); drawSparks(sp, t, .6); } };
+  super(x, y) {
+    const e1 = eclats(8, 300, COUL.hype, 7), e2 = eclats(8, 340, COUL.hype, 8), e3 = eclats(18, 460, COUL.hype, 10), e4 = eclats(16, 380, COUL.hype, 8), carte = document.querySelector("#feed .clip.on .player"), r = carte?.getBoundingClientRect() || { left: 0, width: W, top: 0, height: H };
+    const C = [r.left + r.width / 2, r.top + r.height * .44], T = Math.min(r.width * .56, 230), CH = [.34, .5, .66]; let coups = 0, but = null, pose = false;
+    const cogne = f => carte?.animate([{ transform: "none" }, { transform: `translate(${f}px,${f * .6}px)` }, { transform: `translate(${-f * .5}px,${-f * .3}px)` }, { transform: "none" }], { duration: 190, easing: "ease-out" });
+    return { vie: 1.62, draw(t) {
+      const v = lim(t, 1.0, 1.34); if (v > 0 && !but) but = milieu(dansClip(".rk-badge .rk-ic")) || [C[0], C[1] - 200];
+      const dim = .5 * lim(t, 0, .18) * (1 - lim(t, .98, 1.2)); if (dim > .01) { ctx.fillStyle = `rgba(5,6,8,${dim})`; ctx.fillRect(r.left, r.top, r.width, r.height); }
+      while (coups < 3 && t >= CH[coups]) { cogne([3, 5, 9][coups]); coups++; }
+      [e1, e2, e3].forEach((e, i) => { const q = t - CH[i]; if (q > 0) { onde(C[0], C[1], T * (.3 + (.35 + i * .22) * sort(lim(q, 0, .4))), (6 + i * 3) * (1 - lim(q, 0, .4)), i === 1 ? "#ffffff" : "#ffd23f", 1); gerbe(e, C[0], C[1], q, .55); } });
+      // le premier arrive au centre ; les deux autres viennent des côtés et s'encastrent dedans
+      const dep = [[x, y], [r.left - 60, C[1] + 130], [r.left + r.width + 60, C[1] - 150]];
+      for (let i = 2; i >= 0; i--) { const k = lim(t, CH[i] - .26, CH[i]); if (k <= 0 || k >= 1) continue; const [px, py] = arc(dep[i], C, entre(k) * .5 + k * .5, i ? 0 : 60); objet("ecusson", px, py, T * (.46 + .2 * k), (i === 1 ? -1 : 1) * (1 - k) * .8, 0); }
+      if (coups && v < 1) { const g = .62 + .19 * (coups - 1), q = t - CH[coups - 1], [px, py] = v > 0 ? arc(C, but, entre(v) * .6 + v * .4, 40) : C;
+        objet("ecusson", px, py, T * (g + .2 * Math.exp(-q * 9) * Math.cos(q * 26)) * (1 - .82 * entre(v)), entre(v), 0); }
+      if (v >= 1) { const q = t - 1.34; if (!pose) { pose = true; secoue(dansClip(".rk-badge"), 1); } onde(but[0], but[1], 20 + 62 * sort(lim(q, 0, .28)), 8 * (1 - lim(q, 0, .28)), "#ffd23f", 1); gerbe(e4, but[0], but[1], q, .28); }
+    } };
   },
+  spark(x, y) { const e = eclats(9, 230, COUL.blanc, 6, 50); return { vie: .5, draw(t) { gerbe(e, x, y, t, .5); } }; },
 };
-
 function tick(now) {
-  const dt = Math.min(.05, (now - last) / 1000); last = now;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); ctx.globalCompositeOperation = "lighter";
-  items = items.filter(it => { it.t += dt; if (it.t >= it.life) return false; ctx.save(); it.draw(it.t); ctx.restore(); return true; });
+  const dt = Math.min(.04, (now - last) / 1000); last = now; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  items = items.filter(it => { it.t += dt; if (it.t >= it.vie) { it.fin?.(); return false; } it.draw(it.t); return true; });
   if (items.length) raf = requestAnimationFrame(tick); else { ctx.clearRect(0, 0, W, H); raf = 0; }
 }
-function burst(x, y, kind = "like") {
-  if (reduce || !ctx) return;
-  if (!W) resize();
-  const r = cv.getBoundingClientRect(); x -= r.left; y -= r.top;
-  const it = (KINDS[kind] || KINDS.like)(x, y); it.t = 0; items.push(it);
-  if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+function burst(x, y, kind = "like", fin) {
+  if (reduce.matches || !ctx) return fin?.(); if (!W) resize();
+  const it = (KINDS[kind] || KINDS.like)(x, y); it.t = 0; it.fin = fin; items.push(it); if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
 }
-
+// les planches se chargent quand l'appli est au calme, pour que le premier j'aime soit déjà en 3D
+(window.requestIdleCallback || (f => setTimeout(f, 2500)))(() => { if (!reduce.matches) Object.keys(PL).forEach(planche); });
 window.fx3d = { burst };

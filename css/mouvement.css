@@ -1,0 +1,74 @@
+/* Klutchy — mouvement et derniers détails (24 décembre 2026), chargé en dernier. Voir js/mouvement.js */
+.trait{position:fixed;z-index:60;height:3px;background:var(--accent);transform-origin:0 0;pointer-events:none;will-change:transform}
+html[data-pad] .topbar>button.sans-trait.on,html[data-pad] .tabbar.dock .pb.sans-trait.on,.topbar>button.sans-trait.on,.tabbar.dock .pb.sans-trait.on{box-shadow:none!important}
+.seg button.sans-trait::after,.seg-lob button.sans-trait::after,.ptabs button.sans-trait::after,.rk-tabs button.sans-trait::after,[data-qper].sans-trait::after{opacity:0!important;animation:none!important}
+
+/* toucher : une seule réponse (avant, deux enfoncements s'additionnaient), courte à l'appui, souple au lâcher */
+button:active:not(:disabled){transform:none}
+:where(button,.btn,[role=button]){transition:scale .32s cubic-bezier(.2,1.3,.4,1)}
+:where(button,.btn,[role=button]):active{scale:.965;transition-duration:.07s}
+.tabbar.dock .pb svg,.tabbar.dock .plus,.acts button .ic{transition:scale .34s cubic-bezier(.2,1.4,.4,1)}
+.tabbar.dock .pb:active svg,.tabbar.dock .plus:active,.acts button:active .ic{transform:none;scale:.84;transition-duration:.07s}
+.tabbar.dock .pb{transition:color .18s}
+.urow,.crow,.nrow,.hub-row,.chan,.rk-row,.acc-row,.menu button{transition:background-color .25s,scale .32s cubic-bezier(.2,1.3,.4,1)}
+.urow:active,.crow:active,.nrow:active,.hub-row:active,.chan:active,.rk-row:active,.acc-row:active,.menu button:active{transition-duration:.05s}
+.chip,.btn{transition:scale .32s cubic-bezier(.2,1.3,.4,1),background-color .16s,color .16s,border-color .16s}
+
+/* barres : elles s'étirent sans refaire la mise en page */
+.up-pill i{width:100%!important;transform:scaleX(var(--p));transform-origin:0 50%;transition:transform .3s linear;background:var(--accent)}
+.rep-reasons button::before{transition:border-color .15s,background-color .15s,box-shadow .15s}
+.rail-hub::before{transition:opacity .2s}
+.btn:active:not(:disabled)::after{animation:none}
+.btn.primary:active:not(:disabled){box-shadow:none}
+
+/* astuce de première visite */
+.astuce{position:fixed;z-index:55;left:16px;right:16px;bottom:calc(70px + var(--bottom,0px));margin:auto;max-width:440px;padding:13px 16px;border:0;background:#f4f4f5;color:#0a0b0d;font:500 15px/1.35 Barlow,sans-serif;text-align:left;opacity:0;transform:translateY(14px);transition:opacity .22s,transform .3s cubic-bezier(.22,1,.36,1),scale .3s;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
+.astuce.la{opacity:1;transform:none}.astuce b{font-weight:700}
+@media (min-width:1024px){.astuce{bottom:24px}}
+.astuce.haut{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px));transform:translateY(-14px)}.astuce.haut.la{transform:none}
+
+/* moins de décor : une notification non lue se voit à son fond, un objectif prêt à son bouton */
+.nrow.unread::before{content:none}
+.nrow.unread{background:rgba(255,255,255,.075)}
+.quest.done [data-claim]{animation:none!important;box-shadow:none!important;background:#fff!important;color:#0a0b0d!important}
+.lstep.ready .rtile{animation:none}
+
+/* profil sur téléphone : une seule rangée de boutons, la bannière respire */
+.prof-head .prof-gear{flex:none!important;width:46px;padding:0!important}
+.prof-gear svg{width:20px;height:20px}
+@media (max-width:1023px){
+  .prof-head .prof-actions:has([data-action=editprof]){display:flex}
+  .prof-head .prof-actions:has([data-action=editprof])>.btn{font-size:14px;padding-left:4px;padding-right:4px}
+}
+@media (prefers-reduced-motion:reduce){
+  :where(button,.btn,[role=button]):active,.tabbar.dock .pb:active svg,.tabbar.dock .plus:active,.acts button:active .ic{scale:1}
+  .astuce{transform:none;transition:opacity .2s}
+}
+.prof-head .prof-gear{align-self:stretch;height:auto!important;min-height:44px;display:grid!important;place-items:center}
+.prof-head:has(.bnr) .handle{color:#fff!important;opacity:1;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+@media (max-width:1023px){.inbox>.seg button:first-child,.seg-lob button:first-child{min-width:34px;text-align:left}}
+/* titres de section du Social : le mot seul, sans petit trait décoratif */
+#hubsPane h4.label::before,#activity h3.label::before,#p-hub h4.label::before,#p-lobby h4.label::before{content:none}
+/* vitrine vide : une ligne, pas trois cases géantes */
+.vit-vide{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin:16px 0 2px;padding:0 16px;background:none;border:1px dashed var(--line);color:var(--muted);font:500 15px Barlow,sans-serif}
+.vit-vide svg{width:18px;height:18px}
+/* inventaire : on voit vraiment les objets, même ceux qu'il reste à gagner (la barre dit où on en est) */
+.cos{position:relative;gap:4px;padding:10px 8px 12px;overflow:hidden}
+.cos b{font-size:14px}.cos small{font-size:12.5px;line-height:1.25}
+.cos.locked{opacity:1;background:none}
+.cos.locked b{color:#d5d7dc}
+.cos-av{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.09)}
+.cos-av::after{content:"";position:absolute;inset:0;background:var(--rc);transform:scaleX(var(--p));transform-origin:0 50%}
+.g-frame .cos-prev{height:112px}
+.g-banner{grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}
+.g-banner .cos{padding:0 0 12px}.g-banner .cos-prev{height:auto;margin-bottom:4px}
+.g-banner .cos.on{box-shadow:none}
+.cos.on{box-shadow:none}
+.g-unlock .cos-snd small{display:none}
+.g-unlock .cos-prev{height:40px}
+.rtile .rt-boost .bz{--bs:28px;margin:0}
+.rtile .rt-boost{gap:0}
+/* carte d'objet : l'objet fait le spectacle, plus de halo ni de coins ronds */
+.loot-card{border-radius:0;box-shadow:none;border-width:2px}
+.loot-card::before{opacity:.28}
+.loot-card .pv-card{border-radius:0}
