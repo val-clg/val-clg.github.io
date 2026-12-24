@@ -22,12 +22,12 @@
 .ps-info h3{font:italic 800 25px/1 var(--display);text-transform:uppercase}
 .ps-info small{color:#d5d7dc;font-size:13.5px;text-align:right}
 .ps-ou{grid-column:1/-1;font:700 13px var(--display);text-transform:uppercase;letter-spacing:.04em;color:#d5d7dc}
-.ps-ou.prime{color:var(--accent)}
+.ps-ou.prime{justify-self:start;padding:3px 8px;background:var(--accent);color:#000}
 /* la piste : gratuit en haut, pass en bas, le trait dit où on en est */
-.pt{overflow-x:auto;scrollbar-width:none;margin:14px -16px 0;padding:0 16px;overscroll-behavior-x:contain}
+.pt{overflow-x:auto;scrollbar-width:none;padding:0 16px 8px;overscroll-behavior-x:contain}
 .pt::-webkit-scrollbar{display:none}
 .pt-l{display:flex;width:max-content}
-.pt-p{display:grid;grid-template-rows:74px 30px 74px;justify-items:center;width:78px;flex:none}
+.pt-p{display:grid;grid-template-rows:32px 74px 32px 32px 74px;justify-items:center;width:78px;flex:none}
 .pt-c,.pt-vide{width:70px;height:74px;display:grid;place-items:center;position:relative;padding:0}
 .pt-c .rtile{pointer-events:none;border-color:color-mix(in srgb,var(--rc) 45%,transparent)}
 .pt-c.on .rtile{outline:2px solid #fff;outline-offset:1px}
@@ -35,6 +35,7 @@
 .pt-c.recu .rtile>*{opacity:.35}
 .pt-c.ferme .rtile>*{filter:brightness(.72)}
 .pt-vide::before{content:"";width:14px;height:2px;background:var(--line)}
+.pt-p>:nth-child(1){grid-row:2}.pt-p>:nth-child(2){grid-row:3}.pt-p>:nth-child(3){grid-row:5}
 .pt-n{align-self:center;justify-self:stretch;display:grid;place-items:center;position:relative;height:30px}
 .pt-n::before,.pt-n::after{content:"";position:absolute;left:0;right:0;top:13px;height:4px;background:var(--surface-3)}
 .pt-n::after{background:var(--accent);transform:scaleX(0);transform-origin:0 50%}
@@ -43,9 +44,17 @@
 .pt-p.fait .pt-n b{background:var(--accent);color:#000}
 .pt-q,.pt-ok,.pt-cad{position:absolute;z-index:2;font:700 13px/18px var(--display);font-style:normal;background:#0a0b0d;color:#fff;min-width:20px;height:18px;text-align:center;padding:0 3px}
 .pt-q{left:4px;top:6px}.pt-ok,.pt-cad{right:4px;bottom:6px}.pt-cad{display:grid;place-items:center;color:var(--muted)}.pt-cad svg{width:12px;height:12px}
-.pt-leg{display:flex;justify-content:space-between;margin-top:8px;color:var(--muted);font-size:13px}
+/* deux pass : le gratuit sur fond nu, le payant dans une bande jaune */
+.pt-cadre{position:relative;margin:16px -16px 0;isolation:isolate}
+.pt-cadre::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:138px;bottom:0;background:linear-gradient(180deg,rgba(255,210,63,.2),rgba(255,210,63,.08));border-top:2px solid var(--accent)}
+.pt-titre{position:absolute;left:16px;right:16px;height:32px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.pt-titre.g{top:0}.pt-titre.p{top:140px}
+.pt-titre b{font:italic 800 18px/1 var(--display);text-transform:uppercase}
+.pt-titre small{color:var(--muted);font-size:13.5px}
+.pt-titre.p b{color:var(--accent)}.pt-titre.p small{font:italic 800 18px/1 var(--display);color:#fff}
+.pt-cadre.paye .pt-titre.p small{padding:3px 9px;background:var(--accent);color:#000;font-size:14px;text-transform:uppercase}
 /* l'achat du pass et les packs */
-.ps-achat{display:flex;align-items:center;gap:16px;margin-top:20px;padding:16px;background:var(--surface);border:1px solid var(--line)}
+.ps-achat{display:flex;align-items:center;gap:16px;margin:0 -16px;padding:14px 16px 16px;background:rgba(255,210,63,.08)}
 .ps-achat>div{flex:1;min-width:0}.ps-achat>div b{font:700 18px var(--display)}.ps-achat>div b::first-letter{text-transform:uppercase}
 .ps-achat>div small{display:block;margin-top:4px;color:var(--muted);font-size:13.5px;line-height:1.4}
 .ps-bientot{flex:none;display:grid;justify-items:end;color:var(--muted);font-size:13px}.ps-bientot b{font:italic 800 24px/1.1 var(--display);color:#fff}
@@ -54,6 +63,9 @@
 .pk-c .bz{--bs:58px}.pk-c>b{font:700 15px/1.1 var(--display)}.pk-c small{color:var(--muted);font-size:12.5px}.pk-prix{margin-top:4px;font:italic 800 19px/1 var(--display)}
 .rt-banner:has(.bnr){position:absolute!important;inset:0}
 #p-quests .note{margin-top:12px}
+.pa{margin-top:18px;padding:12px;border:1px dashed var(--line)}.pa span{color:var(--muted);font-size:13px}
+.pa div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.pa button{min-height:44px;padding:0 4px;border:1px solid var(--line);color:var(--muted);font:600 14px/1.1 Barlow,sans-serif}.pa button[aria-pressed=true]{background:#fff;color:#000}
 /* missions */
 .ms-fini{padding:16px;border:1px dashed var(--line);color:var(--muted);font-size:14.5px}
 .ms-mois{margin-top:22px;border-top:1px solid var(--line)}
@@ -89,5 +101,5 @@
 @media (min-width:900px){
   .cl-banner{grid-template-columns:1fr 1fr}
   .ps-scene{aspect-ratio:15/6}
-  .pt{margin-left:0;margin-right:0;padding:0}
+  .pt-cadre,.ps-achat{margin-left:0;margin-right:0}
 }

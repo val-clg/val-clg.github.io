@@ -1,6 +1,6 @@
 // Service worker: lets Klutchy open like an installed app and work offline.
 // Bump VERSION whenever app files change so installed copies update.
-const VERSION = "klutchy-v105";
+const VERSION = "klutchy-v106";
 const IMG = "klutchy-images"; // gardé d'une version à l'autre
 const SHELL = [
   "./", "index.html", "css/app.css", "css/arene.css", "css/finitions.css", "css/social.css", "css/killfeed.css", "css/recompenses.css", "css/objets.css", "css/recadrage.css", "css/rangs.css", "css/pass.css", "css/gestes.css", "css/cosmetiques3d.css", "css/createur.css", "css/mouvement.css", "js/rangs.js", "assets/ranks/rang_commun.webp?v=1", "assets/ranks/rang_rare.webp?v=1", "assets/ranks/rang_epique.webp?v=1", "assets/ranks/rang_legendaire.webp?v=1", "js/bonus.js", "js/cosmetiques3d.js", "js/createur.js", "js/pass.js", "js/mouvement.js", "js/ecusson3d.js", "js/ecran.js", "js/ecusson-tour.js", "assets/brand/ecusson-tour-0.webp?v=2", "assets/games.json", "js/ouverture.js", "js/config.js", "js/app.js", "js/social.js", "js/quests.js", "js/recompenses.js", "js/moderation.js", "js/permissions.js", "js/rewards.js", "js/objets.js", "js/editor.js", "js/desktop.js", "js/cloud.js", "js/compress.js", "js/export.js", "js/fx3d.js", "js/smooth.js", "manifest.webmanifest",

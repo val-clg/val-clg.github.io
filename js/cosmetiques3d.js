@@ -15,7 +15,7 @@
     const u = `url(assets/cos/${size >= 56 ? "" : "p/"}${id}.webp${V})`;
     return `<i class="fl face"></i><i class="fl f3"${size >= 64 ? ` data-vif="${id}"` : ""} style="background-image:${u}"></i>`;
   };
-  const FIXES = "b_orliquide b_foret b_epee b_orbite b_neoville b_grid b_points b_diag b_lignes b_scan b_carbon b_circuit b_damier b_topo b_soleil b_glitch b_etoiles b_manche b_continue b_record".split(" "); // pas encore animées : image fixe
+  const FIXES = "b_epee b_orbite b_neoville b_grid b_points b_diag b_lignes b_scan b_carbon b_circuit b_damier b_topo b_soleil b_glitch b_etoiles b_manche b_continue b_record".split(" "); // pas encore animées : image fixe
   window.bannerArt = (id, petit) => BANNER.includes(id)
     ? `<i class="bnr b3"${FIXES.includes(id) ? "" : ` data-vif="${id}"`} aria-hidden="true"><b style="background-image:url(assets/cos/${petit ? "p/" : ""}${id}.webp${V})"></b></i>`
     : b0 ? b0(id) : "";
