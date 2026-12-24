@@ -4,11 +4,8 @@
    - l'icône pause du clip et le menu « ⋯ » ;
    - les icônes de boost (chevrons penchés : 1 rare, 2 épique, 3 légendaire) ;
    - les titres en plaques de killfeed (dont CEO et Officiel) ;
-   - les nouveaux cadres, bannières et tampons de clip (js/objets.js) ;
    - l'inventaire dans le profil. */
-
 :root{--ecu:polygon(22% 0,100% 0,100% 74%,78% 100%,0 100%,0 26%)}
-
 /* ---------- photo de profil : toujours l'écusson ---------- */
 .av img,.av[class*=" fr-"] img{border-radius:0!important;width:100%;height:100%;object-fit:cover}
 .av[class*=" fr-"] > img{clip-path:var(--ecu)}
@@ -37,19 +34,6 @@
 .pav-lvl{clip-path:polygon(18% 0,100% 0,82% 100%,0 100%);box-shadow:none!important;outline:0;padding:0 10px!important;min-width:34px!important}
 /* butin et aperçu : le cadre se pose sans être coupé */
 .loot-card .pv-card .av,.cos-prev .av{overflow:visible}
-
-/* ---------- pause : comme l'écran pause d'un jeu ---------- */
-.paused-ic{width:auto!important;height:auto!important;border-radius:0!important;background:none!important;display:flex!important;flex-direction:column;align-items:center;gap:10px;scale:.85}
-.paused-ic .pz-bars{display:flex;gap:12px;transform:skewX(-14deg)}
-.paused-ic .pz-bars i{display:block;width:20px;height:62px;background:#fff;outline:3px solid #000}
-.paused-ic b{font-family:var(--display);font-style:italic;font-weight:800;font-size:15px;letter-spacing:.34em;text-transform:uppercase;color:#fff;background:#000;padding:4px 8px 4px 13px;line-height:1}
-.paused-ic{transition:opacity .12s!important}
-.player.is-paused .paused-ic{transition:none!important;scale:.85!important}
-.player.is-paused .paused-ic .pz-bars i{animation:pzIn .16s cubic-bezier(.2,.9,.3,1) both}
-.player.is-paused .paused-ic .pz-bars i + i{animation-delay:.03s}
-@keyframes pzIn{from{transform:translateY(-8px)}}
-@media (prefers-reduced-motion:reduce){.player.is-paused .paused-ic .pz-bars i{animation:none}}
-
 /* ---------- menu « ⋯ » d'un clip ---------- */
 .acts .more-wrap{position:relative;flex:none;display:flex}
 .acts .more-wrap > [data-more]{flex:none}
@@ -68,26 +52,21 @@
 /* le bouton « Booster » de l'ancienne rangée n'existe plus : tout passe par le menu */
 .acts > .x{display:none!important}
 @media (min-width:1024px){.more-menu{bottom:auto;top:calc(100% + 8px)}.more-menu::after{bottom:auto;top:-7px;clip-path:polygon(50% 0,100% 100%,0 100%)}}
-
 /* ---------- icônes de boost ---------- */
-.bz{--bs:40px;width:var(--bs);height:var(--bs);display:inline-grid;place-items:center;flex:none;background:var(--rc);color:#0a0b0d;clip-path:var(--ecu)}
-.bz svg{width:66%;height:66%}
-.bz-legendaire{background:linear-gradient(115deg,#ffd23f 0%,#ff8a2a 45%,#ffd23f 60%,#ff8a2a 100%) 0 0/250% 100%;animation:bzFoil 3.5s linear infinite}
-@keyframes bzFoil{to{background-position:250% 0}}
+.bz{--bs:44px;width:var(--bs);height:var(--bs);display:inline-block;flex:none}
+.bz img{display:block;width:100%;height:100%;object-fit:contain}
 .rt-boost{gap:3px}
-.rt-boost .bz{--bs:calc(var(--ts,46px) * .56)}
+.rt-boost .bz{--bs:calc(var(--ts,46px) * .8);margin:-4px 0 -3px}
 .rt-boost small{font-family:var(--display);font-weight:800;font-size:11px;color:#fff}
 .bcard .bic{width:auto;height:auto;background:none;border-radius:0}
-.bcard .bic .bz{--bs:46px}
-.bopt .bz{--bs:34px}
-.bact .bz{--bs:28px;margin-left:auto}
+.bcard .bic .bz{--bs:88px;margin:-4px 0}
+.bopt .bz{--bs:52px}
+.bact .bz{--bs:40px;margin-left:auto}
 .loot-ic:has(.bz){background:none;border-radius:0;width:auto;height:auto}
-.loot-ic .bz{--bs:92px}
-.q-invlink .bz{--bs:34px}
+.loot-ic .bz{--bs:170px}
+.q-invlink .bz{--bs:44px}
 .boostchip svg,.bclip .bon svg{width:13px;height:13px}
 .acts .more-menu [data-boost] .ic{color:#ffd23f}
-@media (prefers-reduced-motion:reduce){.bz-legendaire{animation:none}}
-
 /* ---------- titres : plaques de killfeed ---------- */
 .ptitle,.ptitle[data-r]{display:inline-flex;align-items:center;gap:0;height:22px;margin-top:5px;padding:0 10px 0 0;border:0!important;border-radius:0!important;background:#000!important;color:#fff;
   font-family:var(--display);font-style:italic;font-weight:800;font-size:12.5px;line-height:1;letter-spacing:.07em;text-transform:uppercase;text-shadow:none;
@@ -109,7 +88,6 @@
   clip-path:polygon(9px 0,100% 0,calc(100% - 4px) 100%,0 100%,0 38%)}
 .ptitle[data-t=t_ceo]::after{content:"";position:absolute;right:6px;top:4px;bottom:4px;width:14px;background:radial-gradient(circle,#000 1.1px,transparent 1.4px) 0 0/4.5px 4.5px;animation:none}
 .prof-head:has(>.bnr) .ptitle:not([data-t=t_ceo]):not([data-t=t_officiel]){background-color:#000!important}
-
 /* ---------- nouveaux cadres ---------- */
 .fl.tape{clip-path:polygon(0 8%,6% 0,12% 10%,18% 0,24% 8%,30% 0,70% 0,76% 8%,82% 0,88% 10%,94% 0,100% 8%,100% 92%,94% 100%,88% 90%,82% 100%,76% 92%,70% 100%,30% 100%,24% 92%,18% 100%,12% 90%,6% 100%,0 92%);
   width:calc(var(--s) * .62);height:calc(var(--s) * .2);background:rgba(255,226,140,.82)}
@@ -119,40 +97,11 @@
 .fl.cart-lbl{clip-path:none;left:50%;top:calc(var(--s) * -.12);transform:translateX(-50%);background:#d7261e;color:#fff;font-family:"Barlow Condensed",var(--display);font-weight:900;font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:2px 6px;line-height:1.1}
 .fl.hp-hit{background:conic-gradient(from var(--a),transparent 0 74%,rgba(255,77,106,.9) 74% 80%,transparent 80%);animation:spin 14s linear infinite}
 .fl.hp-plate{clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%);left:50%;bottom:-22px;transform:translateX(-50%);background:#4fd18b;color:#000;font-family:"Barlow Condensed",var(--display);font-weight:900;font-size:11px;letter-spacing:.08em;padding:3px 8px;white-space:nowrap;line-height:1.1}
-
 /* ---------- nouvelles bannières ---------- */
-.b-manche{background:#101a2a}
-.b-manche .n{position:absolute;left:170px;top:-92px;font-size:440px;color:#4da3ff}
-.b-manche .m{position:absolute;left:40px;top:150px;font-size:64px;letter-spacing:.06em;text-transform:uppercase;color:#fff;transform:skewX(-10deg)}
-.b-continue{background:#0a0b0d}
-.b-continue .w{position:absolute;left:24px;top:18px;font-size:58px;text-transform:uppercase;color:#ff4d6a;letter-spacing:.02em}
-.b-continue .cnt{position:absolute;left:210px;top:-6px;width:170px;height:260px;overflow:hidden}
-.b-continue .strip{display:flex;flex-direction:column;animation:cdown 10s steps(10) infinite}
-.b-continue .strip .cd{display:block;height:260px;font-size:300px;line-height:260px;color:#fff;text-align:center}
 @keyframes cdown{to{transform:translateY(-2600px)}}
-.b-record{background:#141012}
-.b-record .cd{position:absolute;text-transform:uppercase;background:linear-gradient(115deg,#9fe3c4 0%,#ff7aa8 16%,#e8b20e 32%,#7fd3ff 48%,#c9a6ff 64%,#9fe3c4 80%,#ff7aa8 96%) 0 0/300% 300%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:foil 7s linear infinite}
-.b-record .l1{left:60px;top:4px;font-size:120px}
-.b-record .l2{left:40px;top:104px;font-size:150px}
-.b-record .l3{left:0;top:226px;font-size:28px;letter-spacing:.1em;animation:foil 7s linear infinite,mq 12s linear infinite}
 .b-officiel{background:#ffd23f}
 .b-officiel .kbig{position:absolute;left:150px;top:-60px;width:330px;filter:none}
-@media (prefers-reduced-motion:reduce){.b-continue .strip,.b-record .cd{animation:none}}
-
-/* ---------- tampons de clip ---------- */
-.stamp{display:inline-flex;align-items:center;flex:none;padding:5px 10px;border:2px solid var(--rc);outline:1px solid var(--rc);outline-offset:2px;color:var(--rc);background:rgba(0,0,0,.55);
-  font-family:"Barlow Condensed",var(--display);font-weight:900;font-size:15px;line-height:1;letter-spacing:.06em;text-transform:uppercase;transform:rotate(-6deg);white-space:nowrap}
-.stamp[data-r=legendaire]{border-color:#ffd23f;outline-color:#ffd23f;color:transparent;background-image:linear-gradient(115deg,#9fe3c4 0%,#ff7aa8 20%,#ffd23f 40%,#7fd3ff 60%,#c9a6ff 80%,#9fe3c4 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;animation:ptFoil 5s linear infinite}
-.st-sg_impossible{animation:ptFoil 5s linear infinite,stJit 2.6s steps(1) infinite!important}
-@keyframes stJit{0%,92%,100%{transform:rotate(-6deg)}94%{transform:rotate(-6deg) translate(3px,-1px)}96%{transform:rotate(-6deg) translate(-3px,1px)}}
-.ctop .stamp{margin-left:auto}
-.rt-stamp .stamp{font-size:10px;padding:3px 5px;border-width:1.5px;outline:0}
-.cos-stamp .stamp{font-size:13px}
-.pv-clip{position:relative;width:150px;height:200px;margin:4px auto 0;background:linear-gradient(160deg,#2a2c31,#131417);display:grid;place-items:center}
-.pv-clip-v svg{width:36px;height:36px;fill:rgba(255,255,255,.5)}
-.pv-clip .stamp{position:absolute;right:8px;top:12px}
-@media (prefers-reduced-motion:reduce){.stamp,.st-sg_impossible{animation:none!important}}
-
+@media (prefers-reduced-motion:reduce){}
 /* ---------- inventaire (onglet du profil) ---------- */
 .inv{padding:4px 0 24px}
 .inv-cats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:2px 0 6px;padding-bottom:2px}
@@ -167,7 +116,6 @@
 .q-invlink b{font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:15px}
 .q-invlink small{color:var(--muted);font-size:12.5px}
 .q-invlink > svg{width:16px;height:16px;rotate:180deg;color:var(--dim)}
-.bz svg{width:76%;height:76%}
 .bcard{border-radius:0!important}
 /* un seul bouton jaune par écran : « Utiliser » passe en contour blanc */
 .bcard .btn.primary{background:transparent!important;border:1.5px solid #fff!important;color:#fff!important;clip-path:none!important;box-shadow:none!important}
@@ -178,7 +126,6 @@
 /* sur une bannière : plus de cadre noir derrière le pseudo et le @, une ombre douce suffit à les lire */
 .prof-head:has(>.bnr) h2,.prof-head:has(>.bnr) .handle,.q-hero:has(>.bnr) h2,.pv-card:has(>.bnr) .pv-who{text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 14px rgba(0,0,0,.75)}
 .prof-head:has(>.bnr) [data-nc],.q-hero:has(>.bnr) [data-nc],.pv-card:has(>.bnr) [data-nc]{text-shadow:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.95)) drop-shadow(0 0 10px rgba(0,0,0,.7))!important}
-
 /* ---------- objectifs : ce qui reste à récupérer, et les récupérés repliés ---------- */
 .q-sec h4 small .q-left{color:#ffd23f;font-weight:800;margin-right:6px}
 .q-sec h4 small .q-left::after{content:" ·";color:var(--dim)}
@@ -189,45 +136,36 @@
 .q-done[open] summary::after{rotate:-135deg;translate:0 2px}
 .q-done .q-ck{display:grid;place-items:center;width:18px;height:18px;background:#4fd18b;color:#000;font-size:12px;font-weight:900}
 .q-done > :not(summary){opacity:.6}
-
 /* ---------- boost : écran après « Booster » ---------- */
-.bfx{position:fixed;inset:0;z-index:300;display:grid;place-items:center;align-content:center;gap:26px;background:rgba(10,11,13,.95);overflow:hidden;cursor:pointer;animation:bfxIn .2s ease-out both}
+.bfx{position:fixed;inset:0;z-index:300;display:grid;place-items:center;align-content:center;gap:84px;background:rgba(10,11,13,.95);overflow:hidden;cursor:pointer;animation:bfxIn .2s ease-out both}
 .bfx.out{animation:bfxOut .3s ease-in both}
 @keyframes bfxIn{from{opacity:0}}
 @keyframes bfxOut{to{opacity:0}}
-.bfx-lane{position:absolute;left:50%;top:0;bottom:0;width:190px;translate:-50% 0}
-.bfx-lane i{position:absolute;left:0;right:0;bottom:-90px;height:70px;background:var(--rc);clip-path:polygon(0 55%,50% 0,100% 55%,100% 85%,50% 30%,0 85%);opacity:0;
-  animation:bfxUp 1.1s cubic-bezier(.4,.1,.3,1) calc(var(--i) * 90ms) 2 both}
-@keyframes bfxUp{0%{transform:translateY(0);opacity:0}15%{opacity:.85}100%{transform:translateY(-118vh);opacity:0}}
-.bfx-card{position:relative;width:150px;height:200px;clip-path:var(--ecu);background:#1b1d21;animation:bfxLift .9s cubic-bezier(.2,.9,.25,1.15) .15s both}
-.bfx-card img,.bfx-card video,.bfx-ph{display:block;width:100%;height:100%;object-fit:cover}
-.bfx-card::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%) 0 0/250% 100% no-repeat;animation:bfxSheen .9s ease-out .7s both}
-@keyframes bfxLift{0%{transform:translateY(60vh) scale(.85)}70%{transform:translateY(-16px) scale(1.02)}100%{transform:none}}
-@keyframes bfxSheen{from{background-position:150% 0}to{background-position:-100% 0}}
-.bfx-ic{position:absolute;right:6px;top:6px}
-.bfx-ic .bz{--bs:46px}
+/* les bouteilles se posent, tremblent, puis emportent le clip vers le haut ; des traits filent vers le bas */
+.bfx-lane{position:absolute;inset:0;transform:skewX(-14deg)}
+.bfx-lane i{position:absolute;top:0;left:calc(var(--i) * 10% + 3%);width:3px;height:26vh;background:linear-gradient(transparent,var(--rc));opacity:0;animation:bfxFile .42s linear calc(.72s + var(--i) * 53ms) 3 both}
+.bfx-lane i:nth-child(3n){width:6px;height:38vh}.bfx-lane i:nth-child(odd){animation-delay:calc(.8s + (10 - var(--i)) * 41ms)}
+@keyframes bfxFile{0%{transform:translateY(-40vh);opacity:0}20%{opacity:.9}100%{transform:translateY(115vh);opacity:.5}}
+.bfx-card{position:relative;width:150px;height:200px;animation:bfxMonte 1.35s both}
+@keyframes bfxMonte{0%{transform:translateY(24px) scale(.94);opacity:0;animation-timing-function:cubic-bezier(.22,1,.36,1)}22%{transform:none;opacity:1}30%{transform:translate(-1px,3px)}36%{transform:translate(2px,5px)}42%{transform:translate(-2px,8px)}50%{transform:translate(1px,14px) scale(.98,.96);animation-timing-function:cubic-bezier(.2,.8,.2,1)}72%{transform:translateY(-46px) scale(1.02,1.05);animation-timing-function:cubic-bezier(.4,0,.3,1)}100%{transform:none}}
+.bfx-card>img,.bfx-card video,.bfx-ph{display:block;width:100%;height:100%;object-fit:cover;clip-path:var(--ecu);background:#1b1d21}
+.bfx-ic{position:absolute;left:50%;bottom:-74px;transform:translateX(-50%)}
+.bfx-ic .bz{--bs:170px}
 .bfx-txt{position:relative;display:grid;justify-items:center;gap:8px;text-align:center;animation:bfxTxt .45s cubic-bezier(.2,.9,.3,1.2) .55s both}
 @keyframes bfxTxt{from{opacity:0;transform:translateY(14px) scale(.96)}}
 .bfx-txt b{font-family:var(--display);font-style:italic;font-weight:900;font-size:40px;line-height:1;text-transform:uppercase;letter-spacing:.02em;color:#fff;background:#000;padding:6px 18px 6px 22px;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);box-shadow:inset 6px 0 0 var(--rc)}
 .bfx-tier{font-family:var(--display);font-weight:800;font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:#000;background:var(--rc);padding:4px 10px}
 .bfx-legendaire .bfx-tier,.bfx-legendaire .bfx-lane i{background:linear-gradient(115deg,#ffd23f,#ff8a2a 45%,#fff3c4 55%,#ff8a2a 70%,#ffd23f)}
 .bfx-txt small{color:var(--muted);font-size:13.5px;max-width:260px}
-@media (prefers-reduced-motion:reduce){.bfx-lane{display:none}.bfx-card,.bfx-card::after,.bfx-txt{animation:none}}
-
-/* ---------- pastille « Boosté » sur le clip : plaque à la couleur du boost, chevrons qui montent en boucle ---------- */
-.boostchip{gap:6px!important;padding:5px 10px 5px 7px!important;border-radius:0!important;border:0!important;background:var(--bc,#ffd23f)!important;color:#000!important;
-  font-family:var(--display)!important;font-style:italic;font-weight:900!important;font-size:12.5px!important;letter-spacing:.08em!important;text-transform:uppercase!important;
-  clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);box-shadow:none!important;position:relative;overflow:hidden;animation:bchIn .5s cubic-bezier(.2,.9,.3,1.3) both}
-.boostchip .bch{display:block;width:14px;height:14px;overflow:hidden}
-.boostchip .bch svg{display:block;width:14px!important;height:14px!important;fill:currentColor;animation:bchUp 1.2s cubic-bezier(.5,0,.3,1) infinite}
-.boostchip::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.6) 50%,transparent 60%) 0 0/300% 100% no-repeat;animation:bchSheen 3.2s ease-in-out infinite}
-.boostchip.bt-legendaire{background:linear-gradient(115deg,#ffd23f,#ff8a2a 45%,#fff3c4 55%,#ff8a2a 70%,#ffd23f) 0 0/250% 100%!important;animation:bchIn .5s cubic-bezier(.2,.9,.3,1.3) both,bzFoil 3.5s linear infinite}
-@keyframes bchIn{from{transform:scale(.6) translateY(6px);opacity:0}}
-@keyframes bchUp{0%{transform:translateY(100%)}45%,70%{transform:none}100%{transform:translateY(-100%)}}
-@keyframes bchSheen{0%,60%{background-position:150% 0}100%{background-position:-100% 0}}
-@media (prefers-reduced-motion:reduce){.boostchip,.boostchip .bch svg,.boostchip::after{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.bfx-lane{display:none}.bfx-card,.bfx-txt{animation:none}}
+/* ---------- pastille « Boosté » sur le clip : la bouteille dépasse d'une plaque noire ---------- */
+.boostchip{gap:4px!important;padding:5px 11px 5px 5px!important;border-radius:0!important;border:0!important;background:#0a0b0d!important;color:var(--bc,#ffd23f)!important;box-shadow:none!important;
+  font-family:var(--display)!important;font-style:italic;font-weight:800!important;font-size:13px!important;letter-spacing:.04em!important;text-transform:uppercase!important}
+.boostchip .bz{--bs:30px;margin:-10px 0 -6px -2px}
+.clip.on .boostchip .bz img{animation:bchPose .5s cubic-bezier(.34,1.45,.5,1) .25s both}
+@keyframes bchPose{from{transform:translateY(14px) rotate(-18deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.clip.on .boostchip .bz img{animation:none}}
 .top-quests .qe-lv{display:none!important}
-
 /* ---------- objectifs : « Tout récupérer » et son butin ---------- */
 .q-all{margin:12px 0 2px;display:flex;align-items:center;justify-content:center;gap:10px}
 .q-all small{display:grid;place-items:center;min-width:22px;height:22px;padding:0 6px;background:#000;color:#ffd23f;font-family:var(--display);font-style:normal;font-weight:900;font-size:13px}
@@ -238,7 +176,6 @@
 .lm li small{color:var(--rc);font-weight:700;font-size:12px}
 .lm li .bz{--bs:26px}
 .lm-dot{width:12px;height:12px;flex:none;background:var(--rc);clip-path:var(--ecu)}
-
 /* ---- Publier : guide de sa console (upGuide dans app.js) ---- */
 .up-guide{margin:12px 0 4px}
 .up-guide .ug-q{margin:0 0 8px;font:600 13px/1.3 var(--body,inherit);color:var(--dim)}
@@ -247,7 +184,6 @@
 .up-guide .ug-tip{margin-top:10px;font-size:13px;line-height:1.45}
 .up-guide .ug-share{display:block;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);color:#fff}
 .up-guide .ug-share b,.up-guide .ug-tip b{color:#ffd23f}
-
 /* ---- « Exporter pour TikTok » (exportTikTok dans app.js) ---- */
 .xport{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:24px;background:rgba(10,11,13,.82)}
 .xport .xp-card{width:min(360px,100%);padding:22px 20px;background:#131417;border:1px solid rgba(255,255,255,.08)}
@@ -257,7 +193,6 @@
 .xport .xp-bar i{display:block;height:100%;width:0;background:#ffd23f;transition:width .3s}
 .xport .xp-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .xport .xp-act .btn{flex:1 1 auto;justify-content:center;text-decoration:none}
-
 /* ---- cadre Escouade (parrainage, 3 amis) ---- */
 @keyframes escRoll{to{background-position:17px 0}}
 .fl.esc-slots{clip-path:none;left:50%;bottom:calc(var(--s) * -.27);transform:translateX(-50%);display:flex;gap:calc(var(--s) * .04);padding:calc(var(--s) * .035) calc(var(--s) * .05);background:#0a0b0d;border:1px solid #ffd23f}

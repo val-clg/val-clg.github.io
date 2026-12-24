@@ -1,0 +1,14 @@
+/* Cadres et bannières en 3D (js/cosmetiques3d.js) */
+.fl.f3{z-index:1;clip-path:none;inset:calc(var(--s) * -.3);background:center/100% 100% no-repeat}
+.fl.f3-r{background:none;-webkit-mask:center/100% 100% no-repeat;mask:center/100% 100% no-repeat;overflow:hidden}
+.fl.f3-r b{position:absolute;inset:-20% -60%;background:linear-gradient(115deg,transparent 44%,rgba(255,255,255,.75) 50%,transparent 56%);transform:translateX(-60%);animation:f3reflet 5.5s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes f3reflet{0%,55%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
+.bnr.b3 b{position:absolute;inset:0;background:72% 50%/cover no-repeat}
+.bnr.b3::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,7,9,.5),rgba(6,7,9,.12) 55%,transparent 75%),linear-gradient(0deg,rgba(6,7,9,.45),transparent 55%)}
+.rt-banner .bnr.b3::after,.ic-banner .bnr.b3::after{content:none}
+.prof-head .bnr.b3:not([data-r=rare]) b,.q-hero .bnr.b3:not([data-r=rare]) b,.pv-card .bnr.b3:not([data-r=rare]) b{animation:b3derive 16s ease-in-out infinite alternate;transform-origin:78% 55%}
+@keyframes b3derive{to{transform:scale(1.09) translateX(-1.2%)}}
+@media (prefers-reduced-motion:reduce){.fl.f3-r{display:none}.bnr.b3 b{animation:none!important}}
+/* vignettes de l'inventaire : la bannière à ses vraies proportions, sans cadre dans le cadre */
+.ic-banner.big:has(.b3){height:auto;aspect-ratio:15/8;border:0;border-radius:0}
+.ic-banner.big .bnr.b3 b{background-position:50% 50%}

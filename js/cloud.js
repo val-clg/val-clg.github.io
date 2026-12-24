@@ -224,7 +224,7 @@ export function createCloud(cfg) {
         video_url = sb.storage.from("clips").getPublicUrl(path).data.publicUrl; video_path = path;
       }
       const poster_url = await posterP;
-      ok(await sb.from("clips").insert({ id: meta.id, uid, game: meta.game, cat: meta.cat, cap: meta.cap, video_url, video_path, poster_url, ...(meta.music ? { music: meta.music } : {}) }));
+      ok(await sb.from("clips").insert({ id: meta.id, uid, game: meta.game, cat: meta.cat, cap: meta.cap, video_url, video_path, poster_url, ...(meta.music ? { music: meta.music } : {}), ...(meta.plan > Date.now() ? { created_at: new Date(meta.plan).toISOString() } : {}) }));
       return { src: video_url, path: video_path, poster: poster_url };
     },
     view: id => sb.rpc("add_view", { clip: id }).then(() => {}, () => {}),
@@ -241,6 +241,9 @@ export function createCloud(cfg) {
     useBoost: (clip, tier) => sb.rpc("use_boost", { clip, tier }).then(ok),
     boosts: () => all(sb.from("boosts").select("clip_id,uid,tier,ends_at").gt("ends_at", new Date(Date.now() - 864e5).toISOString())),
     equip: (uid, cosmetics) => sb.from("profiles").update({ cosmetics }).eq("id", uid).select("cosmetics").single().then(ok),
+    clipStats: clip => sb.rpc("clip_stats", { clip }).then(ok),
+    // changer la date d'un clip programmé (la base refuse si le clip est déjà sorti)
+    moveClip: (id, t) => sb.from("clips").update({ created_at: new Date(t).toISOString() }).eq("id", id).select("created_at").single().then(ok).then(r => ms(r.created_at)),
     async deleteClip(c) {
       ok(await sb.from("clips").delete().eq("id", c.id));
       await removeClipFile(c.path);

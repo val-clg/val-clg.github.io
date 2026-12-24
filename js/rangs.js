@@ -112,22 +112,46 @@
     return `<div class="nrow t-${n.type} ${n.read ? "" : "unread"}" data-n="${n.id}"><span class="rk-av">${rkIcon(t[0])}</span><span class="txt">${txt}<time>${ago(n.at)}</time></span>${c ? `<span class="thumb">${thumbMedia(c)}</span>` : ""}</div>`;
   }
 
-  /* ---- Super Hype : trois barres jaunes claquent sur la carte ---- */
-  function superFX(sec) {
-    if (!sec || calme()) return; const el = document.createElement("div"); el.className = "sh-fx"; el.setAttribute("aria-hidden", "true"); el.innerHTML = "<i></i><i></i><i></i><b>Super Hype</b>";
-    sec.querySelector(".player").appendChild(el); setTimeout(() => el.remove(), 1150); try { navigator.vibrate?.([14, 50, 14, 50, 22]); } catch (e) {}
+  /* ---- Super Hype : rester appuyé sur le bouton Hype. Il se remplit, puis trois écussons s'encastrent (js/fx3d.js) ---- */
+  function superFX(sec, fin = () => {}) {
+    const b = sec?.querySelector("[data-hype]"); if (!b || calme() || !window.fx3d) return fin();
+    const r = b.getBoundingClientRect(); fx3d.burst(r.left + r.width / 2, r.top + r.height / 2, "super", fin); try { navigator.vibrate?.([14, 146, 16, 144, 30]); } catch (e) {}
   }
-  async function superHype(c) {
+  async function superHype(c, direct) {
     if (c.uid === S.session) return toast("Tu ne peux pas hyper ton propre clip");
     if ((c.hypes || []).some(h => h.u === S.session && h.s)) return toast("Tu as déjà mis une Super Hype sur ce clip");
     if (!superLeft()) return toast("Pas de Super Hype. Like 30 clips dans la semaine pour en gagner une");
-    if (!await ask("Mettre ta Super Hype ?", "Elle compte pour 3 Hypes. Elle est dépensée pour de bon : tu ne pourras pas la reprendre.", "Super Hype")) return;
+    // appuyer jusqu'au bout vaut confirmation ; depuis le menu « ⋯ », on demande
+    if (!direct && !await ask("Mettre ta Super Hype ?", "Elle compte pour 3 Hypes. Elle est dépensée pour de bon : tu ne pourras pas la reprendre.", "Super Hype")) return;
     const av = c.hypes || [], at = Date.now(); Q.inv.super_hype--;
     c.hypes = [...av.filter(h => h.u !== S.session), { u: S.session, at: av.find(h => h.u === S.session)?.at || at, s: 1 }, { u: null, at }, { u: null, at }]; learn(c, 6);
-    superFX($(`#feed .clip[data-id="${c.id}"]`)); setTimeout(() => refreshClip(c), calme() ? 0 : 750); // le rang monte une fois les barres parties
+    store.set("superVu", 9); superFX($(`#feed .clip[data-id="${c.id}"]`), () => refreshClip(c)); // le rang monte quand l'écusson a frappé la plaque
     try { await cloud.superHype(c.id); window.Quests?.poke(); } catch (e) { c.hypes = av; Q.inv.super_hype++; refreshClip(c); toast(/no_super/.test(e.message) ? "Tu n'as plus de Super Hype" : errMsg(e)); }
   }
   window.superLeft = () => (typeof Q !== "undefined" && Q.inv?.super_hype) || 0;
   $("#feed").addEventListener("click", e => { const b = e.target.closest("[data-super]"); if (!b) return; const c = clipById(b.closest(".clip")?.dataset.id); b.closest(".more-wrap")?.classList.remove("open"); b.closest(".acts")?.classList.remove("more"); if (c) superHype(c); });
-  window.Rangs = { monte, vu, change, reperes, trouve, trouvailles, notif, superHype, superFX };
+  /* l'appui long : 180 ms de marge (un toucher reste une Hype), puis 620 ms de charge */
+  let ap = null, bloque = 0;
+  const lacher = () => { if (!ap) return; clearTimeout(ap.t); clearTimeout(ap.t2); ap.b.classList.remove("charge"); ap = null; };
+  $("#feed").addEventListener("pointerdown", e => {
+    const b = e.target.closest("[data-hype]"); if (!b || e.button > 0) return; const c = clipById(b.closest(".clip")?.dataset.id); if (!c || c.uid === S.session || S.guest) return; lacher(); astuce(null);
+    ap = { b, x: e.clientX, y: e.clientY, id: e.pointerId };
+    ap.t = setTimeout(() => {
+      if (!peutSuper(c)) { bloque = performance.now(); lacher(); return toast((c.hypes || []).some(h => h.u === S.session && h.s) ? "Ta Super Hype est déjà sur ce clip" : "Rester appuyé met une Super Hype (×3). Aime 30 clips cette semaine pour en gagner une"); }
+      b.classList.add("charge"); try { navigator.vibrate?.(8); } catch (x) {}
+      ap.t2 = setTimeout(() => { bloque = performance.now(); lacher(); superHype(c, true); }, 620);
+    }, 180);
+  });
+  addEventListener("pointermove", e => { if (ap && e.pointerId === ap.id && Math.hypot(e.clientX - ap.x, e.clientY - ap.y) > 14) lacher(); }, { passive: true });
+  ["pointerup", "pointercancel"].forEach(ev => addEventListener(ev, () => { if (ap?.b.classList.contains("charge")) bloque = performance.now(); lacher(); }));
+  $("#feed").addEventListener("click", e => { if (e.target.closest("[data-hype]") && performance.now() - bloque < 500) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  $("#feed").addEventListener("contextmenu", e => { if (e.target.closest("[data-hype]")) e.preventDefault(); });
+  /* on l'apprend sur le bouton lui-même : une bulle et le bouton qui se remplit tout seul, trois fois au plus, tant que le geste n'a pas été fait */
+  function astuce(sec) {
+    $$(".sx-aide").forEach(x => x.remove()); $$(".hyp.demo").forEach(x => x.classList.remove("demo")); const b = sec?.querySelector("[data-hype].a-super"), n = store.get("superVu", 0) || 0; if (!b || n >= 3) return;
+    store.set("superVu", n + 1); const el = document.createElement("span"); el.className = "sx-aide"; el.setAttribute("role", "status"); el.innerHTML = "Reste appuyé : <b>Super Hype ×3</b>"; b.closest(".acts").appendChild(el); b.classList.add("demo");
+    setTimeout(() => { if (el.isConnected) { el.classList.add("out"); b.classList.remove("demo"); setTimeout(() => el.remove(), 220); } }, 4200);
+  }
+  let dite = false; const proposer = sec => { if (dite || !sec?.querySelector("[data-hype].a-super")) return; setTimeout(() => { if (active === sec && !dite && !document.querySelector(".scrim.open")) { dite = true; astuce(sec); } }, 1600); };
+  window.Rangs = { monte, vu, change, reperes, trouve, trouvailles, notif, superHype, superFX, proposer };
 })();

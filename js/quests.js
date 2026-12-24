@@ -5,9 +5,8 @@
 
 const RAR = { rare: ["Rare", "#5ab0ff"], epique: ["Épique", "#a970ff"], legendaire: ["Légendaire", "#ff8a2a"], unique: ["Unique", "#f4f4f5"] };
 const BOOST_H = { rare: 1, epique: 6, legendaire: 24 };
-// icône de boost : un écusson à la couleur de la rareté, avec 1, 2 ou 3 chevrons qui montent (le clip remonte dans le fil)
-const BOOST_N = { rare: 1, epique: 2, legendaire: 3 };
-const boostIc = t => `<span class="bz bz-${t}" style="--rc:${RAR[t]?.[1] || "#fff"}" aria-hidden="true"><svg><use href="#i-boost${BOOST_N[t] || 2}"/></svg></span>`;
+// icône de boost : des bouteilles de nitro en 3D (1, 2 ou 3 selon la rareté), rendues par outils/objets-3d
+const boostIc = t => `<span class="bz bz-${t}" aria-hidden="true"><img src="assets/fx/nitro_${RAR[t] ? t : "epique"}.webp?v=1" alt="" draggable="false"></span>`;
 window.boostIc = boostIc;
 const ITEMS = {
   boost_rare: { type: "boost", r: "rare", name: "Boost rare", desc: "Ton clip remonte dans « Pour toi » pendant 1 h" },
@@ -154,7 +153,7 @@ function tileInner(id) {
   if (x) return x;
   if (it.type === "boost") return `<span class="rt-boost">${boostIc(it.r)}<small>${BOOST_H[it.r]} h</small></span>`;
   if (it.type === "frame") return avatar({ ...u, cos: { frame: id } }, 30);
-  if (it.type === "banner") return `<i class="rt-banner bn-${id}">${window.bannerArt?.(id) || ""}</i>`;
+  if (it.type === "banner") return `<i class="rt-banner bn-${id}">${window.bannerArt?.(id, true) || ""}</i>`;
   if (it.type === "color") return `<b class="rt-name" data-nc="${id}">Aa</b>`;
   return `<span class="rt-title">${esc(it.name)}</span>`;
 }
@@ -197,28 +196,30 @@ function invBoosts() {
       const k = "boost_" + t, n = Q.inv[k] || 0;
       return `<div class="bcard" style="--rc:${RAR[t][1]}"><span class="bic">${boostIc(t)}</span><b>${RAR[t][0]}</b><small>${BOOST_H[t]} h de boost</small><span class="bqty">×${n}</span><button class="btn sm ${n ? "primary" : "sec"}" data-useboost="${t}" ${n ? "" : "disabled"}>Utiliser</button></div>`;
     }).join("")}</div>
-    <div class="sh-carte"><span class="sh-ic">${icon("bolt")}<b>×3</b></span><span><b>Super Hype ×${Q.inv.super_hype || 0}</b><small>Compte pour 3 Hypes. Sur le clip d'un joueur, touche « ⋯ » puis Super Hype.</small></span></div>
+    <div class="sh-carte"><span class="sh-ic">${icon("bolt")}<b>×3</b></span><span><b>Super Hype ×${Q.inv.super_hype || 0}</b><small>Compte pour 3 Hypes. Sur le clip d'un joueur, reste appuyé sur le bouton Hype.</small></span></div>
     ${act.length ? `<h4 style="margin-top:18px">En cours</h4>${act.map(([c, b]) => `<button class="bact" data-open-clip="${c.id}" style="--rc:${RAR[b.tier][1]}"><span class="bthumb">${thumbMedia(c)}</span><span><b>${esc(c.cap || gameById(c.game).name)}</b><small>Boost ${RAR[b.tier][0].toLowerCase()} · encore ${left(Date.parse(b.ends_at) - Date.now())}</small></span>${boostIc(b.tier)}</button>`).join("")}` : ""}
     <p class="note" style="margin-top:14px">Gagne des boosts en terminant les objectifs du jour, de la semaine et du mois. Le boost s'ajoute au temps restant si le clip est déjà boosté.</p></div>`;
 }
+const RARS = ["rare", "epique", "legendaire", "unique"];
 function invCollection(u, only) {
   return COS_TYPES.filter(([type]) => !only || type === only).map(([type, title]) => {
-      const items = Object.entries(ITEMS).filter(([id, it]) => it.type === type && (it.r !== "unique" || (Q.inv[id] || 0) > 0)); // les uniques : seulement chez ceux qui les ont
-      return `<div class="q-sec"><h4>${title}</h4><div class="cos-grid">${items.map(([id, it]) => {
-        const own = (Q.inv[id] || 0) > 0, on = u.cos?.[type] === id, q = Q.list.find(x => x.item === id), eq = window.canEquip ? canEquip(type) : true;
+      const items = Object.entries(ITEMS).filter(([id, it]) => it.type === type && (it.r !== "unique" || (Q.inv[id] || 0) > 0)) // les uniques : seulement chez ceux qui les ont
+        .sort((a, b) => ((Q.inv[b[0]] || 0) > 0) - ((Q.inv[a[0]] || 0) > 0) || RARS.indexOf(b[1].r) - RARS.indexOf(a[1].r)); // les siens d'abord, puis les plus rares
+      return `<div class="q-sec"><h4>${title}</h4><div class="cos-grid g-${type}">${items.map(([id, it]) => {
+        const own = (Q.inv[id] || 0) > 0, on = u.cos?.[type] === id, q = Q.list.find(x => x.item === id), eq = window.canEquip ? canEquip(type) : true, av = !own && q && q.goal > 1 ? Math.min(1, (q.progress || 0) / q.goal) : 0;
         return `<button class="cos${own ? "" : " locked"}${on ? " on" : ""}" style="--rc:${RAR[it.r][1]}" ${own && eq ? `data-equip="${type}:${id}"` : `data-preview="${id}"`}>
-          <span class="cos-prev">${cosPreview(id, u)}</span><b>${esc(it.name)}</b><small>${own ? on ? "Équipé" : eq ? RAR[it.r][0] : "Débloqué" : q ? esc(q.cat === "Niveau" ? `Niveau ${q.goal}` : q.label) : "Bientôt"}</small></button>`;
+          <span class="cos-prev">${cosPreview(id, u)}</span><b>${esc(it.name)}</b><small>${own ? on ? "Équipé" : eq ? RAR[it.r][0] : "Débloqué" : q ? esc(q.cat === "Niveau" ? `Niveau ${q.goal}` : q.label) : "Bientôt"}</small>${own ? "" : `<i class="cos-av" style="--p:${av}"></i>`}</button>`;
       }).join("")}</div></div>`;
-    }).join("") + `<p class="note">Les cosmétiques se débloquent avec les objectifs de carrière et les paliers de niveau. Touche un objet débloqué pour l'équiper ou le retirer, ou un objet verrouillé pour le voir sur ton profil.</p>`;
+    }).join("") + `<p class="note">Touche un objet verrouillé pour l'essayer sur ton profil avant de le gagner.</p>`;
 }
-const INV_SHORT = { boost: "Boosts", frame: "Cadres", title: "Titres", banner: "Bannières", color: "Pseudos", sign: "Tampons", hype: "Sons", join: "Arrivées", card: "Cartes", emote: "Emotes", unlock: "Fonctions" };
+const INV_SHORT = { boost: "Boosts", frame: "Cadres", title: "Titres", banner: "Bannières", color: "Pseudos", join: "Arrivées", card: "Cartes", emote: "Emotes", unlock: "Fonctions" };
 window.invHTML = () => {
   const u = me(); if (!u || !cloud) return "";
   if (!Q.loaded) { loadQuests(true); return `<div class="q-load"><span class="loader"></span></div>`; }
   const cats = [["boost"], ...COS_TYPES].map(([t]) => t).filter(t => t !== "pad"), cur = cats.includes(Q.invT) ? Q.invT : "boost";
   const count = t => { const l = Object.entries(ITEMS).filter(([id, it]) => it.type === t && (it.r !== "unique" || (Q.inv[id] || 0) > 0)); return t === "boost" ? l.reduce((n, [id]) => n + (Q.inv[id] || 0), Q.inv.super_hype || 0) : `${l.filter(([id]) => (Q.inv[id] || 0) > 0).length}/${l.length}`; };
   return `<div class="inv"><div class="inv-cats" role="tablist">${cats.map(t => `<button role="tab" data-invt="${t}" aria-selected="${t === cur}" class="${t === cur ? "on" : ""}">${INV_SHORT[t] || t}<small>${count(t)}</small></button>`).join("")}</div>
-    ${cur === "piece" ? `<button class="btn primary block at-go" data-atelier>Ouvrir l'Atelier</button>` : ""}${cur === "boost" ? invBoosts() : invCollection(u, cur)}</div>`;
+    <div class="inv-c">${cur === "boost" ? invBoosts() : invCollection(u, cur)}</div></div>`;
 };
 function renderQuests() {
   const el = $("#p-quests"), u = me(); if (!el || !u) return;
@@ -261,9 +262,9 @@ function renderQuests() {
 }
 function cosPreview(id, u) {
   const it = ITEMS[id], x = window.extraCos?.(id, u); if (x) return x;
-  if (it.type === "frame") return avatar({ ...u, cos: { frame: id } }, 40);
+  if (it.type === "frame") return avatar({ ...u, cos: { frame: id } }, 64);
   if (it.type === "title") return `<span class="ptitle" data-r="${it.r}" data-t="${id}" style="--rc:${RAR[it.r][1]}">${esc(it.name)}</span>`;
-  if (it.type === "banner") return `<i class="ic-banner big bn-${id}">${window.bannerArt?.(id) || ""}</i>`;
+  if (it.type === "banner") return `<i class="ic-banner big bn-${id}">${window.bannerArt?.(id, true) || ""}</i>`;
   return `<span class="cname" data-nc="${id}">@${esc(u.handle)}</span>`;
 }
 
@@ -387,7 +388,14 @@ async function equip(type, id) {
 document.addEventListener("click", e => {
   let t;
   if ((t = e.target.closest("[data-qtab]"))) { Q.tab = t.dataset.qtab; return renderQuests(); }
-  if ((t = e.target.closest("[data-invt]"))) { Q.invT = t.dataset.invt; return renderProfile(); }
+  if ((t = e.target.closest("[data-invt]"))) { // seul le contenu change : la barre des catégories reste où elle est, l'onglet choisi glisse au milieu
+    const de = $(".inv-cats .on"), sens = de && de.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : -1, calme = matchMedia("(prefers-reduced-motion:reduce)").matches; if (de === t) return; Q.invT = t.dataset.invt;
+    $$(".inv-cats button").forEach(b => { const on = b === t; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+    const bar = t.parentElement; bar.scrollTo({ left: t.offsetLeft - bar.offsetLeft - (bar.clientWidth - t.offsetWidth) / 2, behavior: calme ? "auto" : "smooth" });
+    const c = $(".inv-c"); c.innerHTML = Q.invT === "boost" ? invBoosts() : invCollection(me(), Q.invT);
+    if (!calme) c.animate([{ opacity: 0, transform: `translateX(${sens * 18}px)` }, { opacity: 1, transform: "none" }], { duration: 240, easing: "cubic-bezier(.22,1,.36,1)" });
+    return;
+  }
   if (e.target.closest("[data-invlink]")) { S.profileUid = S.session; S.profileTab = "inv"; return setView("profile", { keepStack: true }); }
   if ((t = e.target.closest("[data-qper]"))) { Q.per = t.dataset.qper; return renderQuests(); }
   if ((t = e.target.closest("[data-claimall]"))) return claimAll(t);

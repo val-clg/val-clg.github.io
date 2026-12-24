@@ -27,6 +27,9 @@ function errMsg(e) {
   const m = String(e?.message || e || "");
   if (m.includes("reports_once")) return "Tu as déjà signalé ce contenu, on s'en occupe";
   if (m.includes("texte_interdit")) return "Ce texte contient des mots interdits par les règles de Klutchy";
+  if (m.includes("trop_programmes")) return "Tu as déjà 5 clips programmés. Attends qu'un sorte";
+  if (m.includes("trop_loin")) return "Choisis une date dans les 30 jours";
+  if (m.includes("pas_debloque")) return "Cette fonction se débloque dans les objectifs";
   if (m.includes("trop_vite")) return "Tu vas trop vite. Réessaie dans une minute";
   if (m.includes("limite_jour")) return "Tu as atteint la limite du jour. Reviens demain";
   if (/^(Tu envoies trop|Tu as atteint la limite|Klutchy a reçu|Cette vidéo|Cette image|Ce fichier|Image trop|L'envoi est)/.test(m)) return m; // refus du relais des vidéos, déjà en clair
@@ -404,11 +407,12 @@ const rkSrc = k => `assets/ranks/rang_${k}.webp?v=1`; // l'écusson du rang, ren
 const rkIcon = k => `<img class="rk-ic" src="${rkSrc(k)}" alt="" draggable="false">`;
 const rkFrame = t => t[0] === "commun" ? "" : `<i class="rk-frame" aria-hidden="true"><b></b></i>`; // cadre du rang (css/rangs.css)
 const BUBBLE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>`;
+const peutSuper = c => !!(cloud && !S.guest && !c.demo && c.uid !== S.session && window.superLeft?.() && !(c.hypes || []).some(h => h.u === S.session && h.s));
 function clipHTML(c) {
   const g = gameById(c.game), u = userById(c.uid), mine = c.uid === S.session, liked = (c.likes || []).includes(S.session), hyped = (c.hypes || []).some(h => h.u === S.session), hc = (c.hypes || []).length, t = tierOf(c), nc = cmCount(c);
   // le rang du clip n'est plus qu'un petit emblème en haut à droite de la vidéo (détail au survol), la Hype reste le bouton principal
   const nx = TIERS[TIERS.indexOf(t) + 1];
-  const boost = (() => { const b = window.activeBoost?.(c); return b ? `<span class="boostchip bt-${b.tier}" title="Clip boosté"><span class="bch">${icon("boost" + ({ rare: 1, epique: 2, legendaire: 3 }[b.tier] || ""))}</span>Boosté</span>` : ""; })();
+  const boost = (() => { const b = window.activeBoost?.(c); return b ? `<span class="boostchip bt-${b.tier}" title="Clip boosté">${window.boostIc?.(b.tier) || ""}Boosté</span>` : ""; })();
   return `<section class="clip t-${t[0]}" data-id="${c.id}">
     <div class="player${c.demo ? " portrait" : ""}">
       <canvas class="fill" width="48" height="27" aria-hidden="true"></canvas>
@@ -417,11 +421,11 @@ function clipHTML(c) {
       <i class="rk-frame" aria-hidden="true"><b></b></i>
       <button class="rk-badge" data-rank aria-label="Rang ${t[1]} : voir le détail" title="${t[1]} · ${nx ? `${hc} / ${nx[2]} Hypes pour passer ${nx[1]}` : `${hc} Hypes · rang maximum`}">${rkIcon(t[0])}<span class="rk-nom">${t[1]}</span><span class="rk-n">${hc}</span></button>
       <button class="sound" data-sound aria-label="Son">${icon(S.muted ? "muted" : "sound")}</button>
-      <span class="paused-ic" aria-hidden="true"><span class="pz-bars"><i></i><i></i></span><b>Pause</b></span>
+      <span class="pz" aria-hidden="true"><i></i><i></i></span>
       <div class="bar" data-seek><i></i><span class="seek-t"></span></div>
     </div>
     <div class="cbot">
-      <div class="ctop${boost || window.clipStamp?.(u) ? "" : " empty"}">${boost}${window.clipStamp?.(u) || ""}</div>
+      <div class="ctop${boost ? "" : " empty"}">${boost}</div>
       <div class="meta">
         <div class="who"><button class="u" data-user="${u.id}">${avatar(u, 38)}<span class="wn"><span${window.cosName?.(u) || ""}>${esc(u.name || u.handle)}${vb(u)}</span><small>@${esc(u.handle)}</small></span></button>${mine || u === GONE ? "" : `<button class="follow-btn ${isFollowing(S.session, u.id) ? "on" : ""}" data-follow="${u.id}">${isFollowing(S.session, u.id) ? "Abonné" : "Suivre"}</button>`}</div>
         <div class="gline"><button class="gchip" data-game="${g.id}"><span class="mini">${art(g)}</span><span class="gn">${esc(g.name)}</span></button><span class="stats">${ago(c.created)} · ${fmt(c.views || 0)} vues</span></div>
@@ -431,7 +435,7 @@ function clipHTML(c) {
       <div class="acts">
         <button data-like class="${liked ? "liked" : ""}" aria-label="J'aime"><span class="ic">${icon("heart")}</span><span class="n">${fmt(likeCount(c))}</span></button>
         <button data-comments aria-label="${nc} commentaire${nc > 1 ? "s" : ""}"><span class="ic">${icon("chat")}</span><span class="n">${fmt(nc)}</span></button>
-        <button data-hype class="hyp ${hyped ? "hyped" : ""}" aria-label="Hype"><span class="ic">${icon("bolt")}</span><span class="n">${hyped ? "Hypé" : "Hype"}</span></button>
+        <button data-hype class="hyp ${hyped ? "hyped" : ""}${peutSuper(c) ? " a-super" : ""}" aria-label="Hype${peutSuper(c) ? ". Rester appuyé : Super Hype" : ""}"><span class="ic">${icon("bolt")}</span><span class="n">${hyped ? "Hypé" : "Hype"}</span><b class="sx" aria-hidden="true">×3</b></button>
         <div class="more-wrap">
           <button data-more aria-label="Plus d'actions" aria-haspopup="menu" aria-expanded="false"><span class="ic">${icon("dots")}</span></button>
           <div class="more-menu" role="menu">
@@ -439,6 +443,7 @@ function clipHTML(c) {
             <button class="mi" data-share role="menuitem"><span class="ic">${icon("share")}</span><span class="ml">Partager</span></button>
             ${mine && !c.demo ? `<button class="mi" data-tiktok role="menuitem"><span class="ic">${icon("download")}</span><span class="ml">Exporter pour TikTok</span></button>` : ""}
             ${mine && cloud ? `<button class="mi" data-boost role="menuitem"><span class="ic">${icon("boost")}</span><span class="ml">Booster</span></button>` : ""}
+            ${mine && cloud ? window.Createur?.menu(c) || "" : ""}
             ${mine || c.demo || !cloud || S.guest ? "" : `<button class="mi" data-super role="menuitem"><span class="ic">${icon("bolt")}</span><span class="ml">Super Hype${window.superLeft?.() ? ` ×${superLeft()}` : ""}</span></button>`}
             ${mine || c.demo || !cloud ? "" : `<button class="mi" data-report role="menuitem"><span class="ic">${icon("flag")}</span><span class="ml">Signaler</span></button>`}
             ${mine ? `<button class="mi danger" data-del role="menuitem"><span class="ic">${icon("trash")}</span><span class="ml">Supprimer</span></button>` : ""}
@@ -497,7 +502,7 @@ function leaveClip(el) {
 }
 const io = new IntersectionObserver(es => es.forEach(e => {
   const v = e.target.querySelector("video"); if (!v) return;
-  if (e.isIntersecting && e.intersectionRatio > .6) { warm(e.target); countView(e.target); if (active && active !== e.target) leaveClip(active); active = e.target; window.Rangs?.vu(e.target); seenAt = performance.now(); v.muted = S.muted; Player.attach(v, clipById(e.target.dataset.id)); e.target.classList.add("on");
+  if (e.isIntersecting && e.intersectionRatio > .6) { warm(e.target); countView(e.target); if (active && active !== e.target) leaveClip(active); active = e.target; window.Rangs?.vu(e.target); window.Rangs?.proposer?.(e.target); seenAt = performance.now(); v.muted = S.muted; Player.attach(v, clipById(e.target.dataset.id)); e.target.classList.add("on");
     const ok = () => e.target.querySelector(".player").classList.remove("is-paused");
     v.play().then(ok).catch(() => { if (!v.muted) { v.muted = true; S.muted = true; $$("[data-sound]").forEach(x => x.innerHTML = icon("muted")); v.play().then(ok).catch(() => {}); } }); }
   else { v.pause(); e.target._rk?.(); e.target.classList.remove("on"); Player.detach(v); if (active === e.target) { leaveClip(active); active = null; } }
@@ -565,9 +570,14 @@ function renderFeed() {
 function popBtn(c, k, on) { if (on) $(`#feed .clip[data-id="${c.id}"] [data-${k}]`)?.classList.add("pop"); }
 function refreshClip(c) { // re-render one clip in place without losing scroll
   const el = $(`#feed .clip[data-id="${c.id}"]`); if (!el) return;
-  const n = new DOMParser().parseFromString(clipHTML(c), "text/html").querySelector(".clip"), was = TIERS.findIndex(x => el.classList.contains("t-" + x[0])), now = TIERS.indexOf(tierOf(c)), more = el.querySelector(".acts")?.classList.contains("more");
-  for (const k of [".ctop", ".rk-badge", ".stats", ".acts"]) el.querySelector(k)?.replaceWith(n.querySelector(k));
-  if (more) el.querySelector(".acts").classList.add("more");
+  const n = new DOMParser().parseFromString(clipHTML(c), "text/html").querySelector(".clip"), was = TIERS.findIndex(x => el.classList.contains("t-" + x[0])), now = TIERS.indexOf(tierOf(c));
+  // seulement ce qui a changé : remplacer les boutons entiers coupait leur mouvement sous le doigt
+  const pareil = (a, b) => { if (!a || !b) return; if (a.className !== b.className) { const pop = a.classList.contains("pop"); a.className = b.className; pop && a.classList.add("pop"); } for (const k of ["aria-label", "title"]) b.hasAttribute(k) && a.getAttribute(k) !== b.getAttribute(k) && a.setAttribute(k, b.getAttribute(k)); };
+  const texte = s => { const a = el.querySelector(s), b = n.querySelector(s); if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML; };
+  for (const k of [".ctop", ".more-menu"]) { const a = el.querySelector(k), b = n.querySelector(k); if (a && b && a.outerHTML !== b.outerHTML) a.replaceWith(b); }
+  for (const k of [".rk-badge", "[data-like]", "[data-comments]", "[data-hype]"]) pareil(el.querySelector(k), n.querySelector(k));
+  const ri = el.querySelector(".rk-badge .rk-ic"), rn = n.querySelector(".rk-badge .rk-ic"); if (ri && rn && ri.getAttribute("src") !== rn.getAttribute("src")) ri.src = rn.getAttribute("src");
+  [".rk-badge .rk-nom", ".rk-badge .rk-n", ".stats", "[data-like] .n", "[data-comments] .n", "[data-hype] .n"].forEach(texte);
   if (el._rk) return; // une montée de rang est en cours : elle posera le bon rang à la fin
   if (now > was && was >= 0 && window.Rangs) Rangs.change(el, c, was, now); else TIERS.forEach(x => el.classList.toggle("t-" + x[0], x === TIERS[now]));
 }
@@ -575,14 +585,14 @@ function refreshClip(c) { // re-render one clip in place without losing scroll
 function paintFill(el) { const pl = el?.querySelector(".player"), cv = el?.querySelector("canvas.fill"), v = el?.querySelector("video"); if (!pl?.classList.contains("land") || !cv || !v || v.readyState < 2) return; try { cv.getContext("2d").drawImage(v, 0, 0, cv.width, cv.height); } catch (e) {} }
 let fillAt = 0;
 (function loop() { if (active && performance.now() - fillAt > 900) { fillAt = performance.now(); paintFill(active); } if (active) { const v = active.querySelector("video"), b = active.querySelector(".bar i"), c = clipById(active.dataset.id);
-  if (v && b && c) { const st = c.start || 0, en = c.end || v.duration; if (en) b.style.width = Math.max(0, Math.min(100, (v.currentTime - st) / (en - st) * 100)) + "%"; } } requestAnimationFrame(loop); })();
+  if (v && b && c) { const st = c.start || 0, en = c.end || v.duration; if (en && !v.paused) b.style.transform = `scaleX(${Math.max(0, Math.min(1, (v.currentTime - st) / (en - st)))})`; } } requestAnimationFrame(loop); })();
 
 /* ---- seek: drag the progress bar to go back or forward, like TikTok ---- */
 (function () {
   let drag = null;
   const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const seek = (e) => { const r = drag.bar.getBoundingClientRect(), x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), d = drag.v.duration || 0;
-    if (!d) return; drag.v.currentTime = x * d; drag.bar.querySelector("i").style.width = x * 100 + "%"; drag.bar.querySelector(".seek-t").textContent = `${fmtT(x * d)} / ${fmtT(d)}`; };
+    if (!d) return; drag.v.currentTime = x * d; drag.bar.querySelector("i").style.transform = `scaleX(${x})`; drag.bar.querySelector(".seek-t").textContent = `${fmtT(x * d)} / ${fmtT(d)}`; };
   $("#feed").addEventListener("pointerdown", e => {
     const bar = e.target.closest("[data-seek]"); if (!bar) return; const v = bar.closest(".clip").querySelector("video"); if (!v) return;
     e.preventDefault(); e.stopPropagation(); bar.setPointerCapture?.(e.pointerId);
@@ -661,7 +671,7 @@ function toggleHype(c, x, y) {
   c.hypes.push({ u: S.session, at: Date.now() }); persistClip(c); learn(c, 4);
   remote(!c.demo && cloud?.hype(c.id, S.session, true), () => { c.hypes = c.hypes.filter(h => h.u !== S.session); refreshClip(c); });
   window.fx3d?.burst(x, y, "hype"); buzz([12, 40, 16]); notify(c.uid, "hype", { clipId: c.id });
-  refreshClip(c); popBtn(c, "hype", true); window.Quests?.poke(); window.hypeSound?.(); // pas de message : il cachait l'animation et la vidéo
+  refreshClip(c); popBtn(c, "hype", true); window.Quests?.poke(); // pas de message : il cachait l'animation et la vidéo
 }
 function toggleFollow(uid) {
   if (uid === S.session) return;
@@ -1172,12 +1182,12 @@ function renderProfile() {
     hyped: mine ? vide("Aucun clip hypé", "Tu as 3 Hypes par jour. Donne-les aux clips qui méritent de monter.", verLeFil) : vide("Aucun clip hypé", `@${esc(u.handle)} n'a encore hypé aucun clip.`) }[S.profileTab];
   $("#profile").innerHTML = `${NAV.stack.length ? `<button class="iconbtn ghost pback" data-pback aria-label="Retour">${icon("back")}</button>` : ""}
     <div class="prof-head${window.cosBanner?.(u) || ""}">${window.cosBannerVid?.(u) || ""}<span class="pav">${avatar(u, 96)}${cloud && u !== GONE && !u.demo ? `<span class="pav-lvl" title="Niveau">${window.lvlOf?.(u) || 1}</span>` : ""}</span><div style="min-width:0"><h2${window.cosName?.(u) || ""}>${esc(u.name)}${vb(u)}</h2>${mine && cloud ? `<button class="handle acc-btn" data-action="accounts" aria-label="Changer de compte">@${esc(u.handle)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button> ${window.lvlChip?.(u) || ""}` : `<div class="handle">@${esc(u.handle)} ${window.lvlChip?.(u) || ""}</div>`}${window.cosTitle?.(u) || ""}
-      <div class="prof-actions">${mine ? `<button class="btn sec" data-action="editprof">Modifier le profil</button><button class="btn sec" data-action="account" aria-label="Paramètres">Paramètres</button><button class="btn sec" data-view="quests">Objectifs</button>${cloud ? `<button class="btn sec" data-card="${u.id}">Carte</button>` : ""}`
+      <div class="prof-actions">${mine ? `<button class="btn sec" data-action="editprof">Modifier</button><button class="btn sec" data-view="quests">Objectifs</button>${cloud ? `<button class="btn sec" data-card="${u.id}">Carte</button>` : ""}<button class="btn sec prof-gear" data-action="account" aria-label="Paramètres">${icon("gear")}</button>`
         : u === GONE ? "" : `<button class="btn ${isFollowing(S.session, u.id) ? "sec" : "primary"}" data-follow="${u.id}">${isFollowing(S.session, u.id) ? "Abonné" : "Suivre"}</button>${u.demo ? "" : `<button class="btn sec" id="pMsg">Message</button><button class="btn sec" data-card="${u.id}" aria-label="Carte de joueur">Carte</button>${cloud ? `<button class="btn sec pmore" data-pmore="${u.id}" aria-label="Plus d'options">${icon("dots")}</button>` : ""}`}`}</div></div></div>
     ${u.bio ? `<p class="bio">${esc(u.bio)}</p>` : mine ? `<p class="bio" style="color:var(--muted)">Ajoute une bio pour dire à quoi tu joues.</p>` : ""}
     ${tags.length ? `<div class="gtags">${tags.map(p => `<button class="gtag" data-copy="${esc(u.tags[p.k])}" title="Copier"><b style="--pc:${p.c}">${p.label}</b>${esc(u.tags[p.k])}</button>`).join("")}</div>` : ""}
     <div class="stats pstats"><span><b>${fmt(followers(u.id))}</b><small>abonnés</small></span><span><b>${fmt(followingCount(u.id))}</b><small>suivis</small></span><span class="st-like"><b>${fmt(likes)}</b><small>${icon("heart")}j'aime</small></span><span class="st-hype"><b>${fmt(hypes)}</b><small>${icon("bolt")}hypes</small></span></div>
-    ${window.vitrineHTML?.(u, mine) || ""}
+    ${window.vitrineHTML?.(u, mine) || ""}${mine ? window.Createur?.programmes() || "" : ""}
     <div class="ptabs">${tabs.map(([k, l]) => `<button data-ptab="${k}" class="${S.profileTab === k ? "on" : ""}">${l}</button>`).join("")}</div>
     ${S.blocks?.has(u.id) ? `<p class="none">Tu as bloqué @${esc(u.handle)}. Vous ne voyez plus vos contenus et vous ne pouvez plus vous écrire. <button class="link" data-unblock="${u.id}">Débloquer</button></p>`
       : S.blockedBy?.has(u.id) ? `<p class="none">Ce profil n'est pas disponible.</p>`
@@ -1502,7 +1512,7 @@ function openUpload(gameId) {
   if (upFile && !gameId) { $("#upDraft").classList.remove("hidden"); return open("upload"); }
   $("#upDraft").classList.add("hidden");
   upFile = null; upCat = null; upGame = gameId || null; upLimit = 35; upPoster = ""; upPosterOwn = false; $("#coverPick").style.display = "none"; $("#uTitle").value = ""; $("#uSearch").value = ""; $("#preview").style.display = "none"; $("#drop").style.display = ""; $("#file").value = "";
-  window.Editor?.reset(); renderUpGames(); chipCats($("#uCats"), [], id => { upCat = id; checkUp(); }, true); checkUp(); upGuide(); open("upload");
+  window.Editor?.reset(); renderUpGames(); chipCats($("#uCats"), [], id => { upCat = id; checkUp(); }, true); checkUp(); upGuide(); window.Createur?.champ(); open("upload");
 }
 /* Le clip coincé sur la console est ce qui fait abandonner : dans Publier, on demande une fois sur quoi on joue
    et on montre tout de suite comment avoir la vidéo sur son téléphone (le choix est gardé : rsp.platform). */
@@ -1581,7 +1591,7 @@ const UPJOBS = [];
 $("#uPost").onclick = () => {
   if (!upFile) return; grabFrame();
   const sound = window.Editor?.sound(); if (sound) window.Editor.prime();
-  const job = { file: upFile, sound, poster: upPoster, meta: { id: uuid(), uid: S.session, game: upGame, cat: upCat, cap: $("#uTitle").value.trim(), music: sound?.meta || null }, p: 0, stage: "Préparation", state: "run" };
+  const job = { file: upFile, sound, poster: upPoster, meta: { id: uuid(), uid: S.session, game: upGame, cat: upCat, cap: $("#uTitle").value.trim(), music: sound?.meta || null, plan: window.Createur?.plan() || 0 }, p: 0, stage: "Préparation", state: "run" };
   UPJOBS.push(job); upFile = null; $("#pv").pause(); $("#pv").removeAttribute("src"); close("upload"); if (!FEEDS.includes(S.view)) setView("feed");
   runUpload(job);
 };
@@ -1603,14 +1613,17 @@ async function runUpload(job) {
     if (job.sound) { set("Ajout du son", 0); file = await window.Editor.bake(file, job.sound, p => set("Ajout du son", p)); job.file = file; job.sound = null; }
     const big = file.size > 25 * 1024 * 1024;
     file = await prepareVideo(file, p => set("Compression", p * .5));
-    const c = { ...job.meta, likes: [], likesBase: 0, hypes: [], cm: [], nc: 0, views: 0, created: Date.now() };
+    const c = { ...job.meta, likes: [], likesBase: 0, hypes: [], cm: [], nc: 0, views: 0, created: Date.now() }, plus = job.meta.plan > Date.now() + 6e4; if (plus) c.created = job.meta.plan;
     if (cloud) Object.assign(c, await cloud.uploadClip(S.session, c, file, job.poster, p => set("Envoi", (big ? .5 : 0) + p * (big ? .5 : 1))));
     else Object.assign(c, { blob: file, src: URL.createObjectURL(file), poster: job.poster });
+    if (plus) { // programmé : il attend dans le profil, personne d'autre ne le voit
+      (S.prog ||= []).push(c); UPJOBS.splice(UPJOBS.indexOf(job), 1); renderUpPill(); toast(`Programmé : ${Createur.quand(c.created)}`); if (S.view === "profile") renderProfile(); return;
+    }
     if (!clipById(c.id)) { S.clips.unshift(c); persistClip(c); learn(c, 1); }
     job.state = "ok"; renderUpPill(); toast("Clip publié"); window.Quests?.poke(); window.Perm?.afterPublish?.();
     setTimeout(() => { if (UPJOBS[UPJOBS.length - 1] === job && job.state === "ok") { UPJOBS.pop(); renderUpPill(); } }, 6000);
   } catch (e) {
-    job.state = "err"; job.err = e.message === "too_long" ? "Vidéo trop longue : 7 minutes maximum" : e.message === "too_big" ? "Vidéo trop lourde pour ce navigateur" : "Touche pour réessayer"; renderUpPill();
+    job.state = "err"; job.err = e.message === "too_long" ? "Vidéo trop longue : 7 minutes maximum" : e.message === "too_big" ? "Vidéo trop lourde pour ce navigateur" : /trop_programmes|trop_loin|pas_debloque/.test(e.message) ? errMsg(e) : "Touche pour réessayer"; renderUpPill();
   }
 }
 addEventListener("beforeunload", e => { if (UPJOBS.some(j => j.state === "run")) { e.preventDefault(); e.returnValue = ""; } });
@@ -1841,7 +1854,7 @@ async function sync() {
   if (S.session !== who) return; // on a changé de compte pendant le chargement
   // un clip déjà là garde le même objet : ses commentaires chargés restent, et une action en cours s'applique au bon clip
   const clips = d.clips.map(c => { const p = had.get(c.id); return p ? Object.assign(p, c) : c; });
-  Object.assign(S, { users: d.users.concat(DEMO.users), games: d.games, clips: clips.concat(DEMO.visible), follows: d.follows, notifs: d.notifs, saved: { [S.session]: d.saved } });
+  Object.assign(S, { users: d.users.concat(DEMO.users), games: d.games, clips: clips.filter(c => c.created <= Date.now() + 6e4 || c.uid !== who).concat(DEMO.visible), prog: clips.filter(c => c.uid === who && c.created > Date.now() + 6e4), follows: d.follows, notifs: d.notifs, saved: { [S.session]: d.saved } });
   S.blocks = new Set(d.blocks || []); S.blockedBy = new Set(d.blockedBy || []); S.priv = d.priv;
   // les comptes bloqués (dans un sens ou dans l'autre) disparaissent : clips, commentaires, notifications, messages
   if (S.blocks.size || S.blockedBy.size) {
@@ -1882,7 +1895,7 @@ async function catchUp() {
   catching = true;
   try {
     // les heures viennent des lignes du serveur (pas de la montre du téléphone, qui peut être décalée) ; nos propres messages portent la nôtre, on les laisse de côté
-    const d = await cloud.since(S.session, { clips: lastAt(S.clips.filter(c => c.uid !== S.session && !c.demo)), notifs: lastAt(S.notifs), messages: lastAt(S.convos.flatMap(c => c.msgs.filter(m => m.u !== S.session))) });
+    const d = await cloud.since(S.session, { clips: Math.max(0, lastAt(S.clips.filter(c => c.uid !== S.session && !c.demo)) - 35 * 6e4) /* un clip programmé peut sortir avec une date plus ancienne que le dernier vu */, notifs: lastAt(S.notifs), messages: lastAt(S.convos.flatMap(c => c.msgs.filter(m => m.u !== S.session))) });
     for (const t of ["clips", "notifs", "messages"]) for (const r of d[t]) onLive(t, { eventType: "INSERT", new: r });
   } catch (e) { console.warn(e); } finally { catching = false; }
 }
@@ -2027,7 +2040,7 @@ async function doInstall() {
   else open("install");
 }
 const sonsRow = () => $("#acSons").setAttribute("aria-checked", store.get("sons", true) !== false);
-$("#acSons").onclick = () => { store.set("sons", store.get("sons", true) === false); sonsRow(); if (window.sonsOn?.()) window.hypeSound?.(); }; sonsRow();
+$("#acSons").onclick = () => { store.set("sons", store.get("sons", true) === false); sonsRow(); }; sonsRow();
 $("#acInstall").onclick = doInstall; $("#sideInstall").onclick = doInstall;
 renderInstall();
 if ("serviceWorker" in navigator && location.protocol !== "file:") (function () {
