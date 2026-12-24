@@ -2182,7 +2182,7 @@ addEventListener("appinstalled", () => { $("#instCard").classList.add("hidden");
     if (TOP.includes(S.view)) return TOP.map(v => $(`#topbar > [data-view="${v}"]`));
     if (INBOX.includes(S.view)) return INBOX.map(v => $(`#seg > [data-view="${v}"]`)).filter(Boolean);
     if (S.view === "profile") return $$("#profile .ptabs [data-ptab]");
-    if (S.view === "quests") return $$(".q-tabs [data-qtab]");
+    if (S.view === "quests") return $$(".q-per [data-qper]");
     return [];
   };
   const panes = cur => {

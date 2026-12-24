@@ -87,7 +87,55 @@ def camera(loc=(0,0,6.5),vers=(0,0,0),fov=30,flou=None):
 def moteur(w,h,spp=96,transparent=True,vue="Khronos PBR Neutral",expo=0,vol=False):
     sc.render.engine="CYCLES"; cp=bpy.context.preferences.addons["cycles"].preferences; cp.compute_device_type="METAL"; cp.get_devices()
     for d in cp.devices: d.use=True
-    c=sc.cycles; c.device="GPU"; c.samples=spp; c.use_adaptive_sampling=True; c.adaptive_threshold=.02; c.use_denoising=True; c.denoiser="OPENIMAGEDENOISE"; c.max_bounces=10; c.transmission_bounces=8; c.transparent_max_bounces=12; c.sample_clamp_indirect=6; c.caustics_reflective=c.caustics_refractive=False
+    c=sc.cycles; c.device="GPU"; c.samples=spp; c.use_adaptive_sampling=True; c.adaptive_threshold=.02; c.use_denoising=True; c.denoiser="OPENIMAGEDENOISE"; c.denoising_use_gpu=True; c.denoising_prefilter="FAST"; c.denoising_quality="BALANCED"; c.max_bounces=10; c.transmission_bounces=8; c.transparent_max_bounces=12; c.sample_clamp_indirect=6; c.caustics_reflective=c.caustics_refractive=False
     sc.render.resolution_x,sc.render.resolution_y=w,h; sc.render.film_transparent=transparent; sc.view_settings.view_transform=vue; sc.view_settings.exposure=expo; i=sc.render.image_settings; i.file_format="PNG"; i.color_mode="RGBA" if transparent else "RGB"; sc.render.use_persistent_data=True
 def rendu(f): sc.render.filepath=os.path.abspath(f); bpy.ops.render.render(write_still=True)
+# ---------- mouvement : chaque scène inscrit des fonctions f(t), t de 0 à 1, et la boucle se referme sur elle-même ----------
+ANIMS=[]; PI2=2*math.pi
+def anime(f): ANIMS.append(f); return f
+def onde(t,k=1,p=0): return math.sin(PI2*(k*t+p))
+def cle(t,pts):
+    """valeur entre des images clés [(instant, valeur)…], départs et arrivées adoucis, en boucle"""
+    t%=1; pts=sorted(pts); pts=[(pts[-1][0]-1,pts[-1][1])]+pts+[(pts[0][0]+1,pts[0][1])]
+    for (a,x),(b,y) in zip(pts,pts[1:]):
+        if a<=t<=b: u=(t-a)/max(1e-6,b-a); u=u*u*(3-2*u); return x+(y-x)*u
+def coup(t,quand,duree=.12):
+    """0 → 1 → 0, bref, à l'instant voulu (un appui, un battement)"""
+    u=((t-quand)%1)/duree; return math.sin(math.pi*u)**2 if u<1 else 0
+def saut(t,quand,duree=.25):
+    """(hauteur 0-1, écrasement) d'un saut avec élan et réception"""
+    u=((t-quand)%1)/duree
+    if u>=1.35: return 0,0
+    if u<.18: return 0,.16*math.sin(math.pi*u/.36)
+    if u<1: x=(u-.18)/.82; return 4*x*(1-x),.16-.3*x if x<.5 else -.04
+    return 0,.15*math.sin(math.pi*(u-1)/.35)
+def matieres(nom): return [m for m in bpy.data.materials if m.name.split(".")[0]==nom]
+def objets(nom): return [o for o in sc.collection.objects if o.type in("MESH","CURVE") and o.data.materials and o.data.materials[0] and o.data.materials[0].name.split(".")[0]==nom and abs(o.location.y+60)>1]
+def copies(o): return [k for k in sc.collection.objects if k.data==o.data and k!=o]
+def lampes(): return [o for o in sc.collection.objects if o.type=="LIGHT"]
+def enfants(g): return [o for o in sc.collection.objects if o.parent==g]
+def force(m,x): B(m).inputs["Emission Strength"].default_value=x
+def eclat(m): return B(m).inputs["Emission Strength"].default_value
+def plus(m,sock):
+    """ajoute un décalage réglable devant une entrée déjà branchée (nombre ou vecteur)"""
+    src=sock.links[0].from_socket; v=sock.type=="VECTOR"; a=N(m,"ShaderNodeVectorMath" if v else "ShaderNodeMath",operation="ADD"); L(m,src,a.inputs[0]); L(m,a.outputs[0],sock); a.inputs[1].default_value=(0,0,0) if v else 0; return a.inputs[1]
+def pivot(g,l=None,loc=(0,0,0)):
+    """glisse un axe entre un groupe et ses enfants, pour les bouger ensemble"""
+    l=enfants(g) if l is None else l; h=vide(g,loc)
+    for o in l: o.parent=h; o.location-=Vector(loc)
+    return h
+def penche(objs,deg,vit=1):
+    """herbes et fougères : elles se balancent autour de leur pied"""
+    d=[(o,Vector(o.data.splines[0].points[0].co[:3]),i*.37%1) for i,o in enumerate(objs)]
+    def f(t):
+        for o,p,h in d: e=Euler((0,R(deg)*onde(t,vit,h*.5+p.x*.08),R(deg)*.6*onde(t,vit,h))); o.rotation_euler=e; o.location=p-e.to_matrix()@p
+    anime(f)
+def joue(dossier,n,raccord=0):
+    """n images de la boucle (+ quelques-unes en plus quand la scène avance sans revenir : elles se fondent avec le début)"""
+    os.makedirs(dossier,exist_ok=True)
+    for i in range(n+raccord):
+        f=f"{dossier}/{i:04d}.png"
+        if os.path.exists(f): continue
+        for a in ANIMS: a(i/n)
+        rendu(f)
 def args(): return sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []

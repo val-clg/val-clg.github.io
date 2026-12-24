@@ -37,9 +37,16 @@ def projecteur(loc,vers,force,c,angle=20,flou=.4):
 def mouille(c="#0a0b0d",ech=1.2,mini=.03,maxi=.5):
     """sol mouillé : flaques lisses et zones mates"""
     m=mat("mouille",c,spec=.7); n=bruit(m,ech,6,.6); r=rampe(m,n.outputs[0],[(.42,"#000000"),(.6,"#ffffff")]); mr=N(m,"ShaderNodeMapRange"); mr.inputs["To Min"].default_value=mini; mr.inputs["To Max"].default_value=maxi; L(m,r.outputs[0],mr.inputs[0]); L(m,mr.outputs[0],B(m).inputs["Roughness"]); relief(m,bruit(m,30,3).outputs[0],.06,.01); return m
-def braises(n,zone_,c,f,r=(.008,.03),graine=1):
-    rd=random.Random(graine); m=emis("br",c,f); base=pose(sphere(1,10),m); base.location=(0,-60,0)
-    for _ in range(n): copie(base,[rd.uniform(*z) for z in zone_],ech=rd.uniform(*r))
+def braises(n,zone_,c,f,r=(.008,.03),graine=1,sens=1):
+    """poussières de lumière ; sens : 1 elles montent, -1 elles tombent, 0 elles flottent sur place"""
+    rd=random.Random(graine); m=emis("br",c,f); base=pose(sphere(1,10),m); base.location=(0,-60,0); l=[]
+    for _ in range(n): p=[rd.uniform(*z) for z in zone_]; e=rd.uniform(*r); l.append((copie(base,p,ech=e),p,e,p[0]*3.7%1))
+    z0,z1=zone_[2]
+    def bouge(t):
+        for k,(x,y,z),e,h in l:
+            if sens: u=((z-z0)/(z1-z0)+sens*t)%1; k.location=(x+.16*onde(t,1,h),y,z0+u*(z1-z0)); k.scale=(e*min(1,u*7,(1-u)*7),)*3
+            else: k.location=(x+.35*onde(t,1,h),y+.2*onde(t,1,h*2),z+.22*onde(t,2 if h>.5 else 1,h*3)); k.scale=(e*(.35+.65*abs(onde(t,1,h*5))),)*3
+    anime(bouge); return l
 def plastique(c,rug=.22): return mat("pl",c,rug=rug,verni=.8,vernirug=.05)
 def studio(c,forte=1,cote=-1):
     """éclairage des objets posés sur un fond de couleur"""
@@ -76,7 +83,7 @@ def b_arcade():
     A=(("#04122e","#0a4bd6","#12c6ff","#ffd23f","#ff4d6a"),(0,.42,.55,.62,.68)); C=(("#1a0420","#ff2d6a","#ff9f2a","#fff2a8","#3ddc84"),(0,.44,.56,.64,.7)); D=(("#02170c","#0fae5a","#9cff6a","#ffffff","#ffd23f"),(0,.44,.56,.64,.7))
     borne(3.0,-.6,-14,"#d7261e","#ffb03a",A); borne(1.0,1.0,-10,"#ffc400","#ff5a2a",C); borne(-.75,2.3,-7,"#1d6fd8","#7fe0ff",D); borne(-2.4,3.4,-5,"#d7261e","#ffb03a",A)
     tube([(-6,5,3.4),(-1,5,3.4),(0,5,2.7),(9,5,2.7)],.05,emis("n","#ff5a2a",26),lisse=False); tube([(-6,5,3.1),(-1.1,5,3.1),(-.1,5,2.4),(9,5,2.4)],.05,emis("n2","#22c4ff",18),lisse=False)
-    zone((5,-6,5),2,520,"#ffcf9a"); zone((-6,-4,3),2,260,"#5aa8ff"); zone((1,-3,6),4,240,"#ff7a5a",vers=(1,2,0)); brume(.008,"#ffffff"); vue((-2.6,-8.2,.7),(.6,0,.35),46,(8.6,2.2),expo=.55)
+    zone((5,-6,5),2,520,"#ffcf9a"); zone((-6,-4,3),2,260,"#5aa8ff"); zone((1,-3,6),4,240,"#ff7a5a",vers=(1,2,0)); brume(.008,"#ffffff"); vue((-2.6,-8.2,.7),(.6,0,.35),46,(8.6,2.2),expo=.55); return locals()
 def b_chambre():
     monde(.03,0,"#101a30"); bois=mat("bois","#3a2417",rug=.45,verni=.3); n=bruit(bois,3,8,.6,2); relief(bois,n.outputs[0],.1); t=pose(cube((14,4.4,.16),.04),bois); t.location=(1,.6,-1.2)
     noir=plastique("#0d0e11",.35); mur=pose(cube((30,.2,12),0),mat("mur","#232833",rug=.9)); mur.location=(0,4.6,2)
@@ -94,7 +101,7 @@ def b_chambre():
     # fenêtre et ville au loin
     f=vide(None,(-3.2,4.4,2)); pose(cube((4.6,.1,3.4),0),emis("nuit","#0b1730",.7),f); [pose(cube((.12,.2,3.6),.02),noir,f,(x,-.1,0)) for x in (-2.3,0,2.3)]; [pose(cube((4.7,.2,.12),.02),noir,f,(0,-.1,z)) for z in (-1.75,1.75)]
     for _ in range(230): c=rd.choice(("#ffd9a0","#ffb45a","#9fd0ff","#ff7a5a")); pose(cube((.06,.02,.08),0),emis("l",c,rd.uniform(3,12)),f,(rd.uniform(-2.2,2.2),-.06,-1.7+abs(rd.gauss(0,1.1))))
-    zone((2,-.2,.9),3.2,60,"#ffb48a",ty=1.8,vers=(1,-6,-.6)); point((-3,2,-.4),40,"#ff7a3a"); zone((-5,-5,5),3,260,"#5a86ff"); zone((5,-3,5),1.5,190,"#ff9a5a"); zone((-3.2,4,2),3,120,"#4a86e0",vers=(-2,0,-1)); vue((-.9,-8.6,1.3),(.7,0,.1),46,(9.4,2.8),expo=.75)
+    zone((2,-.2,.9),3.2,60,"#ffb48a",ty=1.8,vers=(1,-6,-.6)); point((-3,2,-.4),40,"#ff7a3a"); zone((-5,-5,5),3,260,"#5a86ff"); zone((5,-3,5),1.5,190,"#ff9a5a"); zone((-3.2,4,2),3,120,"#4a86e0",vers=(-2,0,-1)); vue((-.9,-8.6,1.3),(.7,0,.1),46,(9.4,2.8),expo=.75); return locals()
 def b_ruelle():
     monde(.03,0,"#0c1626"); sol=pose(cube((14,60,.1),0),mouille("#0b0d10",.55,.02,.34)); sol.location=(0,18,-1.8); br=mat("mur","#2b2f38",rug=.75); b=N(br,"ShaderNodeTexBrick"); b.inputs["Scale"].default_value=1.6; tc=N(br,"ShaderNodeTexCoord"); mp=N(br,"ShaderNodeMapping"); mp.inputs["Rotation"].default_value=(0,R(90),R(90)); L(br,tc.outputs["Object"],mp.inputs[0]); L(br,mp.outputs[0],b.inputs["Vector"]); relief(br,b.outputs["Fac"],.35,.03).invert=True
     rd=random.Random(7)
@@ -109,7 +116,7 @@ def b_ruelle():
     for x,y in ((.6,14),(-.8,20)): zone((x,y,3),2.5,150,"#ff9a5a",vers=(0,0,0))
     pl=emis("pluie","#a8c8ff",.7); gt=pose(cyl(.006,1,6,0),pl); gt.location=(0,-60,0)
     for _ in range(420): copie(gt,(rd.uniform(-3,3),rd.uniform(-4,12),rd.uniform(-2,5)),(4,6,0),(1,1,rd.uniform(.25,.7)))
-    zone((1.5,1.2,1.8),1.4,80,"#ffd23f",vers=(-2,0,-1.8)); zone((-1.8,3.8,2.4),1.2,90,"#22c4ff",vers=(2,2,-1.8)); zone((1.9,5,3.1),1.6,120,"#ff3a4d",vers=(-1,3,-1.8)); zone((0,-5,8),5,520,"#5a9ad8",vers=(0,6,0)); zone((0,26,6),8,900,"#2a8a9a",vers=(0,0,1)); brume(.02,"#9fd0ff",.45,(12,44,20),(0,16,6)); vue((-.7,-7.6,-.35),(.45,6,.75),50,expo=.75)
+    zone((1.5,1.2,1.8),1.4,80,"#ffd23f",vers=(-2,0,-1.8)); zone((-1.8,3.8,2.4),1.2,90,"#22c4ff",vers=(2,2,-1.8)); zone((1.9,5,3.1),1.6,120,"#ff3a4d",vers=(-1,3,-1.8)); zone((0,-5,8),5,520,"#5a9ad8",vers=(0,6,0)); zone((0,26,6),8,900,"#2a8a9a",vers=(0,0,1)); brume(.02,"#9fd0ff",.45,(12,44,20),(0,16,6)); vue((-.7,-7.6,-.35),(.45,6,.75),50,expo=.75); return locals()
 def b_scene():
     monde(.01,0,"#0a0b10"); sol=pose(cube((30,14,.6),.05),mat("sc","#0c0d11",rug=.16,verni=1)); sol.location=(0,5,-1.9); noir=plastique("#0d0e11",.4)
     for i in range(-4,5):
@@ -126,7 +133,7 @@ def b_scene():
     rc=[emis("c",c,3) for c in ("#ffd23f","#ffffff","#ff8a2a")]; cf=[pose(cube((.09,.01,.05),0),m) for m in rc]
     for c in cf: c.location=(0,-60,0)
     for _ in range(240): copie(rd.choice(cf),(rd.uniform(-7,9),rd.uniform(-1,8),rd.uniform(-1,5)),[rd.uniform(0,360) for _ in range(3)])
-    brume(.014,"#ffffff",.5); vue((-.6,-8.8,.2),(.55,2,.7),44,expo=.25)
+    brume(.014,"#ffffff",.5); vue((-.6,-8.8,.2),(.55,2,.7),44,expo=.25); return locals()
 
 # ---------- matières vivantes ----------
 def b_glace():
@@ -137,7 +144,7 @@ def b_glace():
         return arrondi(maille("cr",bm),.012,2,8)
     for i in range(24): a=rd.gauss(0,36); h=rd.uniform(1.4,4.6)*(1.15-abs(a)/90); o=pose(cristal(h,rd.uniform(.18,.5)*(.6+h/5)),g,lisse=False); o.location=(2.2+a*.042+rd.uniform(-.5,.5),rd.uniform(-.8,2.4),-2.6); o.rotation_euler=(R(rd.uniform(-16,14)),R(a),R(rd.uniform(0,60)))
     for i in range(30): h=rd.uniform(.4,1.4); o=pose(cristal(h,rd.uniform(.12,.3)),g,lisse=False); o.location=(rd.uniform(-7,8),rd.uniform(-1.5,2.5),-2.4); o.rotation_euler=(R(rd.uniform(-25,25)),R(rd.uniform(-30,30)),0)
-    s=pose(cube((40,14,.3),0),mat("neige","#dff3ff",rug=.7,sss=.3)); s.location=(0,3,-2.6); point((2.2,3.6,-1.4),160,"#1fa8ff",.5); zone((-5,-3,5),2,340,"#ffffff",ty=6); zone((6,0,5),1.5,320,"#9fdcff",ty=6); zone((0,7,3),8,260,"#0a7ad6",vers=(0,9,0)); braises(90,((-6,7),(-3,3),(-2,4)),"#ffffff",1.6,(.006,.022)); vue((-.4,-9.4,.1),(.3,0,-.1),36,(9.4,1.6),expo=.1)
+    s=pose(cube((40,14,.3),0),mat("neige","#dff3ff",rug=.7,sss=.3)); s.location=(0,3,-2.6); point((2.2,3.6,-1.4),160,"#1fa8ff",.5); zone((-5,-3,5),2,340,"#ffffff",ty=6); zone((6,0,5),1.5,320,"#9fdcff",ty=6); zone((0,7,3),8,260,"#0a7ad6",vers=(0,9,0)); braises(90,((-6,7),(-3,3),(-2,4)),"#ffffff",1.6,(.006,.022)); vue((-.4,-9.4,.1),(.3,0,-.1),36,(9.4,1.6),expo=.1); return locals()
 def b_lave():
     monde(.02,0,"#1a0a06"); m=mat("croute","#0d0b0b",rug=.72); t=N(m,"ShaderNodeTexCoord"); nz=bruit(m,1.6,5,.6); mx=N(m,"ShaderNodeVectorMath",operation="MULTIPLY_ADD"); mx.inputs[1].default_value=(.45,)*3; L(m,nz.outputs[1],mx.inputs[0]); L(m,t.outputs["Object"],mx.inputs[2]); v=N(m,"ShaderNodeTexVoronoi",feature="DISTANCE_TO_EDGE"); v.inputs["Scale"].default_value=.95; L(m,mx.outputs[0],v.inputs["Vector"]); v2=N(m,"ShaderNodeTexVoronoi",feature="DISTANCE_TO_EDGE"); v2.inputs["Scale"].default_value=3.4; L(m,mx.outputs[0],v2.inputs["Vector"])
     r=rampe(m,v.outputs[0],[(0,"#ffffff"),(.035,"#ffffff"),(.09,"#000000")]); r2=rampe(m,v2.outputs[0],[(0,"#8a8a8a"),(.035,"#000000")]); ma=N(m,"ShaderNodeMath",operation="MAXIMUM"); L(m,r.outputs[0],ma.inputs[0]); L(m,r2.outputs[0],ma.inputs[1]); f=N(m,"ShaderNodeMath",operation="MULTIPLY"); f.inputs[1].default_value=2.2; L(m,ma.outputs[0],f.inputs[0]); L(m,f.outputs[0],B(m).inputs["Emission Strength"]); rampe(m,ma.outputs[0],[(0,"#ff1a00"),(.4,"#ff4a00"),(.8,"#ff9a1a"),(1,"#ffd860")],B(m).inputs["Emission Color"])
@@ -149,7 +156,7 @@ def b_lave():
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=5,radius=1); k=bpy.context.object
         for q in k.data.vertices: q.co*=1+.55*noise.noise(q.co*1.3+Vector((x,y,0)))+.2*noise.noise(q.co*3.7)
         pose(k,ro,None,(x,y,-1.3),(rd.uniform(0,90),0,rd.uniform(0,360)),(e*.8,e*.8,e*1.5))
-    zone((3,13,1.5),12,230,"#ff4a10",ty=4,vers=(0,4,1)); zone((-5,-4,6),3,260,"#8aa8ff"); zone((6,-2,4),1,160,"#ffb48a",ty=5); braises(170,((-6,9),(-3,8),(-1.6,4.2)),"#ff7a1a",3,(.008,.032)); brume(.012,"#ff8a5a",.6); vue((-.8,-7.6,1.1),(.7,3,-.35),42,(8,1.8),expo=.25)
+    zone((3,13,1.5),12,230,"#ff4a10",ty=4,vers=(0,4,1)); zone((-5,-4,6),3,260,"#8aa8ff"); zone((6,-2,4),1,160,"#ffb48a",ty=5); braises(170,((-6,9),(-3,8),(-1.6,4.2)),"#ff7a1a",3,(.008,.032)); brume(.012,"#ff8a5a",.6); vue((-.8,-7.6,1.1),(.7,3,-.35),42,(8,1.8),expo=.25); return locals()
 def b_mercure():
     degrade([(0,"#5a1a10"),(.3,"#ff7a3a"),(.42,"#ffd9b8"),(.5,"#0a1420"),(.6,"#8fc8ea"),(.8,"#ffffff"),(1,"#2a6a9a")],1.0); m=mat("merc","#e9eef6",metal=1,rug=.035); rd=random.Random(21); mb=bpy.data.metaballs.new("mb"); mb.resolution=.06; mb.render_resolution=.045; mb.threshold=.35; o=bpy.data.objects.new("mb",mb); sc.collection.objects.link(o); mb.materials.append(m)
     def el(x,y,z,r): e=mb.elements.new(); e.co=(x,y,z); e.radius=r
@@ -158,7 +165,7 @@ def b_mercure():
     b=pose(sphere(1,48),m); b.location=(0,-60,0)
     for _ in range(34): x=rd.uniform(-5.5,7); copie(b,(x,rd.uniform(-1.8,2),rd.uniform(-2.6,2.8)),ech=rd.choice((.04,.06,.09,.14,.22)))
     fd=mat("f","#0b1a2a",rug=1); t=N(fd,"ShaderNodeTexCoord"); s=N(fd,"ShaderNodeSeparateXYZ"); L(fd,t.outputs["Generated"],s.inputs[0]); rampe(fd,s.outputs[2],[(.2,"#ff6a2a"),(.45,"#8a2f4a"),(.62,"#12304a"),(1,"#04121f")],B(fd).inputs["Emission Color"]); B(fd).inputs["Emission Strength"].default_value=1.1; p=pose(cube((40,.2,16),0),fd); p.location=(0,9,0)
-    zone((-6,-4,2),1,260,"#5ad0ff",ty=8); zone((7,-3,1),1,260,"#ff7a3a",ty=8); zone((1,-2,7),6,420,"#ffffff",ty=1.2); zone((0,-6,-6),6,160,"#ff9a6a"); vue((0,-10.5,.2),(.2,0,0),36,(10.3,2.2),expo=-.05)
+    zone((-6,-4,2),1,260,"#5ad0ff",ty=8); zone((7,-3,1),1,260,"#ff7a3a",ty=8); zone((1,-2,7),6,420,"#ffffff",ty=1.2); zone((0,-6,-6),6,160,"#ff9a6a"); vue((0,-10.5,.2),(.2,0,0),36,(10.3,2.2),expo=-.05); return locals()
 def b_orliquide():
     degrade([(0,"#3a1a00"),(.3,"#ff9a3a"),(.44,"#fff6e0"),(.52,"#5a3408"),(.64,"#ffe2a0"),(.8,"#ffffff"),(1,"#a8783a")],1.05); m=mat("or","#ffbe2e",metal=1,rug=.13)
     def z(x,y):
@@ -166,7 +173,7 @@ def b_orliquide():
     o=pose(grille(420,260,19,12.5,z),m); o.rotation_euler=(R(62),0,R(-6)); o.location=(.4,1.2,0); s=o.modifiers.new("s","SMOOTH"); s.iterations=6
     zone((-6,-5,5),1.6,260,"#fff2c8",ty=8); zone((7,-4,3),1,200,"#ffffff",ty=8); b=pose(sphere(1,48),m); b.location=(0,-60,0); rd=random.Random(2)
     for _ in range(16): copie(b,(rd.uniform(-1,6.5),rd.uniform(-2.6,-1.4),rd.uniform(-1.8,2.6)),ech=rd.choice((.05,.08,.12,.2,.3)))
-    vue((0,-10.5,0),(0,0,0),33,(9.4,2.4),expo=-.15)
+    vue((0,-10.5,0),(0,0,0),33,(9.4,2.4),expo=-.15); return locals()
 
 # ---------- fantastique ----------
 def b_foret():
@@ -185,7 +192,7 @@ def b_foret():
     for _ in range(46):
         x=rd.uniform(-7,8); y=rd.uniform(-2,5)
         for k in range(6): a=rd.uniform(0,6.28); l=rd.uniform(.35,.8); tube([(x,y,-1.95),(x+.35*l*math.cos(a),y+.35*l*math.sin(a),-1.95+.8*l),(x+l*math.cos(a),y+l*math.sin(a),-1.95+.55*l)],.014,fg)
-    projecteur((-3,10,9),(1.0,1,-1.8),5200,"#bfe8ff",34,.6); projecteur((6,12,8),(2,3,-1),3000,"#9fe8c8",26,.6); zone((-6,-5,5),3,420,"#6ac8ff"); zone((0,14,3),10,700,"#2aa890",vers=(0,0,1)); braises(130,((-6,8),(-2.5,6),(-1.6,3.4)),"#c8ff7a",2.4,(.007,.022)); brume(.04,"#c8fff0",.45); vue((-.6,-8.2,-.5),(.6,1,.1),40,(8.2,1.7),expo=.65)
+    projecteur((-3,10,9),(1.0,1,-1.8),5200,"#bfe8ff",34,.6); projecteur((6,12,8),(2,3,-1),3000,"#9fe8c8",26,.6); zone((-6,-5,5),3,420,"#6ac8ff"); zone((0,14,3),10,700,"#2aa890",vers=(0,0,1)); braises(130,((-6,8),(-2.5,6),(-1.6,3.4)),"#c8ff7a",2.4,(.007,.022)); brume(.04,"#c8fff0",.45); vue((-.6,-8.2,-.5),(.6,1,.1),40,(8.2,1.7),expo=.65); return locals()
 def b_epee():
     degrade([(0,"#0a0e16"),(.4,"#3a4a62"),(.55,"#a8c0e0"),(.7,"#24324a"),(1,"#101826")],.34); ro=mat("roche","#3a3d44",rug=.8); relief(ro,bruit(ro,2.4,12,.68).outputs[0],1,.22); rd=random.Random(6)
     def bloc(x,y,z,e,g_):
@@ -201,7 +208,7 @@ def b_epee():
     for i,t in enumerate(("K","L","U","T","C","H")): o=lettres(t,.24,.004,0,ru,(0,-.068,2.2-i*.33)); o.parent=g
     pose(cube((1.5,.2,.2),.07),or_,g,(0,0,2.65)); [pose(sphere(.15,24),or_,g,(x,0,2.65)) for x in (-.78,.78)]; pose(cyl(.085,.85,24,.02),cu,g,(0,0,3.15)); [pose(tore(.09,.018,32,10),or_,g,(0,0,2.85+i*.13),(14,0,0)) for i in range(6)]; pose(sphere(.19,32),or_,g,(0,0,3.68)); pose(sphere(.1,24),mat("gem","#ff2d45","#ff2d45",3,rug=.05,verni=1),g,(0,-.14,3.68)); pose(sphere(.13,24),mat("gem2","#22c4ff","#22c4ff",5,rug=.05,verni=1),g,(0,-.1,2.65))
     projecteur((4.6,5,10),(2.25,.75,0),7200,"#ffe2b0",20,.5); projecteur((-1,7,10),(-1.5,2.6,-2),2200,"#ffd9a0",12,.5); zone((-3.5,-4,1.5),1,420,"#bcd8ff",ty=6,vers=(2.2,.5,.5)); zone((6,-3,1),1.2,340,"#ffb45a",ty=5,vers=(2.2,.5,.5)); point((2.1,.1,-.9),14,"#5ae0ff",.2)
-    he=mat("herbe","#4a5a2a",rug=.8); [tube([(x,y,-2.5),(x+rd.uniform(-.1,.1),y,-2.1),(x+rd.uniform(-.35,.35),y,-2.0+rd.uniform(0,.35))],.012,he) for x,y in ((rd.uniform(-7,8),rd.uniform(-2.5,4)) for _ in range(260))]; braises(70,((-4,7),(-2,5),(-2,3.5)),"#ffd89a",2,(.006,.018)); brume(.013,"#ffffff",.6); vue((-.6,-9.0,-.1),(.45,1,.05),46,(9.2,2.8),expo=.5)
+    he=mat("herbe","#4a5a2a",rug=.8); [tube([(x,y,-2.5),(x+rd.uniform(-.1,.1),y,-2.1),(x+rd.uniform(-.35,.35),y,-2.0+rd.uniform(0,.35))],.012,he) for x,y in ((rd.uniform(-7,8),rd.uniform(-2.5,4)) for _ in range(260))]; braises(70,((-4,7),(-2,5),(-2,3.5)),"#ffd89a",2,(.006,.018)); brume(.013,"#ffffff",.6); vue((-.6,-9.0,-.1),(.45,1,.05),46,(9.2,2.8),expo=.5); return locals()
 def b_portail():
     monde(.03,0,"#160c10"); pi=mat("pierre","#6a6468",rug=.8); relief(pi,bruit(pi,3,12,.7).outputs[0],.9,.12); rd=random.Random(9); C=(2.2,2.2,.25); n=18
     for i in range(n):
@@ -213,7 +220,7 @@ def b_portail():
     for k in range(5): w=5-k*.75; o=pose(cube((w,.75,.26),.05),pi,lisse=False); o.location=(C[0],.3+k*.42,-2.62+k*.2)
     s=pose(grille(80,60,34,22,lambda x,y:(x,y,.25*noise.noise(Vector((x*.6,y*.6,2))))),pi); s.location=(0,5,-2.75)
     for x,y,h,p in ((-3.6,4.4,3.4,4),(6.6,3.4,2.3,-6),(-6.4,6,4.6,-3),(8.4,6,5,3)): o=pose(tour([(.62,-2.8),(.62,-2.5),(.46,-2.35),(.43,h-2.6),(.6,h-2.4),(.6,h-2.15),(0,h-2.15)],20),pi,None,(x,y,0),(0,p,0),lisse=False)
-    zone((2.2,1.7,.25),3.2,110,"#ff7a2a",vers=(.5,-6,-2)); zone((-6,-5,5),2,620,"#7a9aff",ty=5); zone((7,-4,3),1,260,"#ffb48a",ty=5); braises(150,((-2,6),(-2.5,1.6),(-2.4,3.6)),"#ffa02a",3,(.008,.026)); brume(.01,"#ffd0b0",.55); vue((-1.0,-9.6,-.3),(.75,1.5,.05),46,(11.4,2.8),expo=.4)
+    zone((2.2,1.7,.25),3.2,110,"#ff7a2a",vers=(.5,-6,-2)); zone((-6,-5,5),2,620,"#7a9aff",ty=5); zone((7,-4,3),1,260,"#ffb48a",ty=5); braises(150,((-2,6),(-2.5,1.6),(-2.4,3.6)),"#ffa02a",3,(.008,.026)); brume(.01,"#ffd0b0",.55); vue((-1.0,-9.6,-.3),(.75,1.5,.05),46,(11.4,2.8),expo=.4); return locals()
 def b_dragon():
     monde(.12,30); ec=mat("ecaille","#1c4a34",rug=.32,verni=.6,vernirug=.12,metal=.25); oi=N(ec,"ShaderNodeObjectInfo"); rampe(ec,oi.outputs["Random"],[(0,"#0b2a22"),(.55,"#1d5a3c"),(1,"#5a7a2a")],B(ec).inputs["Base Color"]); relief(ec,bruit(ec,7,8,.6).outputs[0],.4,.04)
     # une écaille : goutte bombée avec une arête
@@ -241,7 +248,7 @@ def b_dragon():
     ir=mat("iris","#ff9a1a",rug=.35,verni=1,vernirug=.0); t=N(ir,"ShaderNodeTexCoord"); s=N(ir,"ShaderNodeSeparateXYZ"); L(ir,t.outputs["Object"],s.inputs[0]); at=N(ir,"ShaderNodeMath",operation="ARCTAN2"); L(ir,s.outputs[2],at.inputs[0]); L(ir,s.outputs[0],at.inputs[1]); cx=N(ir,"ShaderNodeCombineXYZ"); mu=N(ir,"ShaderNodeMath",operation="MULTIPLY"); mu.inputs[1].default_value=7; L(ir,at.outputs[0],mu.inputs[0]); L(ir,mu.outputs[0],cx.inputs[0]); sx=N(ir,"ShaderNodeCombineXYZ"); L(ir,s.outputs[0],sx.inputs[0]); L(ir,s.outputs[2],sx.inputs[2]); le=N(ir,"ShaderNodeVectorMath",operation="LENGTH"); L(ir,sx.outputs[0],le.inputs[0]); L(ir,le.outputs["Value"],cx.inputs[1]); nz=N(ir,"ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=2.2; nz.inputs["Detail"].default_value=8; L(ir,cx.outputs[0],nz.inputs["Vector"])
     ad=N(ir,"ShaderNodeMath",operation="MULTIPLY_ADD"); ad.inputs[1].default_value=.55; L(ir,nz.outputs[0],ad.inputs[0]); L(ir,le.outputs["Value"],ad.inputs[2]); rr=rampe(ir,ad.outputs[0],[(.3,"#fff08a"),(.55,"#ffb01a"),(.9,"#e2480a"),(1.0,"#5a0a02")],B(ir).inputs["Emission Color"]); mp=N(ir,"ShaderNodeMapRange"); mp.inputs["From Max"].default_value=1.75; L(ir,ad.outputs[0],mp.inputs[0]); L(ir,mp.outputs[0],rr.inputs[0]); L(ir,rr.outputs[0],B(ir).inputs["Base Color"]); B(ir).inputs["Emission Strength"].default_value=.55
     o=pose(sphere(1.85,96),ir); o.location=(C[0],1.05,0); fe=mat("fente","#000000",rug=.45,spec=.2); f=pose(sphere(1,64),fe); f.location=(C[0]-.12,-.72,.02); f.scale=(.2,.14,1.12); f.rotation_euler=(0,R(8),0)
-    zone((-4,-5,5),1.2,560,"#ffe2b8",ty=5); zone((7,-3,3),1,520,"#ff6a2a",ty=6); zone((1,-4,-5),3,120,"#3ad0a0"); braises(50,((-5,7),(-3,-1),(-2.6,2.6)),"#ff8a2a",3,(.006,.018)); vue((-.2,-10.5,.2),(.35,0,0),39,(10,2.4),expo=.3)
+    zone((-4,-5,5),1.2,560,"#ffe2b8",ty=5); zone((7,-3,3),1,520,"#ff6a2a",ty=6); zone((1,-4,-5),3,120,"#3ad0a0"); braises(50,((-5,7),(-3,-1),(-2.6,2.6)),"#ff8a2a",3,(.006,.018)); vue((-.2,-10.5,.2),(.35,0,0),39,(10,2.4),expo=.3); return locals()
 
 # ---------- espace et futur ----------
 def etoiles(n=500,y=40,graine=2):
@@ -255,7 +262,7 @@ def b_orbite():
     pose(tour([(2.75,0),(3.4,0),(4.6,0)],160),an,g); lu=mat("lune","#a8a6a4",rug=.95); vv=N(lu,"ShaderNodeTexVoronoi"); vv.inputs["Scale"].default_value=4; relief(lu,vv.outputs[0],.8,.1); o=pose(sphere(.38,64),lu); o.location=(-1.7,1.5,1.65)
     # petit vaisseau
     v=vide(None,(-.2,-1.4,-.95),(12,-14,-64)); co=mat("coque","#e8eaee",rug=.35,metal=.4); so=mat("sombre","#1b1d21",rug=.4); pose(tour([(0,1.05),(.1,.9),(.2,.5),(.24,0),(.2,-.6),(.14,-.72),(0,-.72)],32),co,v,(0,0,0),(90,0,0)); pose(cube((1.5,.5,.04),.015),co,v,(0,.35,-.02)); [pose(cube((.09,.8,.12),.03),mat("al","#ffc400",rug=.4),v,(s*.74,.3,0)) for s in (-1,1)]; pose(sphere(.13,24),mat("ver","#0a1420",rug=.03,verni=1),v,(0,-.38,.12),ech=(.8,1.8,.8)); [pose(cyl(.075,.12,20,.01),emis("mo","#5ac8ff",40),v,(s*.12,.72,0),(90,0,0)) for s in (-1,1)]; tube([(-.42,-1.1,-.9),(-2.6,-.3,-.62),(-5.8,1.2,-.25)],.012,emis("tr","#3ab8ff",1.6))
-    l=bpy.data.lights.new("so","SUN"); l.energy=5.5; l.angle=.01; l.color=srgb("#fff0dc")[:3]; o=bpy.data.objects.new("so",l); sc.collection.objects.link(o); o.rotation_euler=(R(62),0,R(-58)); zone((-6,-6,2),3,40,"#5a90ff"); vue((0,-11,0),(.2,0,0),34,expo=.1)
+    l=bpy.data.lights.new("so","SUN"); l.energy=5.5; l.angle=.01; l.color=srgb("#fff0dc")[:3]; o=bpy.data.objects.new("so",l); sc.collection.objects.link(o); o.rotation_euler=(R(62),0,R(-58)); zone((-6,-6,2),3,40,"#5a90ff"); vue((0,-11,0),(.2,0,0),34,expo=.1); return locals()
 def b_neoville():
     monde(.05,0,"#15323a"); rd=random.Random(15); fa=[]
     for k in range(5):
@@ -272,7 +279,7 @@ def b_neoville():
     t=vide(None,(3.0,7.5,0)); [pose(cyl(1.35-.22*k,3.4,6,.03),fa[k%5],t,(0,0,-3+k*3.0),(0,0,30)) for k in range(4)]; [pose(tore(1.42-.22*k,.05),emis("an2","#ffc21f",1.8),t,(0,0,-1.3+k*3.0)) for k in range(3)]; o=lettres("K",1.7,.06,.02,emis("k","#ffc21f",1.6),(3.0,6.05,1.0))
     for _ in range(46): x0=rd.uniform(-9,9); y=rd.uniform(1.5,16); z=rd.choice((-1.6,-.9,.6,1.4,2.3))+rd.uniform(-.1,.1); l=rd.uniform(.5,1.8); av=rd.random()<.5; tube([(x0,y,z),(x0+l,y+.02,z+.01),(x0+l*1.4,y,z)],.016,emis("vo","#ffd08a" if av else "#ff3a2a",3),lisse=False)
     for y,c,z in ((14,"#ff8a3a",-3),(26,"#22c8b8",-1),(30,"#ffb45a",4)): zone((2,y,z),10,620,c,ty=5,vers=(0,0,2))
-    zone((-6,-6,8),4,220,"#5ac8d8"); brume(.028,"#bfe8e8",.5,(60,40,26),(0,20,4)); vue((-.8,-7,1.0),(.6,6,.7),44,expo=.5)
+    zone((-6,-6,8),4,220,"#5ac8d8"); brume(.028,"#bfe8e8",.5,(60,40,26),(0,20,4)); vue((-.8,-7,1.0),(.6,6,.7),44,expo=.5); return locals()
 def b_trounoir():
     monde(.01,0,"#030406"); etoiles(420); C=(2.3,2,.1)
     def disque(nom,r0,r1,f,inc):
@@ -285,46 +292,46 @@ def b_trounoir():
     rd=random.Random(4); ro=mat("ro","#4a4644",rug=.9); relief(ro,bruit(ro,3,8).outputs[0],1,.1)
     for _ in range(26):
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3,radius=1); k=bpy.context.object; [setattr(v,"co",v.co*(1+.5*noise.noise(v.co*1.4+Vector((_,0,0))))) for v in k.data.vertices]; pose(k,ro,None,(rd.uniform(-7,7),rd.uniform(-3.5,1),rd.uniform(-2.6,-.9) if rd.random()<.7 else rd.uniform(1.4,2.6)),[rd.uniform(0,360) for _ in range(3)],rd.uniform(.04,.2))
-    zone((2.3,2,.1),3,240,"#ff9a4a",vers=(-4,-4,-1)); zone((2.3,0,3),2,60,"#ffb46a",vers=(0,-2,-2)); vue((0,-10.5,.55),(.1,0,.05),36,expo=.1)
+    zone((2.3,2,.1),3,240,"#ff9a4a",vers=(-4,-4,-1)); zone((2.3,0,3),2,60,"#ffb46a",vers=(0,-2,-2)); vue((0,-10.5,.55),(.1,0,.05),36,expo=.1); return locals()
 
 # ---------- objets de jeu, posés sur un fond de couleur ----------
 def b_grid(): # GG
-    studio("#d7261e"); fondu("#d7261e"); lettres("GG",4.3,.42,.09,plastique("#ffc400"),(2.0,1.2,.35),(88,0,-16)); vue()
+    studio("#d7261e"); fondu("#d7261e"); lettres("GG",4.3,.42,.09,plastique("#ffc400"),(2.0,1.2,.35),(88,0,-16)); vue(); return locals()
 def b_points(): # Croix directionnelle
     studio("#1f8f7a"); fondu("#1f8f7a"); g=vide(None,(2.5,.6,.35),(52,14,-18)); noir=plastique("#15171b",.3); c=[(-.55,-1.7),(.55,-1.7),(.55,-.55),(1.7,-.55),(1.7,.55),(.55,.55),(.55,1.7),(-.55,1.7),(-.55,.55),(-1.7,.55),(-1.7,-.55),(-.55,-.55)]
-    pose(cyl(2.3,.4,96,.08),plastique("#e9e4d6",.35),g,(0,0,-.35)); pose(en_maille(dalle(c,-.15,.55,.13)),noir,g); pose(sphere(.4,40),plastique("#22252b",.35),g,(0,0,.5),ech=(1,1,.28)); [pose(en_maille(dalle([(-.2,-.13),(.2,-.13),(0,.2)],0,.05,.015)),plastique("#ffc400"),g,(1.2*math.sin(R(-a)),1.2*math.cos(R(a)),.54),(0,0,a)) for a in (0,90,180,270)]; vue()
+    pose(cyl(2.3,.4,96,.08),plastique("#e9e4d6",.35),g,(0,0,-.35)); pose(en_maille(dalle(c,-.15,.55,.13)),noir,g); pose(sphere(.4,40),plastique("#22252b",.35),g,(0,0,.5),ech=(1,1,.28)); [pose(en_maille(dalle([(-.2,-.13),(.2,-.13),(0,.2)],0,.05,.015)),plastique("#ffc400"),g,(1.2*math.sin(R(-a)),1.2*math.cos(R(a)),.54),(0,0,a)) for a in (0,90,180,270)]; vue(); return locals()
 def b_diag(): # Pause
-    studio("#ffb400"); fondu("#ffb400"); m=plastique("#111215",.2); [pose(cube((.95,.9,3.5),.16,5),m,vide(None,(x,.8,.4),(0,13,-20))) for x in (1.45,3.25)]; vue()
+    studio("#ffb400"); fondu("#ffb400"); m=plastique("#111215",.2); [pose(cube((.95,.9,3.5),.16,5),m,vide(None,(x,.8,.4),(0,13,-20))) for x in (1.45,3.25)]; vue(); return locals()
 def b_lignes(): # Pièce
     studio("#0f5f8a"); fondu("#0f5f8a"); m=mat("or","#ffb01e",metal=1,rug=.16); rd=random.Random(3)
     def piece(loc,rot,e): g=vide(None,loc,rot); g.scale=(e,)*3; pose(tour([(0,-.09),(1.15,-.09),(1.2,-.16),(1.38,-.16),(1.44,-.1),(1.44,.1),(1.38,.16),(1.2,.16),(1.15,.09),(0,.09)],96),m,g); [pose(en_maille(texte("K",1.7,.05,.02,POLICE)),m,g,(-.05,0 if s>0 else 0,s*.12),(0 if s>0 else 180,0,0),lisse=False) for s in (1,-1)]
-    piece((2.5,.4,.75),(64,-14,0),1.15); [piece(l,r,e) for l,r,e in (((.0,1.6,2.3),(20,40,0),.5),((4.8,1.4,2.2),(75,30,0),.55),((-1.0,.6,-.5),(80,-50,0),.45),((4.9,-.4,-.7),(60,40,0),.5),((1.0,-.6,-1.35),(4,3,0),.55),((1.25,-.5,-1.15),(3,-5,20),.55),((3.3,-.8,-1.38),(2,4,0),.55),((-2.6,2,1.4),(40,20,0),.35))]; vue(expo=-.05)
+    piece((2.5,.4,.75),(64,-14,0),1.15); [piece(l,r,e) for l,r,e in (((.0,1.6,2.3),(20,40,0),.5),((4.8,1.4,2.2),(75,30,0),.55),((-1.0,.6,-.5),(80,-50,0),.45),((4.9,-.4,-.7),(60,40,0),.5),((1.0,-.6,-1.35),(4,3,0),.55),((1.25,-.5,-1.15),(3,-5,20),.55),((3.3,-.8,-1.38),(2,4,0),.55),((-2.6,2,1.4),(40,20,0),.35))]; vue(expo=-.05); return locals()
 MONSTRES=[["..#....#..","...#..#...","..######..",".##o##o##.","##########","#.######.#","#.#....#.#","...#..#..."],["...####...",".########.","##o####o##","##########","..##..##..",".##.##.##.","##......##"],["....##....","...####...","..######..",".##o##o##.",".########.","...#..#...","..#.##.#..",".#.#..#.#."]]
 def b_scan(): # Cortège de petits monstres
     studio("#2b3fbf"); fondu("#1f3a8a"); y=plastique("#0d0e11",.15)
     for i,(k,c,x,e) in enumerate(((0,"#ff4d6a",4.1,1.0),(1,"#ffc400",1.9,.92),(2,"#3ddc84",-.1,.8),(0,"#ff8a2a",-1.9,.7),(1,"#f4f4f5",-3.5,.6),(2,"#ff4d6a",-4.9,.5))): g=voxels(MONSTRES[k],.25*e,{"#":plastique(c,.25),"o":y},1.6); g.location=(x,.4+i*.5,-1.6+.25*e*len(MONSTRES[k])/2+(.22*e if i%2 else 0)); g.rotation_euler=(0,R(5 if i%2 else -5),R(-26))
-    vue(expo=.05)
+    vue(expo=.05); return locals()
 def b_carbon(): # Rejouer
-    studio("#e2480a"); fondu("#ff7a1a"); g=vide(None,(2.5,.7,.5),(80,0,-20)); m=plastique("#f7f3e8",.2); p=[(1.45*math.cos(R(a)),1.45*math.sin(R(a))) for a in range(60,361,6)]; q=[(.85*math.cos(R(a)),.85*math.sin(R(a))) for a in range(360,59,-6)]; pose(en_maille(dalle(p+q,-.35,.35,.1)),m,g); pose(en_maille(dalle([(-.75,-.6),(.75,-.6),(0,.62)],-.35,.35,.1)),m,g,(1.15*math.cos(R(57))+.18,1.15*math.sin(R(57))+.14,0),(0,0,-118)); vue()
+    studio("#e2480a"); fondu("#ff7a1a"); g=vide(None,(2.5,.7,.5),(80,0,-20)); m=plastique("#f7f3e8",.2); p=[(1.45*math.cos(R(a)),1.45*math.sin(R(a))) for a in range(60,361,6)]; q=[(.85*math.cos(R(a)),.85*math.sin(R(a))) for a in range(360,59,-6)]; pose(en_maille(dalle(p+q,-.35,.35,.1)),m,g); pose(en_maille(dalle([(-.75,-.6),(.75,-.6),(0,.62)],-.35,.35,.1)),m,g,(1.15*math.cos(R(57))+.18,1.15*math.sin(R(57))+.14,0),(0,0,-118)); vue(); return locals()
 def b_circuit(): # Drapeau à damier
     studio("#101214",1.1); fondu("#2f9e5a"); m=mat("dam","#ffffff",rug=.6); t=N(m,"ShaderNodeUVMap"); c=N(m,"ShaderNodeTexChecker"); c.inputs["Scale"].default_value=12; c.inputs[1].default_value=srgb("#0d0e11"); c.inputs[2].default_value=srgb("#f7f7f4"); nx,ny=120,70; o=grille(nx,ny,6.6,3.9,lambda x,y:(x,y,(.12+.055*(x+3.3))*math.sin(x*1.75+y*.45)+.1*math.sin(x*3.3-y*1.2))); uv=o.data.uv_layers.new(name="u")
     for lp in o.data.loops: v=o.data.vertices[lp.vertex_index].co; uv.data[lp.index].uv=(v.x/6.6+.5,(v.y/3.9)*.59+.5)
-    L(m,uv and t.outputs[0],c.inputs[0]); L(m,c.outputs[0],B(m).inputs["Base Color"]); s=o.modifiers.new("s","SOLIDIFY"); s.thickness=.03; pose(o,m); g=vide(None,(-.6,1.1,-1.6),(0,14,-14)); o.parent=g; o.location=(3.35,0,2.95); o.rotation_euler=(R(90),0,0); pose(cyl(.075,6.4,24,.02),mat("ma","#e8eaee",metal=1,rug=.2),g,(0,0,1.9)); pose(sphere(.15,24),plastique("#ffc400"),g,(0,0,5.1)); vue((0,-11,.6),(0,0,.35),45)
+    L(m,uv and t.outputs[0],c.inputs[0]); L(m,c.outputs[0],B(m).inputs["Base Color"]); s=o.modifiers.new("s","SOLIDIFY"); s.thickness=.03; pose(o,m); g=vide(None,(-.6,1.1,-1.6),(0,14,-14)); o.parent=g; o.location=(3.35,0,2.95); o.rotation_euler=(R(90),0,0); pose(cyl(.075,6.4,24,.02),mat("ma","#e8eaee",metal=1,rug=.2),g,(0,0,1.9)); pose(sphere(.15,24),plastique("#ffc400"),g,(0,0,5.1)); vue((0,-11,.6),(0,0,.35),45); return locals()
 def b_damier(): # Boutons A B X Y
     studio("#c9c4b6"); fondu("#e6dfcc"); g=vide(None,(2.5,.5,.4),(56,10,-16)); pose(cube((5.2,5.2,.5),.24,6),plastique("#24262c",.4),g,(0,0,-.35))
     for t,c,x,y in (("A","#2fbf5a",0,-1.25),("B","#e2342a",1.25,0),("X","#2a6fe2",-1.25,0),("Y","#ffb400",0,1.25)): pose(cyl(.86,.3,72,.05),plastique("#0d0e11",.3),g,(x,y,-.08)); pose(tour([(0,.62),(.4,.6),(.64,.5),(.72,.34),(.72,0),(0,0)],72),mat("b",c,rug=.12,verni=1,trans=.15),g,(x,y,0)); pose(en_maille(texte(t,.8,.015,.006,POLICE)),plastique("#ffffff",.3),g,(x-.02,y,.6),lisse=False)
-    vue()
+    vue(); return locals()
 def b_topo(): # Trophée
     studio("#5a0f1c",1.1); fondu("#8a1426"); or_=mat("or","#ffb52e",metal=1,rug=.13); g=vide(None,(2.5,.5,-1.6)); g.scale=(1.35,)*3; pose(cube((1.3,1.3,.5),.05),plastique("#111215",.2),g,(0,0,.25)); pose(cube((.7,.02,.22),.01),or_,g,(0,-.66,.25)); pose(tour([(0,.5),(.5,.5),(.5,.6),(.25,.7),(.12,.9),(.12,1.08),(.24,1.2),(.6,1.5),(.8,1.95),(.86,2.6),(.8,2.6),(.72,2.0),(.45,1.6),(0,1.5)],96),or_,g)
     for s in (-1,1): tube([(s*.78,0,2.35),(s*1.3,0,2.45),(s*1.38,0,1.9),(s*.95,0,1.55),(s*.58,0,1.48)],.075,or_).parent=g
-    e=[(math.sin(k*math.pi/5)*(.36 if k%2==0 else .15),math.cos(k*math.pi/5)*(.36 if k%2==0 else .15)) for k in range(10)]; pose(en_maille(dalle(e,-.03,.05,.02)),plastique("#e2342a",.15),g,(0,-.78,2.05),(83,0,0)); vue(expo=-.05)
+    e=[(math.sin(k*math.pi/5)*(.36 if k%2==0 else .15),math.cos(k*math.pi/5)*(.36 if k%2==0 else .15)) for k in range(10)]; pose(en_maille(dalle(e,-.03,.05,.02)),plastique("#e2342a",.15),g,(0,-.78,2.05),(83,0,0)); vue(expo=-.05); return locals()
 def b_soleil(): # Numéro 1 sur le podium
-    studio("#1f7a4a"); fondu("#146b43"); b=plastique("#f7f3e8",.35); [pose(cube((1.75,1.7,h),.05),b,None,(x,1.2,-1.6+h/2),(0,0,0),lisse=False) for x,h in ((2.5,1.35),(.65,.85),(4.35,.55))]; lettres("1",3.4,.4,.09,mat("or","#ffc02e",metal=.85,rug=.3,verni=1),(2.5,1.1,1.0),(90,0,-14)); [lettres(t,.7,.03,.01,plastique("#e2342a",.3),(x,.32,z)) for t,x,z in (("2",.65,-1.15),("3",4.35,-1.3))]; vue((0,-11,.6),(0,0,.2),43)
+    studio("#1f7a4a"); fondu("#146b43"); b=plastique("#f7f3e8",.35); [pose(cube((1.75,1.7,h),.05),b,None,(x,1.2,-1.6+h/2),(0,0,0),lisse=False) for x,h in ((2.5,1.35),(.65,.85),(4.35,.55))]; lettres("1",3.4,.4,.09,mat("or","#ffc02e",metal=.85,rug=.3,verni=1),(2.5,1.1,1.0),(90,0,-14)); [lettres(t,.7,.03,.01,plastique("#e2342a",.3),(x,.32,z)) for t,x,z in (("2",.65,-1.15),("3",4.35,-1.3))]; vue((0,-11,.6),(0,0,.2),43); return locals()
 COEUR=["..##..##..",".#oo##oo#.","#oooooooo#","#ooioooo.#","#oioooooo#",".#oooooo#.","..#oooo#..","...#oo#...","....##...."]; COEUR=[l.replace(".#","o#") if i==3 else l for i,l in enumerate(COEUR)]
 def b_glitch(): # Cœur en pixels
     studio("#ff9ab8",.95); fondu("#ff8fb0"); g=voxels(COEUR,.44,{"#":plastique("#16110f",.25),"o":plastique("#e8203a",.15),"i":plastique("#ffffff",.15)},2.0); g.location=(2.5,.8,.4); g.rotation_euler=(0,R(-7),R(-27))
     for x,z,e,r in ((-.6,-1.12,.12,14),(-2.0,-1.12,.12,-12)): k=voxels(COEUR,e,{"#":plastique("#16110f",.25),"o":plastique("#e8203a",.15),"i":plastique("#ffffff",.15)},2.0); k.location=(x,.4,z); k.rotation_euler=(0,0,R(r-10))
-    vue()
+    vue(); return locals()
 def b_etoiles(): # Manette
     studio("#2a6fe2"); fondu("#1c5fd0"); g=vide(None,(2.5,.4,.45),(58,8,-22)); co=plastique("#f4f1e8",.3); no=plastique("#16181c",.3)
     c=[(-1.1,.95),(1.1,.95),(1.75,.85),(2.15,.3),(2.45,-.75),(2.3,-1.4),(1.85,-1.55),(1.45,-1.25),(.95,-.55),(-.95,-.55),(-1.45,-1.25),(-1.85,-1.55),(-2.3,-1.4),(-2.45,-.75),(-2.15,.3),(-1.75,.85)]
@@ -334,22 +341,30 @@ def b_etoiles(): # Manette
     pose(en_maille(dalle([(-.17,-.5),(.17,-.5),(.17,-.17),(.5,-.17),(.5,.17),(.17,.17),(.17,.5),(-.17,.5),(-.17,.17),(-.5,.17),(-.5,-.17),(-.17,-.17)],0,.14,.04)),no,g,(-1.35,.35,.34))
     for k,x,y in (("#ffb400",0,.36),("#2fbf5a",0,-.36),("#e2342a",.36,0),("#2a6fe2",-.36,0)): pose(cyl(.17,.18,40,.05),plastique(k,.12),g,(1.35+x,.35+y,.38))
     for x in (-.68,.68): pose(cyl(.42,.08,48,.03),no,g,(x,-.32,.36)); pose(cyl(.15,.3,32,.02),no,g,(x,-.32,.5)); pose(tour([(0,.06),(.24,.05),(.33,.11),(.36,.05),(.33,-.04),(0,-.04)],48),no,g,(x,-.32,.68))
-    pose(en_maille(dalle([(-.18,-.15),(.12,-.15),(.18,.15),(-.12,.15)],0,.06,.02)),plastique("#ffc400"),g,(0,.42,.36)); [pose(cube((.95,.4,.3),.1,5),no,g,(s*1.45,.98,.0),(0,0,-s*8)) for s in (-1,1)]; vue()
+    pose(en_maille(dalle([(-.18,-.15),(.12,-.15),(.18,.15),(-.12,.15)],0,.06,.02)),plastique("#ffc400"),g,(0,.42,.36)); [pose(cube((.95,.4,.3),.1,5),no,g,(s*1.45,.98,.0),(0,0,-s*8)) for s in (-1,1)]; vue(); return locals()
 def b_manche(): # Manche 3
-    studio("#ff6a3a"); fondu("#5a2ea6" if False else "#c23a1e"); lettres("3",4.6,.45,.1,plastique("#f7f3e8",.18),(2.8,1.0,.4),(88,0,-18)); lettres("MANCHE",1.0,.14,.03,plastique("#ffc400",.2),(.3,-.3,-1.05),(90,0,-8)); vue()
+    studio("#ff6a3a"); fondu("#5a2ea6" if False else "#c23a1e"); lettres("3",4.6,.45,.1,plastique("#f7f3e8",.18),(2.8,1.0,.4),(88,0,-18)); lettres("MANCHE",1.0,.14,.03,plastique("#ffc400",.2),(.3,-.3,-1.05),(90,0,-8)); vue(); return locals()
 def b_continue(): # Continue ?
     monde(.03,0,"#0a1420"); m=mouille("#0c0f14",.6,.03,.25); fondu("#0c0f14",-1.7,3.6,m); s=.42; seg=lambda x,z,h,al,g:pose(cube((.2,.16,1.0) if h else (1.0,.16,.2),.07),emis("s","#ff2a10",2.6) if al else mat("e","#1c1210",rug=.4),g,(x,0,z))
     g=vide(None,(3.4,.9,.35),(0,0,-16)); g.scale=(1.25,)*3; [seg(x,z,h,a,g) for x,z,h,a in ((0,1.2,0,1),(-.6,.6,1,1),(.6,.6,1,1),(0,0,0,1),(-.6,-.6,1,0),(.6,-.6,1,1),(0,-1.2,0,1))]; pose(cube((2.2,.3,3.2),.1),plastique("#0d0e11",.3),g,(0,.2,0))
-    lettres("CONTINUE ?",.9,.05,.012,emis("t","#ffc21f",1.7),(-.35,.4,.15),(90,0,-6)); zone((3.2,.4,.4),2,130,"#ff4a2a",vers=(2,-5,-2)); zone((-5,-4,4),2,60,"#5a90ff",ty=5); vue((0,-11,.3),(0,0,0),44,expo=.3)
+    lettres("CONTINUE ?",.9,.05,.012,emis("t","#ffc21f",1.7),(-.35,.4,.15),(90,0,-6)); zone((3.2,.4,.4),2,130,"#ff4a2a",vers=(2,-5,-2)); zone((-5,-4,4),2,60,"#5a90ff",ty=5); vue((0,-11,.3),(0,0,0),44,expo=.3); return locals()
 def b_record(): # Nouveau record : tableau à palettes
     studio("#0d0e11",.9); fondu("#1a7f8a"); g=vide(None,(1.6,.7,.35),(0,0,-15)); pose(cube((7.2,.8,2.5),.14,5),plastique("#111215",.3),g); pa=mat("pal","#1f2126",rug=.55); pb=mat("pal2","#282b31",rug=.5)
     for i,t in enumerate("999999"):
         x=-2.85+i*1.14; pose(cube((1.0,.12,.86),.06),pb,g,(x,-.42,.45)); pose(cube((1.0,.12,.86),.06),pa,g,(x,-.42,-.45)); o=lettres(t,1.75,.012,.004,plastique("#ffc400",.3),(x-.03,-.5,0)); o.parent=g; pose(cube((1.02,.05,.028),0),plastique("#050506",.5),g,(x,-.515,0))
-    [pose(sphere(.13,20),mat("am","#fff2c0","#ffc85a",1.6,rug=.3),g,(-3.45+i*.627,-.1,z)) for i in range(12) for z in (1.42,-1.42)]; o=lettres("NOUVEAU RECORD",.62,.05,.015,plastique("#f7f3e8",.25),(0,-.1,1.95)); o.parent=g; vue((0,-11,.6),(0,0,.45),45)
+    [pose(sphere(.13,20),mat("am","#fff2c0","#ffc85a",1.6,rug=.3),g,(-3.45+i*.627,-.1,z)) for i in range(12) for z in (1.42,-1.42)]; o=lettres("NOUVEAU RECORD",.62,.05,.015,plastique("#f7f3e8",.25),(0,-.1,1.95)); o.parent=g; vue((0,-11,.6),(0,0,.45),45); return locals()
 
+exec(open(os.path.join(ICI,"anim_bannieres.py")).read())
 if __name__=="__main__":
     tous=[k for k in list(globals()) if k.startswith("b_") and callable(globals()[k])]; liste=tous if ids=="tout" else ids.split(",")
+    # 5e réglage : dossier des images animées (« images », puis combien par boucle ; 0 = la durée prévue pour chaque scène)
+    NB=int(args()[4]) if len(args())>4 else None
     for i in liste:
         for d in (bpy.data.objects,bpy.data.lights,bpy.data.meshes,bpy.data.curves,bpy.data.materials,bpy.data.metaballs,bpy.data.cameras):
             for x in list(d): d.remove(x)
-        globals()[i](); rendu(f"{out}/{i}.png"); print("RENDU",i,len(bpy.data.objects),flush=True)
+        ANIMS.clear(); v=__import__("types").SimpleNamespace(**globals()[i]()); globals()["m_"+i](v)
+        if NB is None:
+            for a in ANIMS: a(0)
+            rendu(f"{out}/{i}.png")
+        else: sc.cycles.max_bounces=6; sc.cycles.adaptive_threshold=.04; joue(f"{out}/{i}",NB or DUREE.get(i,80),0 if NB else RACCORD.get(i,0))
+        print("RENDU",i,len(bpy.data.objects),flush=True)

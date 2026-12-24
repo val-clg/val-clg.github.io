@@ -1,0 +1,93 @@
+/* Page Objectifs : Pass, Missions, Collection (js/pass.js) */
+#p-quests .q-per{margin-top:4px!important;gap:22px!important}
+#p-quests .q-per button{font-size:19px!important;min-height:44px}
+#p-quests .q-all{margin:14px 0 0}
+/* tête du pass : la saison à gauche, où on en est à droite */
+.ps-tete{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin:18px 0 12px}
+.ps-tete h2{font:italic 800 30px/1 var(--display);text-transform:uppercase}
+.ps-tete small{color:var(--muted);font-size:13.5px}
+.ps-niv{display:grid;gap:5px;width:148px;text-align:right}
+.ps-niv b{font:700 17px/1 var(--display);text-transform:uppercase}.ps-niv b i{font-style:normal;color:var(--dim)}
+.ps-niv .q-xpbar{border-radius:0;transform:skewX(-20deg)}
+/* la récompense choisie, en grand */
+.ps-scene{position:relative;aspect-ratio:15/8;overflow:hidden;background:#131417;isolation:isolate;border-bottom:3px solid var(--rc)}
+.ps-obj{position:absolute;inset:0;display:grid;place-items:center;z-index:-1}
+.ps-scene:not(.t-banner) .ps-obj{padding-bottom:44px}
+.ps-scene.t-banner .bnr{position:absolute;inset:0}
+.ps-scene.t-banner .bnr.b3 b{background-position:50% 50%}.ps-scene.t-banner .bnr.b3>video{object-position:50% 50%}
+.ps-scene.t-banner .bnr.b3::after{background:linear-gradient(0deg,rgba(6,7,9,.86),rgba(6,7,9,.3) 34%,transparent 56%)}
+.ps-obj .av{overflow:visible}.ps-obj .ptitle{scale:1.7}.ps-obj .bz{--bs:104px}.ps-obj .sh-ic{scale:2.2}
+.ps-nom{font:italic 800 40px/1 var(--display);text-transform:uppercase}
+.ps-info{position:absolute;left:14px;right:14px;bottom:11px;display:grid;grid-template-columns:1fr auto;gap:1px 12px;align-items:end}
+.ps-info h3{font:italic 800 25px/1 var(--display);text-transform:uppercase}
+.ps-info small{color:#d5d7dc;font-size:13.5px;text-align:right}
+.ps-ou{grid-column:1/-1;font:700 13px var(--display);text-transform:uppercase;letter-spacing:.04em;color:#d5d7dc}
+.ps-ou.prime{color:var(--accent)}
+/* la piste : gratuit en haut, pass en bas, le trait dit où on en est */
+.pt{overflow-x:auto;scrollbar-width:none;margin:14px -16px 0;padding:0 16px;overscroll-behavior-x:contain}
+.pt::-webkit-scrollbar{display:none}
+.pt-l{display:flex;width:max-content}
+.pt-p{display:grid;grid-template-rows:74px 30px 74px;justify-items:center;width:78px;flex:none}
+.pt-c,.pt-vide{width:70px;height:74px;display:grid;place-items:center;position:relative;padding:0}
+.pt-c .rtile{pointer-events:none;border-color:color-mix(in srgb,var(--rc) 45%,transparent)}
+.pt-c.on .rtile{outline:2px solid #fff;outline-offset:1px}
+.pt-c.pret .rtile{border:2px solid var(--accent)}
+.pt-c.recu .rtile>*{opacity:.35}
+.pt-c.ferme .rtile>*{filter:brightness(.72)}
+.pt-vide::before{content:"";width:14px;height:2px;background:var(--line)}
+.pt-n{align-self:center;justify-self:stretch;display:grid;place-items:center;position:relative;height:30px}
+.pt-n::before,.pt-n::after{content:"";position:absolute;left:0;right:0;top:13px;height:4px;background:var(--surface-3)}
+.pt-n::after{background:var(--accent);transform:scaleX(0);transform-origin:0 50%}
+.pt-p.fait .pt-n::after{transform:none}.pt-p.cour .pt-n::after{transform:scaleX(calc(var(--p)*.5))}
+.pt-n b{position:relative;z-index:1;min-width:26px;height:22px;padding:0 5px;display:grid;place-items:center;background:var(--surface-3);color:var(--muted);font:700 14px var(--display)}
+.pt-p.fait .pt-n b{background:var(--accent);color:#000}
+.pt-q,.pt-ok,.pt-cad{position:absolute;z-index:2;font:700 13px/18px var(--display);font-style:normal;background:#0a0b0d;color:#fff;min-width:20px;height:18px;text-align:center;padding:0 3px}
+.pt-q{left:4px;top:6px}.pt-ok,.pt-cad{right:4px;bottom:6px}.pt-cad{display:grid;place-items:center;color:var(--muted)}.pt-cad svg{width:12px;height:12px}
+.pt-leg{display:flex;justify-content:space-between;margin-top:8px;color:var(--muted);font-size:13px}
+/* l'achat du pass et les packs */
+.ps-achat{display:flex;align-items:center;gap:16px;margin-top:20px;padding:16px;background:var(--surface);border:1px solid var(--line)}
+.ps-achat>div{flex:1;min-width:0}.ps-achat>div b{font:700 18px var(--display)}.ps-achat>div b::first-letter{text-transform:uppercase}
+.ps-achat>div small{display:block;margin-top:4px;color:var(--muted);font-size:13.5px;line-height:1.4}
+.ps-bientot{flex:none;display:grid;justify-items:end;color:var(--muted);font-size:13px}.ps-bientot b{font:italic 800 24px/1.1 var(--display);color:#fff}
+.pk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pk-c{display:grid;justify-items:center;gap:3px;padding:12px 6px 12px;background:var(--surface);border-bottom:2px solid var(--rc);text-align:center}
+.pk-c .bz{--bs:58px}.pk-c>b{font:700 15px/1.1 var(--display)}.pk-c small{color:var(--muted);font-size:12.5px}.pk-prix{margin-top:4px;font:italic 800 19px/1 var(--display)}
+.rt-banner:has(.bnr){position:absolute!important;inset:0}
+#p-quests .note{margin-top:12px}
+/* missions */
+.ms-fini{padding:16px;border:1px dashed var(--line);color:var(--muted);font-size:14.5px}
+.ms-mois{margin-top:22px;border-top:1px solid var(--line)}
+.ms-mois>summary{display:flex;align-items:center;gap:10px;min-height:52px;cursor:pointer;list-style:none;font:700 17px var(--display);text-transform:uppercase}
+.ms-mois>summary::-webkit-details-marker{display:none}
+.ms-mois>summary small{margin-left:auto;color:var(--muted);font:500 13px Barlow,sans-serif;text-transform:none}
+.ms-mois>summary::after{content:"";width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;rotate:45deg;translate:0 -3px}
+.ms-mois[open]>summary::after{rotate:-135deg;translate:0 2px}
+.ms-mois .q-sec{margin-top:0}
+/* collection : les objets en grand, une ligne pour dire comment les avoir */
+.cl-niv{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;margin:18px 0 14px}
+.cl-niv b{font:700 16px var(--display);text-transform:uppercase}.cl-niv small{color:var(--muted);font-size:13px}.cl-niv .q-xpbar{border-radius:0;transform:skewX(-20deg)}
+.cl{display:grid;gap:10px;margin-top:12px}
+.cl-frame{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.cl-petit{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.cl-c{position:relative;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;width:100%;padding:0;text-align:left;background:var(--surface);overflow:hidden;contain:layout paint}
+.cl-v{display:grid;place-items:center;position:relative;height:96px}
+.cl-banner .cl-v{aspect-ratio:15/6.4;height:auto}.cl-frame .cl-v{height:142px}
+.cl-banner .bnr{position:absolute;inset:0}.cl-banner .bnr.b3 b{background-position:50% 50%}.cl-banner .bnr.b3>video{object-position:50% 50%}.cl-banner .bnr.b3::after{content:none}
+.cl-v .av{overflow:visible}
+.cl-v .cos-snd small{display:none}.cl-v .cos-snd svg{width:32px;height:32px}
+.cl-t{display:grid;gap:2px;padding:9px 12px 12px}
+.cl-t b{font:italic 800 19px/1.1 var(--display);text-transform:uppercase}
+.cl-t small{color:var(--muted);font-size:13.5px;line-height:1.3}
+.cl-c.a .cl-t small{color:#5fd996}
+.cl-p{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.09)}.cl-p i{display:block;height:100%;background:var(--rc);transform-origin:0 50%}
+.cl-pass{position:absolute;right:0;top:0;padding:3px 9px;background:var(--accent);color:#000;font:italic 800 13px var(--display);text-transform:uppercase}
+/* fiche d'un objet */
+.cm{width:100%;margin-top:6px;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:4px;text-align:left}
+.cm>span{color:var(--muted);font-size:13px}.cm>b{font:700 19px/1.2 var(--display)}
+.cm .q-prog{margin-top:4px}.cm-aussi{color:var(--muted);font-size:13px}
+#lootBody .btn+.btn{margin-top:8px}
+.inv-plus{margin-top:14px}
+@media (min-width:900px){
+  .cl-banner{grid-template-columns:1fr 1fr}
+  .ps-scene{aspect-ratio:15/6}
+  .pt{margin-left:0;margin-right:0;padding:0}
+}

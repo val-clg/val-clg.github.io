@@ -10,4 +10,6 @@ window.RESPAWN_CONFIG = {
   mediaUrl: "https://klutchy-media.r2-videos.workers.dev",
   // anti-robot de la connexion (clé « site » de Cloudflare Turnstile, publique). Vide : pas d'anti-robot. Voir MISE-EN-LIGNE.md.
   turnstileKey: "",
+  // achats (pass de saison, packs de boosts). Reste à false tant que le paiement n'est pas branché : l'appli montre les prix avec « Bientôt ».
+  vente: false,
 };

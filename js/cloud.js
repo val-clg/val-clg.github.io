@@ -236,6 +236,8 @@ export function createCloud(cfg) {
       const P = {}; prog.forEach(r => P[r.id] = r);
       return { list: list.map(q => ({ ...q, progress: P[q.id]?.progress || 0, claimed: !!P[q.id]?.claimed })), inv: Object.fromEntries(inv.map(i => [i.item, i.qty])) };
     },
+    pass: () => sb.rpc("pass_etat").then(ok),
+    passPrendre: () => sb.rpc("pass_prendre").then(ok),
     claimQuest: id => sb.rpc("claim_quest", { q: id }).then(ok),
     superHype: clip => sb.rpc("super_hype", { clip }).then(ok),
     useBoost: (clip, tier) => sb.rpc("use_boost", { clip, tier }).then(ok),
