@@ -43,7 +43,7 @@ function errMsg(e) {
   if (m.includes("reserve_moderateurs")) return "Réservé aux modérateurs";
   if (m.includes("defi_deja")) return "Tu as déjà un clip dans le défi du jour";
   if (m.includes("defi_")) return "Ce défi est terminé";
-  if (m.includes("hype_limit")) return "Plus de Hype aujourd'hui. Tu en récupères 3 demain";
+  if (m.includes("hype_limit")) return plusDeHype();
   if (m.includes("own_clip")) return "Tu ne peux pas hyper ton propre clip";
   if (m.includes("profiles_handle_key") || m.includes("duplicate key")) return "Ce nom d'utilisateur est déjà pris";
   if (m.includes("Invalid login")) return "Email ou mot de passe incorrect";
@@ -442,7 +442,7 @@ function clipHTML(c) {
       <div class="acts">
         <button data-like class="${liked ? "liked" : ""}" aria-label="J'aime"><span class="ic">${icon("heart")}</span><span class="n">${fmt(likeCount(c))}</span></button>
         <button data-comments aria-label="${nc} commentaire${nc > 1 ? "s" : ""}"><span class="ic">${icon("chat")}</span><span class="n">${fmt(nc)}</span></button>
-        <button data-hype class="hyp ${hyped ? "hyped" : ""}${peutSuper(c) ? " a-super" : ""}" style="${vr.style}" aria-label="${hyped ? "Hypé" : "Hype"}. ${vr.dit}${peutSuper(c) ? ". Rester appuyé : Super Hype" : ""}"><span class="hb" aria-hidden="true"><i></i></span><img class="he" src="assets/fx/hype.webp?v=1" width="178" height="164" alt="" draggable="false"><span class="n"><b>${hyped ? "Hypé" : "Hype"}</b><small>${vr.mot}</small></span><b class="sx" aria-hidden="true">×3</b></button>
+        <button data-hype class="hyp ${hyped ? "hyped" : ""}${mine ? " mien" : ""}${peutSuper(c) ? " a-super" : ""}" style="${vr.style}" aria-label="${hyped ? "Hypé" : "Hype"}. ${vr.dit}${peutSuper(c) ? ". Rester appuyé : Super Hype" : ""}"><span class="hb" aria-hidden="true"><i></i></span><img class="he" src="assets/fx/hype.webp?v=1" width="178" height="164" alt="" draggable="false"><span class="n"><b>${hyped ? "Hypé" : "Hype"}</b><small class="v">${vr.mot}</small>${mine ? "" : `<small class="m">à minuit</small><small class="r"></small>`}</span>${mine ? "" : `<span class="hr" aria-hidden="true"><i></i><i></i><i></i></span>`}<b class="sx" aria-hidden="true">×3</b></button>
         <div class="more-wrap">
           <button data-more aria-label="Plus d'actions" aria-haspopup="menu" aria-expanded="false"><span class="ic">${icon("dots")}</span></button>
           <div class="more-menu" role="menu">
@@ -547,6 +547,7 @@ function setMuted(m) {
   ["pointerdown", "touchend", "keydown"].forEach(x => removeEventListener(x, first, true));
 }, true));
 function renderFeed() {
+  queueMicrotask(majHypes);
   $("#newPill")?.classList.remove("show");
   const feed = $("#feed"), list = feedList();
   if (S.view === "feed") {
@@ -576,10 +577,11 @@ function renderFeed() {
 }
 function popBtn(c, k, on) { const b = on && $(`#feed .clip[data-id="${c.id}"] [data-${k}]`); if (b) { b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); } }
 function refreshClip(c) { // re-render one clip in place without losing scroll
+  majHypes();
   const el = $(`#feed .clip[data-id="${c.id}"]`); if (!el) return;
   const n = new DOMParser().parseFromString(clipHTML(c), "text/html").querySelector(".clip"), was = TIERS.findIndex(x => el.classList.contains("t-" + x[0])), now = TIERS.indexOf(tierOf(c));
   // seulement ce qui a changé : remplacer les boutons entiers coupait leur mouvement sous le doigt
-  const pareil = (a, b) => { if (!a || !b) return; if (a.className !== b.className) { const pop = a.classList.contains("pop"); a.className = b.className; pop && a.classList.add("pop"); } for (const k of ["aria-label", "title"]) b.hasAttribute(k) && a.getAttribute(k) !== b.getAttribute(k) && a.setAttribute(k, b.getAttribute(k)); };
+  const pareil = (a, b) => { if (!a || !b) return; if (a.className !== b.className) { const garde = ["pop", "compte"].filter(k => a.classList.contains(k)); a.className = b.className; a.classList.add(...garde); } for (const k of ["aria-label", "title"]) b.hasAttribute(k) && a.getAttribute(k) !== b.getAttribute(k) && a.setAttribute(k, b.getAttribute(k)); };
   const texte = s => { const a = el.querySelector(s), b = n.querySelector(s); if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML; };
   for (const k of [".ctop", ".more-menu"]) { const a = el.querySelector(k), b = n.querySelector(k); if (a && b && a.outerHTML !== b.outerHTML) a.replaceWith(b); }
   for (const k of [".rk-badge", "[data-like]", "[data-comments]", "[data-hype]"]) pareil(el.querySelector(k), n.querySelector(k));
@@ -667,7 +669,19 @@ function toggleLike(c, x, y, quiet) {
   refreshClip(c); popBtn(c, "like", on); window.Quests?.poke();
 }
 const HYPES_PER_DAY = 3;
-const hypesLeft = () => HYPES_PER_DAY - S.clips.reduce((n, c) => n + (c.hypes || []).filter(h => h.u === S.session && !h.s && Date.now() - h.at < DAY).length, 0);
+// les Hypes reviennent à minuit, heure de Paris, comme les missions (même règle en base : check_hype, 15-rangs…sql)
+const heureParis = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+const recale = t => { const h = +heureParis.format(t).slice(0, 2); return h === 23 ? t + 36e5 : h === 1 ? t - 36e5 : t; }; // jours de changement d'heure
+let jourP = [0, 0];
+function jourParis(now = Date.now()) { if (now >= jourP[0] && now < jourP[1]) return jourP; const [h, m, s] = heureParis.format(now).split(":").map(Number), debut = recale(now - (h * 3600 + m * 60 + s) * 1e3 - now % 1e3); return jourP = [debut, recale(debut + 864e5)]; }
+const hypesLeft = () => { const [debut] = jourParis(); return Math.max(0, HYPES_PER_DAY - S.clips.reduce((n, c) => n + (c.hypes || []).filter(h => h.u === S.session && !h.s && h.at >= debut).length, 0)); };
+const plusDeHype = () => { const m = Math.max(1, Math.round((jourParis()[1] - Date.now()) / 6e4)); return `Tu as donné tes ${HYPES_PER_DAY} Hypes. Elles reviennent à minuit, dans ${m < 60 ? `${m} min` : `${Math.round(m / 60)} h`}`; };
+/* combien il en reste : posé une seule fois sur la page (data-hy), les trois traits au-dessus de chaque bouton Hype le lisent en CSS (epure.css) */
+let hyT; function majHypes() {
+  const r = document.documentElement; clearTimeout(hyT); if (!S.session || S.guest) return r.removeAttribute("data-hy");
+  const n = hypesLeft(); r.dataset.hy = n; $$("#feed [data-hype]").forEach(b => b.setAttribute("aria-description", n ? `Il te reste ${n} Hype${n > 1 ? "s" : ""} aujourd'hui` : "Tes Hypes reviennent à minuit"));
+  hyT = setTimeout(majHypes, Math.min(jourParis()[1] - Date.now() + 1500, 2 ** 31 - 1));
+}
 function toggleHype(c, x, y) {
   if (c.uid === S.session) return toast("Tu ne peux pas hyper ton propre clip");
   c.hypes ||= []; const i = c.hypes.findIndex(h => h.u === S.session);
@@ -675,11 +689,13 @@ function toggleHype(c, x, y) {
   if (i >= 0) { const old = c.hypes.splice(i, 1)[0]; persistClip(c); unnotify(c.uid, "hype", c.id); learn(c, -2); refreshClip(c);
     remote(!c.demo && cloud?.hype(c.id, S.session, false), () => { c.hypes.push(old); refreshClip(c); });
     return; }
-  const left = hypesLeft(); if (left <= 0) return toast("Plus de Hype aujourd'hui. Tu en récupères 3 demain");
+  const left = hypesLeft(); if (left <= 0) return toast(plusDeHype());
   c.hypes.push({ u: S.session, at: Date.now() }); persistClip(c); learn(c, 4);
   remote(!c.demo && cloud?.hype(c.id, S.session, true), () => { c.hypes = c.hypes.filter(h => h.u !== S.session); refreshClip(c); });
   window.fx3d?.burst(x, y, "hype"); buzz([12, 40, 16]); notify(c.uid, "hype", { clipId: c.id });
-  refreshClip(c); popBtn(c, "hype", true); window.Quests?.poke(); // pas de message : il cachait l'animation et la vidéo
+  refreshClip(c); popBtn(c, "hype", true); window.Quests?.poke();
+  const bt = $(`#feed .clip[data-id="${c.id}"] [data-hype]`); clearTimeout(bt?._r); if (bt) bt._r = setTimeout(() => { bt.classList.add("compte"); bt._r = setTimeout(() => bt.classList.remove("compte"), 2400); }, 1000); // l'écusson revenu, le bouton dit un instant combien il en reste
+  // pas de message : il cachait l'animation et la vidéo
 }
 function toggleFollow(uid) {
   if (uid === S.session) return;
@@ -787,7 +803,7 @@ function rankPop(sec, c) {
   const pop = document.createElement("div"); pop.className = "rk-pop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Rang du clip");
   pop.innerHTML = `<div class="rp-head">${rkIcon(t[0])}<div><b>${t[1]}</b><small>${hc} Hype${hc > 1 ? "s" : ""}${nx ? ` · encore ${nx[2] - hc} pour passer ${nx[1]}` : " · rang maximum"}</small></div></div>
     <span class="rp-gauge" aria-hidden="true">${Array.from({ length: seg }, (_, i) => `<i${i < got ? ' class="f"' : ""}></i>`).join("")}</span>
-    ${window.Rangs?.reperes(c) || ""}<p>Chaque Hype fait monter le clip de rang.</p>
+    ${window.Rangs?.reperes(c) || ""}<p>Chaque Hype fait monter le clip de rang.${S.guest ? "" : ` ${hypesLeft() ? `Il t'en reste ${hypesLeft()} aujourd'hui.` : "Les tiennes reviennent à minuit."}`}</p>
     <ol class="rp-ladder">${TIERS.map((x, i) => `<li class="${i === ti ? "on" : i < ti ? "done" : ""}">${rkIcon(x[0])}<span>${x[1]}</span><small>${x[2] ? `${x[2]} Hype${x[2] > 1 ? "s" : ""}` : "départ"}</small></li>`).join("")}</ol>`;
   const bd = sec.querySelector(".rk-badge"); pop.style.top = bd.offsetTop + bd.offsetHeight + 8 + "px";
   sec.querySelector(".player").appendChild(pop);
@@ -1190,7 +1206,7 @@ function renderProfile() {
   const vi = { clips: "film", saved: "save", hyped: "bolt" }[S.profileTab] || "film", vide = (h, p, b = "") => `<div class="empty">${icon(vi)}<h2>${h}</h2><p>${p}</p>${b}</div>`, verLeFil = `<button class="btn sec" data-view="feed">Voir le fil</button>`;
   const emptyTxt = { clips: mine ? vide("Ton premier clip", "Une belle action, un fail, un record : 10 secondes suffisent.", `<button class="btn primary" data-action="upload">Publier un clip</button>`) : vide("Aucun clip", `@${esc(u.handle)} n'a encore rien publié.`),
     saved: vide("Rien de gardé", "Sur un clip, touche « ⋯ » puis Garder. Toi seul vois cette liste.", verLeFil),
-    hyped: mine ? vide("Aucun clip hypé", "Tu as 3 Hypes par jour. Donne-les aux clips qui méritent de monter.", verLeFil) : vide("Aucun clip hypé", `@${esc(u.handle)} n'a encore hypé aucun clip.`) }[S.profileTab];
+    hyped: mine ? vide("Aucun clip hypé", "Tu as 3 Hypes par jour, elles reviennent à minuit. Donne-les aux clips qui méritent de monter.", verLeFil) : vide("Aucun clip hypé", `@${esc(u.handle)} n'a encore hypé aucun clip.`) }[S.profileTab];
   $("#profile").innerHTML = `${NAV.stack.length ? `<button class="iconbtn ghost pback" data-pback aria-label="Retour">${icon("back")}</button>` : ""}
     <div class="prof-head${window.cosBanner?.(u) || ""}">${window.cosBannerVid?.(u) || ""}<span class="pav">${avatar(u, 96)}${cloud && u !== GONE && !u.demo ? `<span class="pav-lvl" title="Niveau">${window.lvlOf?.(u) || 1}</span>` : ""}</span><div style="min-width:0"><h2${window.cosName?.(u) || ""}>${esc(u.name)}${vb(u)}</h2>${mine && cloud ? `<button class="handle acc-btn" data-action="accounts" aria-label="Changer de compte">@${esc(u.handle)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button> ${window.lvlChip?.(u) || ""}` : `<div class="handle">@${esc(u.handle)} ${window.lvlChip?.(u) || ""}</div>`}${window.cosTitle?.(u) || ""}
       <div class="prof-actions">${mine ? `<button class="btn plein" data-action="editprof">Modifier</button><button class="btn sec carre" data-view="quests" aria-label="Objectifs" title="Objectifs">${icon("target")}</button>${cloud ? `<button class="btn sec carre" data-card="${u.id}" aria-label="Carte de joueur" title="Carte de joueur">${icon("card")}</button>` : ""}<button class="btn sec carre" data-action="account" aria-label="Paramètres" title="Paramètres">${icon("gear")}</button>`
@@ -1969,7 +1985,7 @@ async function onLive(table, p) {
 // clips arrivés pendant qu'on regarde : une pastille en haut du fil, et ils passent en tête quand on la touche
 const FRESH = [];
 function showNewPill() { const n = FRESH.length, el = $("#newPill"); if (!n) return; el.textContent = n > 1 ? `${n} nouveaux clips` : "1 nouveau clip"; el.classList.add("show"); }
-const onFocus = () => catchUp();
+const onFocus = () => { majHypes(); catchUp(); };
 function startLive() {
   if (!cloud) return; stopLive();
   unsub = cloud.subscribe(S.session, onLive, catchUp); poll = setInterval(() => { if (!document.hidden) catchUp(); }, 5 * 60e3); addEventListener("focus", onFocus);

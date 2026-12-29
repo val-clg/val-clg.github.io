@@ -34,7 +34,8 @@ begin
   new.created_at := now();
   if coalesce(current_setting('klutchy.super', true), '') = 'on' then new.w := 3; return new; end if;
   new.w := 1;
-  if (select count(*) from hypes where uid = new.uid and w = 1 and created_at > now() - interval '24 hours') >= 3 then
+  -- les 3 Hypes reviennent à minuit, heure de Paris (30 décembre 2026)
+  if (select count(*) from hypes where uid = new.uid and w = 1 and created_at >= quest_since('day')) >= 3 then
     raise exception 'hype_limit';
   end if;
   return new;
