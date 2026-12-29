@@ -53,20 +53,44 @@ export function createCloud(cfg) {
   /* ---- lignes de la base → objets de l'appli ----
      Tout ce qui finit dans une adresse, un identifiant ou une classe est vérifié ici (safeUrl, safeId, safeCos dans app.js) :
      n'importe quel compte peut écrire ces champs en passant par l'API, sans l'appli. */
-  const toUser = p => ({ id: p.id, handle: p.handle, name: p.name, bio: p.bio, avatar: safeUrl(p.avatar_url), tags: p.tags || {}, verified: !!p.verified, mod: !!p.is_mod, banned: !!p.banned, created: ms(p.created_at), xp: p.xp || 0, cos: safeCos(p.cosmetics) });
+  const toUser = p => ({ id: p.id, handle: p.handle, name: p.name, bio: p.bio, avatar: safeUrl(p.avatar_url), tags: p.tags || {}, verified: !!p.verified, mod: !!p.is_mod, banned: !!p.banned, created: ms(p.created_at), xp: p.xp || 0, cos: safeCos(p.cosmetics), ...("tags" in p ? {} : { pub: true }) }); // pub : profil lu sans compte, incomplet
   const toGame = g => ({ id: safeId(g.id), name: g.name, genre: g.genre, cover: safeUrl(g.cover_url), custom: true, by: g.created_by });
   const toMsg = m => ({ id: m.id, u: m.uid, t: m.t, at: ms(m.created_at), clipId: m.clip_id || undefined, sys: m.sys });
   const toNotif = n => ({ id: n.id, to: n.to_id, from: n.from_id, type: n.type, clipId: n.clip_id, text: n.text, at: ms(n.created_at), read: n.read });
   // likesBase : les j'aime des autres (un nombre), likes : seulement le mien ; nc : nombre de commentaires, chargés à l'ouverture
-  const toClip = (c, hypes = [], mine = false) => ({ id: c.id, uid: c.uid, game: safeId(c.game), cat: safeId(c.cat), cap: c.cap, music: c.music || null, created: ms(c.created_at), src: safeUrl(c.video_url), path: c.video_path, poster: safeUrl(c.poster_url), hidden: !!c.hidden, views: c.views || 0,
-    likesBase: Math.max(0, (c.likes?.[0]?.count || 0) - (mine ? 1 : 0)), likes: mine === false ? [] : [mine], hypes, nc: c.comments?.[0]?.count || 0 });
-  const CLIP = "*,likes(count),comments(count)";
-  const clipsQ = () => sb.from("clips").select(CLIP).order("created_at", { ascending: false }).limit(500);
-  const hypesQ = () => pages(() => sb.from("hypes").select("clip_id,uid,w,created_at").order("created_at", { ascending: false }).order("clip_id").order("uid"));
-  const followsQ = () => pages(() => sb.from("follows").select("*").order("from_id").order("to_id"));
+  const toClip = (c, resume, uid) => { const mine = !!c.mien?.length && uid, hypes = deplier(resume, c.mahype); return ({ id: c.id, uid: c.uid, game: safeId(c.game), cat: safeId(c.cat), cap: c.cap, music: c.music || null, created: ms(c.created_at), src: safeUrl(c.video_url), path: c.video_path, poster: safeUrl(c.poster_url), hidden: !!c.hidden, views: c.views || 0,
+    likesBase: Math.max(0, (c.likes?.[0]?.count || 0) - (mine ? 1 : 0)), likes: mine ? [mine] : [], hypes, reperes: false, nc: c.comments?.[0]?.count || 0 }); };
+  const PUBLIC = "id,handle,name,bio,avatar_url,verified,xp,cosmetics,created_at", MEMBRE = PUBLIC + ",tags,is_mod,banned";
+  const colonnes = compte => compte ? MEMBRE : PUBLIC;
+  /* Un clip arrive avec son auteur, ses j'aime et ses commentaires en nombres, et ce que j'y ai mis moi (mien, mahype).
+     Ne jamais redemander tous les profils, tous les abonnements ou toutes les Hypes : à 1 000 joueurs, chaque ouverture pesait 1,4 Mo. */
+  const clipsQ = uid => {
+    const r = sb.from("clips").select(`*,likes(count),comments(count),auteur:profiles!clips_uid_fkey(${colonnes(uid)})${uid ? ",mien:likes(uid),mahype:hypes(uid,w,created_at)" : ""}`);
+    return uid ? r.eq("mien.uid", uid).eq("mahype.uid", uid) : r;
+  };
+  const resumes = async ids => {
+    const { data, error } = await sb.rpc("hypes_resume", ids ? { ids } : {}); if (!error) return new Map(data.map(r => [r.c, r]));
+    console.warn(error); // la fonction ne répond pas : l'appli s'ouvre quand même, avec les 1 000 dernières Hypes
+    const q = sb.from("hypes").select("clip_id,w,created_at").order("created_at", { ascending: false }).limit(1000), l = (await (ids ? q.in("clip_id", ids.slice(0, 100)) : q)).data || [], m = new Map();
+    l.forEach(h => { const e = m.get(h.clip_id) || { n: 0, j1: 0, j3: 0, j7: 0 }, j = (Date.now() - ms(h.created_at)) / 864e5; e.n += h.w; if (j < 7) e[j < 1 ? "j1" : j < 3 ? "j3" : "j7"] += h.w; m.set(h.clip_id, e); });
+    return m;
+  };
   // une Super Hype (w = 3) compte pour trois : la sienne (s: 1), plus deux entrées sans joueur
-  const byHype = rows => { const o = {}; rows.forEach(r => { const l = o[r.clip_id] ||= [], at = ms(r.created_at); if (r.w === 3) l.push({ u: r.uid, at, s: 1 }, { u: null, at }, { u: null, at }); else l.push({ u: r.uid, at }); }); return o; };
-  const PUBLIC = "id,handle,name,bio,avatar_url,verified,xp,cosmetics,created_at";
+  const nommee = h => { const at = ms(h.created_at); return h.w === 3 ? [{ u: h.uid, at, s: 1 }, { u: null, at }, { u: null, at }] : [{ u: h.uid, at }]; };
+  /* L'appli compte les Hypes avec c.hypes.length : on refait une liste de la bonne longueur à partir du résumé (hypes_resume).
+     Seules celles qu'on connaît portent un joueur ; les autres sont anonymes (x: 1), placées au milieu de leur période. */
+  function deplier(r, connues = []) {
+    const l = (connues || []).flatMap(nommee), t = Date.now(), entre = (a, b) => l.filter(h => { const j = (t - h.at) / 864e5; return j >= a && j < b; }).length;
+    const tas = r ? [[r.j1 - entre(-9, 1), .4], [r.j3 - entre(1, 3), 2], [r.j7 - entre(3, 7), 5], [Infinity, 30]] : [];
+    let reste = (r?.n || 0) - l.length;
+    for (const [n, jours] of tas) for (let i = 0; i < n && reste > 0; i++, reste--) l.push({ u: null, at: t - jours * 864e5, x: 1 });
+    return l;
+  }
+  const auteurs = rows => rows.map(c => c.auteur).filter(Boolean);
+  const uniques = l => [...new Map(l.filter(Boolean).map(p => [p.id, p])).values()].map(toUser);
+  const paquets = (ids, n = 100) => Array.from({ length: Math.ceil(ids.length / n) }, (_, i) => ids.slice(i * n, i * n + n)); // une adresse trop longue est refusée
+  // des clips précis, avec leurs auteurs : { clips, users }
+  async function lire(rows, uid) { const R = rows.length ? await resumes(rows.map(c => c.id)) : new Map(); return { clips: rows.map(c => toClip(c, R.get(c.id), uid)), users: uniques(auteurs(rows)) }; }
   let questList = null, questAt = 0; // la liste des objectifs ne change presque jamais : gardée une demi-heure
 
   return {
@@ -132,34 +156,32 @@ export function createCloud(cfg) {
     contactDone: id => sb.from("contact_messages").update({ done: true }).eq("id", id).then(ok),
 
     toMsg, toNotif,
-    /* Tout ce qu'il faut pour démarrer. Les j'aime et les commentaires arrivent en nombres, pas en lignes : c'est ce qui
-       pesait le plus. Les messages les plus récents d'abord (au-delà de 1 000, ce sont les vieux qui manquent). */
+    /* Tout ce qu'il faut pour démarrer, et rien de plus : les clips avec leurs auteurs, ses abonnements, ses conversations et ses
+       notifications avec les joueurs concernés. Les autres joueurs arrivent quand on les affiche (needUser, joueursServeur dans app.js).
+       Les messages les plus récents d'abord (au-delà de 1 000, ce sont les vieux qui manquent). */
     async loadAll(uid) {
-      const [profiles, games, clips, mine, hypes, saves, follows, notifs, convos, members, messages, blocks, priv] = await Promise.all([
-        pages(() => sb.from("profiles").select("*").order("created_at").order("id")),
+      const [moi, games, clips, R, saves, follows, notifs, convos, members, messages, blocks, priv] = await Promise.all([
+        sb.from("profiles").select(MEMBRE).eq("id", uid).maybeSingle().then(ok),
         all(sb.from("games").select("*").order("created_at", { ascending: false })),
-        all(clipsQ()),
-        pages(() => sb.from("likes").select("clip_id").eq("uid", uid).order("clip_id")),
-        hypesQ(),
+        all(clipsQ(uid).order("created_at", { ascending: false }).limit(500)), resumes(),
         pages(() => sb.from("saves").select("clip_id").eq("uid", uid).order("clip_id")),
-        followsQ(),
-        all(sb.from("notifs").select("*").order("created_at", { ascending: false }).limit(300)),
+        pages(() => sb.from("follows").select("to_id,created_at").eq("from_id", uid).order("to_id")),
+        all(sb.from("notifs").select(`*,de:profiles!notifs_from_id_fkey(${MEMBRE})`).order("created_at", { ascending: false }).limit(300)),
         all(sb.from("convos").select("*")),
-        all(sb.from("convo_members").select("*")),
+        all(sb.from("convo_members").select(`*,joueur:profiles!convo_members_uid_fkey(${MEMBRE})`)),
         all(sb.from("messages").select("*").order("created_at", { ascending: false }).limit(1000)).then(r => r.reverse()),
         sb.from("blocks").select("uid,blocked").then(r => r.data || []), // tolérant : la table peut manquer sur une vieille base
         sb.from("profile_private").select("*").eq("id", uid).maybeSingle().then(r => r.error ? { missing: true } : r.data),
       ]);
-      const H = byHype(hypes), L = new Set(mine.map(r => r.clip_id));
       const mem = {}, read = {}; members.forEach(m => { (mem[m.convo_id] ||= []).push(m.uid); (read[m.convo_id] ||= {})[m.uid] = ms(m.read_at); });
       const msgs = {}; messages.forEach(m => (msgs[m.convo_id] ||= []).push(toMsg(m)));
       return {
-        users: profiles.map(toUser), games: games.map(toGame),
-        clips: clips.map(c => toClip(c, H[c.id], L.has(c.id) && uid)),
+        users: uniques([...auteurs(clips), ...members.map(m => m.joueur), ...notifs.map(n => n.de), moi]), games: games.map(toGame),
+        clips: clips.map(c => toClip(c, R.get(c.id), uid)), tronque: clips.length >= 500,
         saved: saves.map(s => s.clip_id),
         blocks: blocks.filter(b => b.uid === uid).map(b => b.blocked), blockedBy: blocks.filter(b => b.blocked === uid).map(b => b.uid),
         priv,
-        follows: follows.map(f => ({ from: f.from_id, to: f.to_id, at: ms(f.created_at) })),
+        follows: follows.map(f => ({ from: uid, to: f.to_id, at: ms(f.created_at) })),
         notifs: notifs.map(toNotif),
         convos: convos.filter(c => (mem[c.id] || []).includes(uid)).map(c => ({ id: c.id, group: c.is_group, name: c.name, by: c.created_by, members: mem[c.id] || [], read: read[c.id] || {}, msgs: msgs[c.id] || [], last: ms(c.last_at) })),
       };
@@ -168,13 +190,8 @@ export function createCloud(cfg) {
     // Visiteur sans compte (mode invité) : seulement ce qui est public, en lecture seule
     // (règles de supabase/11-visiteurs.sql ; les profils n'exposent que leurs colonnes publiques).
     async loadPublic() {
-      const [profiles, games, clips, hypes, follows] = await Promise.all([
-        pages(() => sb.from("profiles").select(PUBLIC).order("created_at").order("id")),
-        all(sb.from("games").select("*").order("created_at", { ascending: false })),
-        all(clipsQ()), hypesQ(), followsQ(),
-      ]);
-      const H = byHype(hypes);
-      return { users: profiles.map(toUser), games: games.map(toGame), clips: clips.map(c => toClip(c, H[c.id])), follows: follows.map(f => ({ from: f.from_id, to: f.to_id, at: ms(f.created_at) })) };
+      const [games, clips, R] = await Promise.all([all(sb.from("games").select("*").order("created_at", { ascending: false })), all(clipsQ().order("created_at", { ascending: false }).limit(500)), resumes()]);
+      return { users: uniques(auteurs(clips)), games: games.map(toGame), clips: clips.map(c => toClip(c, R.get(c.id))), tronque: clips.length >= 500, follows: [] };
     },
 
     /* ---- à la demande ---- */
@@ -184,11 +201,22 @@ export function createCloud(cfg) {
       return rows.map(r => ({ id: r.id, u: r.uid, t: r.t, hidden: !!r.hidden, at: ms(r.created_at), likes: (r.comment_likes || []).map(l => l.uid) }));
     },
     async clip(id, uid) {
-      const c = ok(await sb.from("clips").select(CLIP).eq("id", id).maybeSingle()); if (!c) return null;
-      const [h, l] = await Promise.all([all(sb.from("hypes").select("clip_id,uid,w,created_at").eq("clip_id", id).limit(1000)), uid ? all(sb.from("likes").select("clip_id").match({ clip_id: id, uid })) : []]);
-      return toClip(c, byHype(h)[id], l.length > 0 && uid);
+      const [c, R] = await Promise.all([clipsQ(uid).eq("id", id).maybeSingle().then(ok), resumes([id])]);
+      return c && toClip(c, R.get(id), uid);
     },
-    async profile(id, guest) { const p = ok(await sb.from("profiles").select(guest ? PUBLIC : "*").eq("id", id).maybeSingle()); return p && toUser(p); },
+    // des clips qui ne sont pas parmi les 500 chargés : une liste (gardés, hypés, classement) ou tous ceux d'un joueur
+    async clips(ids, uid) { const l = await Promise.all(paquets(ids).map(x => all(clipsQ(uid).in("id", x)))); return lire(l.flat(), uid); },
+    async clipsDe(joueur, uid) { return lire(await all(clipsQ(uid).eq("uid", joueur).order("created_at", { ascending: false }).limit(300)), uid); },
+    // les 3 premiers à avoir hypé un clip et ses Super Hypes, pour la fiche de rang
+    async reperes(id) {
+      const q = () => sb.from("hypes").select("uid,w,created_at").eq("clip_id", id).order("created_at").order("uid").limit(3), [p, s] = await Promise.all([all(q()), all(q().eq("w", 3))]);
+      return [...new Map([...p, ...s].map(h => [h.uid, h])).values()].map(nommee);
+    },
+    hypesJoueur: j => sb.rpc("hypes_joueur", { j }).then(ok),
+    async joueurs(ids, guest) { const l = await Promise.all(paquets(ids).map(x => all(sb.from("profiles").select(colonnes(!guest)).in("id", x)))); return l.flat().map(toUser); },
+    compte: ids => sb.rpc("joueurs_compte", { ids }).then(ok),
+    chercher: (q, n = 30) => sb.rpc("chercher_joueurs", { q, n }).then(ok),
+    async pseudoLibre(h, uid) { const p = ok(await sb.from("profiles").select("id").eq("handle", h).maybeSingle()); return !p || p.id === uid; },
     async game(id) { const g = ok(await sb.from("games").select("*").eq("id", id).maybeSingle()); return g && toGame(g); },
     // rattrapage : seulement ce qui est arrivé depuis la dernière ligne connue de chaque table
     async since(uid, t) {

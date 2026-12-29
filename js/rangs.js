@@ -99,7 +99,7 @@
   /* ---- « Repéré par » : les 3 premiers à avoir hypé. Jamais sur la vidéo : dans la fiche de rang (toucher la plaque)
      et dans l'onglet Hypés du profil. Une trouvaille = un clip hypé parmi les 3 premiers et devenu Épique ou Légendaire. ---- */
   const premiers = c => (c.hypes || []).filter(h => h.u).sort((x, y) => x.at - y.at || (x.u < y.u ? -1 : 1)).slice(0, 3).map(h => h.u);
-  const trouve = (c, uid) => (c.hypes || []).length >= TIERS[2][2] && premiers(c).includes(uid);
+  const trouve = (c, uid) => (c.hypes || []).length >= TIERS[2][2] && !!(HY.get(uid)?.m.get(c.id) || (c.demo || !cloud) && premiers(c).includes(uid)); // HY : chargé avec l'onglet Hypés (app.js)
   const trouvailles = uid => S.clips.filter(c => c.uid !== uid && !c.demo && trouve(c, uid)).length;
   function reperes(c) {
     const l = premiers(c).map(userById).filter(u => u && u !== GONE && !isBlocked(u.id)), sup = (c.hypes || []).filter(h => h.s).map(h => userById(h.u)).filter(u => u && u !== GONE && !isBlocked(u.id));

@@ -61,9 +61,10 @@
       ...(me()?.mod && uid !== S.session ? [[u.banned ? "Rétablir le compte (modération)" : "Suspendre le compte (modération)", "shield", () => u.banned ? unban(uid) : banUser(uid), !u.banned]] : []),
     ]);
   }
-  function blockedList() {
+  async function blockedList() {
     const list = [...(S.blocks || [])];
     if (!list.length) return toast("Tu n'as bloqué personne");
+    await needUser(...list);
     actions("Comptes bloqués", list.map(uid => [`Débloquer @${userById(uid).handle}`, "x", () => block(uid, false)]));
   }
 
@@ -156,7 +157,7 @@
   async function openMod() {
     close("account"); open("modq"); MQ.tab = "rep";
     $("#mqTabs").innerHTML = ""; $("#mqBody").innerHTML = `<div class="q-load"><span class="loader"></span></div>`;
-    try { [MQ.rep, MQ.ct, MQ.ban] = await Promise.all([cloud.modQueue(), cloud.contacts(), cloud.banned()]); }
+    try { [MQ.rep, MQ.ct, MQ.ban] = await Promise.all([cloud.modQueue(), cloud.contacts(), cloud.banned()]); await needUser(...MQ.rep.map(r => r.target_uid), ...MQ.ct.map(m => m.uid), ...MQ.ban.map(u => u.id)); }
     catch (e) { $("#mqBody").innerHTML = `<p class="none">${esc(errMsg(e))}</p>`; return; }
     drawMod();
   }
@@ -196,7 +197,7 @@
       try {
         await cloud.modAct(it.dataset.k, it.dataset.t, a);
         MQ.rep = MQ.rep.filter(r => !(r.kind === it.dataset.k && r.target === it.dataset.t));
-        if (a === "bannir") MQ.ban = await cloud.banned();
+        if (a === "bannir") { MQ.ban = await cloud.banned(); await needUser(...MQ.ban.map(u => u.id)); }
         drawMod(); toast(a === "classer" ? "Classé" : a === "supprimer" ? "Contenu supprimé" : "Compte suspendu"); resync();
       } catch (er) { toast(errMsg(er)); b.disabled = false; }
       return;
