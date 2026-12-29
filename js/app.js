@@ -133,7 +133,15 @@ const save = {
 };
 const me = () => S.users.find(u => u.id === S.session) || null;
 const GONE = { id: "gone", name: "Compte supprimé", handle: "supprime", tags: {} };
-const userById = id => S.users.find(u => u.id === id) || GONE;
+/* L'appli ne connaît que les joueurs qu'elle affiche. Un joueur demandé et pas encore chargé rend une fiche d'attente : son profil
+   est cherché (tous ceux d'un même affichage d'un coup), puis l'écran se redessine. Mieux vaut l'avoir demandé avant, avec needUser. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f-]{27}$/, ABSENT = new Map(), MANQUE = new Set(); let manqueT = null; // ABSENT : comptes supprimés, à ne pas redemander
+const absent = id => (ABSENT.get(id) || 0) > Date.now();
+const userById = id => S.users.find(u => u.id === id) || (cloud?.joueurs && UUID.test(id || "") && !absent(id) ? attente(id) : GONE);
+function attente(id) {
+  MANQUE.add(id); manqueT ||= setTimeout(() => { manqueT = null; const l = [...MANQUE]; MANQUE.clear(); needUser(...l).then(repeindre); }, 30);
+  return { id, name: "…", handle: "…", tags: {}, attente: true };
+}
 const allGames = () => S.games.length ? [...S.games, ...CATALOG] : CATALOG;
 const GAME_IDX = new Map();
 const gameById = id => GAME_IDX.get(id) || S.games.find(g => g.id === id) || { id, name: "Jeu", genre: "" };
@@ -141,8 +149,17 @@ const catById = id => CATS.find(c => c.id === id) || { name: id };
 const clipById = id => S.clips.find(c => c.id == id);
 const allFollows = () => DEMO.follows.length ? S.follows.concat(DEMO.follows, DEMO.myFollows()) : S.follows;
 const isFollowing = (a, b) => allFollows().some(f => f.from === a && f.to === b);
-const followers = uid => allFollows().filter(f => f.to === uid).length;
-const followingCount = uid => allFollows().filter(f => f.from === uid).length;
+// abonnés (a) et abonnements (s) : des nombres donnés par la base, demandés quand on les affiche (compter). undefined : pas encore reçu
+const NB = new Map();
+const followers = uid => cloud && !isDemo(uid) ? NB.get(uid)?.a : allFollows().filter(f => f.to === uid).length;
+const followingCount = uid => cloud && !isDemo(uid) ? NB.get(uid)?.s : allFollows().filter(f => f.from === uid).length;
+const parAbonnes = (a, b) => (followers(b.id) || 0) - (followers(a.id) || 0);
+const nbTxt = n => n === undefined ? "–" : fmt(n);
+function compter(...ids) {
+  const l = ids.filter(id => UUID.test(id || "") && !(Date.now() - NB.get(id)?.at < 6e4)); if (!l.length || !cloud?.compte) return Promise.resolve();
+  return Promise.resolve(cloud.compte(l)).then(rows => rows.forEach(r => NB.set(r.id, { a: r.abonnes, s: r.suivis, at: Date.now() }))).catch(e => console.warn(e));
+}
+const bougeNb = (id, k, d) => { const n = NB.get(id); if (n && n[k] !== undefined) n[k] = Math.max(0, n[k] + d); };
 const isDemo = id => !!userById(id).demo;
 const vb = u => u?.verified ? `<svg class="vbadge" viewBox="0 0 24 24" aria-label="Compte certifié"><path d="M12 1.8l2.5 1.9 3.1-.2 1 3 2.6 1.8-1 3 1 3-2.6 1.8-1 3-3.1-.2-2.5 1.9-2.5-1.9-3.1.2-1-3-2.6-1.8 1-3-1-3 2.6-1.8 1-3 3.1.2z"/><path d="M8 12.4l2.7 2.7L16.3 9.4" fill="none" stroke="#0b0b0d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>` : "";
 const mySaved = () => new Set(S.saved[S.session] || []);
@@ -380,7 +397,8 @@ function renderTaste() {
 }
 $("#tasteReset").onclick = () => { S.taste[S.session] = { games: {}, cats: {} }; save.taste(); renderTaste(); toast("Ton fil repart de zéro"); };
 function renderSuggest() {
-  const others = S.users.filter(u => u.id !== S.session && !isFollowing(S.session, u.id)).sort((a, b) => followers(b.id) - followers(a.id)).slice(0, 5);
+  if (isDesk()) joueursServeur("", renderSuggest); // la colonne n'existe que sur ordinateur
+  const others = S.users.filter(u => u.id !== S.session && !u.banned && !isFollowing(S.session, u.id)).sort(parAbonnes).slice(0, 5);
   $("#suggest").innerHTML = others.length ? others.map(u => `<div class="urow" data-user="${u.id}" role="link" tabindex="0" style="cursor:pointer">${avatar(u, 36)}<span class="t">${esc(u.name)}${vb(u)}<small>@${esc(u.handle)}</small></span><button class="btn sec sm" data-follow="${u.id}">Suivre</button></div>`).join("")
     : `<p class="note">Personne d'autre pour l'instant. Les joueurs qui s'inscrivent apparaîtront ici.</p>`;
   window.Desktop?.cote?.();
@@ -701,10 +719,11 @@ function toggleFollow(uid) {
   if (uid === S.session) return;
   if (isDemo(uid)) { const on = !DEMO.myFollows().some(f => f.to === uid); DEMO.follow(uid, on); return afterFollow(uid); }
   const i = S.follows.findIndex(f => f.from === S.session && f.to === uid);
+  const compte = d => { bougeNb(uid, "a", d); bougeNb(S.session, "s", d); }; compte(i >= 0 ? -1 : 1);
   if (i >= 0) { S.follows.splice(i, 1); unnotify(uid, "follow"); } else { S.follows.push({ from: S.session, to: uid, at: Date.now() }); notify(uid, "follow"); }
   save.follows();
   const nowOn = i < 0;
-  remote(cloud?.follow(S.session, uid, nowOn), () => { nowOn ? S.follows = S.follows.filter(f => !(f.from === S.session && f.to === uid)) : S.follows.push({ from: S.session, to: uid, at: Date.now() }); afterFollow(uid); });
+  remote(cloud?.follow(S.session, uid, nowOn), () => { compte(nowOn ? -1 : 1); nowOn ? S.follows = S.follows.filter(f => !(f.from === S.session && f.to === uid)) : S.follows.push({ from: S.session, to: uid, at: Date.now() }); afterFollow(uid); });
   afterFollow(uid); window.Quests?.poke();
 }
 function afterFollow(uid) {
@@ -797,6 +816,10 @@ $("#feed").addEventListener("dblclick", e => {
 // fiche du rang, ancrée sous l'emblème : rang, jauge de Hype, ce qu'il manque, et l'échelle des rangs
 function rankPop(sec, c) {
   const old = sec.querySelector(".rk-pop"); if (old) return closeRankPop(old);
+  if (cloud?.reperes && !c.demo && !c.reperes && c.hypes?.length) { // qui l'a repéré : demandé au moment d'ouvrir la fiche
+    c.reperes = true;
+    return Promise.resolve(cloud.reperes(c.id)).then(async l => { connaitre(c, l); await needUser(...l.map(h => h[0].u)); }).catch(e => { c.reperes = false; console.warn(e); }).then(() => { if (sec.isConnected) { const r = c.reperes; c.reperes = true; rankPop(sec, c); c.reperes = r; } });
+  }
   $$(".rk-pop").forEach(closeRankPop);
   const t = tierOf(c), hc = (c.hypes || []).length, ti = TIERS.indexOf(t), nx = TIERS[ti + 1];
   const seg = nx ? Math.min(10, nx[2] - t[2]) : 1, got = nx ? Math.round((hc - t[2]) / (nx[2] - t[2]) * seg) : 1;
@@ -809,6 +832,12 @@ function rankPop(sec, c) {
   sec.querySelector(".player").appendChild(pop);
   setTimeout(() => addEventListener("pointerdown", pop._out = e => { if (!pop.contains(e.target) && !e.target.closest("[data-rank]")) closeRankPop(pop); }, true));
   $("#feed").addEventListener("scroll", pop._sc = () => closeRankPop(pop), { once: true, passive: true });
+}
+// des Hypes anonymes du clip deviennent celles de vrais joueurs, sans changer le total
+function connaitre(c, l) {
+  for (const h of l) { if (c.hypes.some(x => x.u === h[0].u)) continue;
+    for (let k = 0; k < h.length; k++) { const i = c.hypes.findIndex(x => x.x); if (i >= 0) c.hypes.splice(i, 1); }
+    c.hypes.push(...h); }
 }
 function closeRankPop(pop) {
   if (!pop || pop._closing) return; pop._closing = true; removeEventListener("pointerdown", pop._out, true); $("#feed").removeEventListener("scroll", pop._sc);
@@ -884,6 +913,7 @@ function openShare(c) { shClip = c; shPick = []; $("#shSearch").value = ""; $("#
 function renderShare() {
   const q = $("#shSearch").value, convs = myConvos().filter(cv => cv.group && (!q || norm(convTitle(cv)).includes(norm(q))));
   const dmWith = new Set(myConvos().filter(c => !c.group).map(c => c.members.find(m => m !== S.session)));
+  joueursServeur(q, () => { if ($("#shSearch").value === q && $("#share").classList.contains("open")) renderShare(); });
   const users = searchUsers(q, [S.session]).filter(u => !u.demo).sort((a, b) => (dmWith.has(b.id) ? 1 : 0) - (dmWith.has(a.id) ? 1 : 0));
   const row = (key, av, title, sub) => `<button class="urow ${shPick.includes(key) ? "on" : ""}" data-key="${key}">${av}<span class="t">${esc(title)}<small>${esc(sub)}</small></span><span class="ck"></span></button>`;
   $("#shList").innerHTML = [...convs.map(c => row("c:" + c.id, convAvatar(c, 36), convTitle(c), `Groupe · ${c.members.length} membres`)), ...users.map(u => row("u:" + u.id, avatar(u, 36), u.name, "@" + u.handle))].join("")
@@ -983,7 +1013,7 @@ function fetchRanking(per) {
   if (jeux && !jeux.length) return;
   S.rkSrv[per] = { ...(k || {}), loading: true, at: k?.at || 0 };
   cloud.ranking(win ? new Date(Date.now() - win).toISOString() : null, jeux)
-    .then(rows => { S.rkSrv[per] = { at: Date.now(), rows }; if (S.view === "classement" && (S.rkPer || "semaine") === per) renderRanking(); window.Desktop?.cote?.(); })
+    .then(async rows => { await avoirClips(rows.map(r => r.clip_id)); S.rkSrv[per] = { at: Date.now(), rows }; if (S.view === "classement" && (S.rkPer || "semaine") === per) renderRanking(); window.Desktop?.cote?.(); })
     .catch(e => { console.warn(e); S.rkSrv[per] = { at: Date.now(), rows: null }; });
 }
 function rankingList(per) {
@@ -1106,16 +1136,16 @@ function clipTile(c, ts = []) {
 }
 function userRow(u, ts = []) {
   const f = isFollowing(S.session, u.id);
-  return `<div class="urow" data-user="${u.id}" role="link" tabindex="0" style="cursor:pointer">${avatar(u, 48)}<span class="t">${hl(u.name, ts)}<small>@${hl(u.handle, ts)} · ${fmt(followers(u.id))} abonné${followers(u.id) > 1 ? "s" : ""}${u.bio ? " · " + esc(u.bio) : ""}</small></span>${u.id === S.session ? "" : `<button class="btn ${f ? "sec" : "primary"} sm" data-follow="${u.id}">${f ? "Abonné" : "Suivre"}</button>`}</div>`;
+  return `<div class="urow" data-user="${u.id}" role="link" tabindex="0" style="cursor:pointer">${avatar(u, 48)}<span class="t">${hl(u.name, ts)}<small>@${hl(u.handle, ts)}${followers(u.id) === undefined ? "" : ` · ${fmt(followers(u.id))} abonné${followers(u.id) > 1 ? "s" : ""}`}${u.bio ? " · " + esc(u.bio) : ""}</small></span>${u.id === S.session ? "" : `<button class="btn ${f ? "sec" : "primary"} sm" data-follow="${u.id}">${f ? "Abonné" : "Suivre"}</button>`}</div>`;
 }
 function renderSearch() {
   const q = S.sq, ts = toks(q); $("#sInput").value = q; $("#sClear").classList.toggle("hidden", !q);
-  const body = $("#sBody"), tabs = $("#sTabs");
+  const body = $("#sBody"), tabs = $("#sTabs"), enCours = joueursServeur(q, () => { if (S.view === "search" && S.sq === q) renderSearch(); });
   if (!ts.length) {
     tabs.innerHTML = ""; tabs.classList.add("hidden");
     const rec = recents();
     const trend = allGames().slice(0, 300).map((g, i) => ({ g, s: S.clips.filter(c => c.game === g.id).reduce((s, c) => s + 1 + hypeScore(c) * 2, 0) + (g.isNew ? .5 : 0) - i / 300 })).sort((a, b) => b.s - a.s).slice(0, 12).map(x => x.g);
-    const people = S.users.filter(u => u.id !== S.session).sort((a, b) => followers(b.id) - followers(a.id)).slice(0, 10);
+    const people = S.users.filter(u => u.id !== S.session && !u.banned).sort(parAbonnes).slice(0, 10);
     body.innerHTML = `<div class="sres">
       ${rec.length ? `<h4>Recherches récentes</h4><div class="recent">${rec.map(r => `<div data-recent="${esc(r)}">${icon("search")}<span>${esc(r)}</span><button data-delrecent="${esc(r)}" aria-label="Retirer">✕</button></div>`).join("")}</div>` : ""}
       <h4>Jeux en tendance</h4><div class="trend-chips">${trend.map(g => `<button data-sgame="${g.id}"><span class="mini">${art(g)}</span>${esc(g.name)}</button>`).join("")}</div>
@@ -1123,7 +1153,7 @@ function renderSearch() {
     </div>`;
     return;
   }
-  const users = S.users.filter(u => hits([u.name, u.handle, u.bio, Object.values(u.tags || {}).join(" ")].join(" "), ts)).sort((a, b) => followers(b.id) - followers(a.id));
+  const users = S.users.filter(u => hits([u.name, u.handle, u.bio, Object.values(u.tags || {}).join(" ")].join(" "), ts)).sort(parAbonnes);
   const clips = S.clips.filter(c => hits(clipText(c), ts)).sort((a, b) => (hypeScore(b) * 3 + likeCount(b) * .3 + b.created / 1e12) - (hypeScore(a) * 3 + likeCount(a) * .3 + a.created / 1e12));
   const games = allGames().filter(g => hits(g.name + " " + g.genre, ts));
   const T = [["all", "Tout", users.length + clips.length + games.length], ["users", "Joueurs", users.length], ["clips", "Clips", clips.length], ["games", "Jeux", games.length]];
@@ -1135,7 +1165,7 @@ function renderSearch() {
   if (S.stab === "all" || S.stab === "users") html += sec("Joueurs", "users", users.length, `<div class="ulist">${lim(users, 3).map(u => userRow(u, ts)).join("")}</div>`);
   if (S.stab === "all" || S.stab === "clips") html += sec("Clips", "clips", clips.length, `<div class="cgrid">${lim(clips, 6).map(c => clipTile(c, ts)).join("")}</div>`);
   if (S.stab === "all" || S.stab === "games") html += sec("Jeux", "games", games.length, `<div class="covers" id="sGames">${(S.stab === "all" ? games.slice(0, 6) : games.slice(0, 90)).map(g => coverHTML(g, false, false)).join("")}</div>`);
-  body.innerHTML = `<div class="sres">${html || `<div class="empty" style="min-height:40vh">${icon("search")}<h2>Aucun résultat pour « ${esc(q.trim())} »</h2><p>Vérifie l'orthographe, ou cherche un jeu, un pseudo, un type de clip comme « clutch » ou « fail ».</p></div>`}</div>`;
+  body.innerHTML = `<div class="sres">${html || (enCours ? `<div class="loader"></div>` : "") || `<div class="empty" style="min-height:40vh">${icon("search")}<h2>Aucun résultat pour « ${esc(q.trim())} »</h2><p>Vérifie l'orthographe, ou cherche un jeu, un pseudo, un type de clip comme « clutch » ou « fail ».</p></div>`}</div>`;
   const sg = $("#sGames"); if (sg) tilt(sg);
 }
 $("#sInput").addEventListener("input", e => { S.sq = e.target.value; if (!toks(S.sq).length) S.stab = "all"; renderSearch(); });
@@ -1164,6 +1194,7 @@ function renderExplore() {
   $("#exMore").classList.toggle("hidden", list.length <= S.exLimit);
   $("#exCount").textContent = `${fmt(list.length)} jeu${list.length > 1 ? "x" : ""}`;
   tilt(el);
+  if (q.trim()) joueursServeur(q, () => { if (S.view === "explore" && $("#exSearch").value === q) renderExplore(); });
   const people = q.trim() ? searchUsers(q).slice(0, 12) : [];
   $("#exPeopleWrap").classList.toggle("hidden", !people.length);
   $("#exPeople").innerHTML = people.map(u => `<button data-user="${u.id}">${avatar(u, 56)}<span>@${esc(u.handle)}</span></button>`).join("");
@@ -1192,8 +1223,46 @@ $("#exReset").onclick = () => { S.ex = { games: [], cats: [] }; $("#exSearch").v
 $("#exGo").onclick = () => { S.filter = { games: [...S.ex.games], cats: [...S.ex.cats] }; setView("results"); };
 
 /* ================= profile ================= */
+/* Ce que l'appli n'a pas encore : le profil à jour, ses nombres d'abonnés, ses clips plus anciens que les 500 chargés, et selon
+   l'onglet les clips gardés ou hypés. Vrai si la liste de l'onglet attend encore sa réponse. */
+const PROFIL = new Map(), HY = new Map(); // HY : clips hypés par un joueur → { m: clip → parmi les 3 premiers }
+function chargerProfil(uid) {
+  if (!cloud?.joueurs || !UUID.test(uid || "")) return false;
+  const o = S.profileTab, k = uid + ":" + o, d = PROFIL.get(k); if (d && (d.attend || Date.now() - d.at < 6e4)) return !!d.attend && o !== "inv";
+  const mine = uid === S.session, e = { at: Date.now(), attend: o === "hyped" || o === "saved" || !!S.tronque }, avant = photo(uid); PROFIL.set(k, e);
+  const liste = o === "hyped" ? Promise.resolve(cloud.hypesJoueur(uid)).then(l => { HY.set(uid, { m: new Map(l.map(r => [r.c, r.premier])) }); return avoirClips(l.map(r => r.c)); })
+    : o === "saved" ? avoirClips(S.saved[S.session] || []) : S.tronque ? Promise.resolve(cloud.clipsDe(uid, S.session)).then(ajouterClips) : null;
+  Promise.all([compter(uid), mine ? null : Promise.resolve(cloud.joueurs([uid], S.guest)).then(connus), liste]).catch(x => console.warn(x))
+    .then(() => { const a = e.attend; e.attend = false; if (S.view === "profile" && S.profileUid === uid && S.profileTab === o && (a || photo(uid) !== avant)) renderProfile();
+      else if (S.view === "profile" && S.profileUid === uid) $$("#profile .pstats b").slice(0, 2).forEach((b, i) => b.textContent = nbTxt([followers, followingCount][i](uid))); }); // seuls les nombres ont changé : la page ne clignote pas
+  return e.attend;
+}
+const photo = uid => JSON.stringify(S.users.find(u => u.id === uid));
+// des profils reçus de la base : les nouveaux s'ajoutent, les autres sont remis à jour
+function connus(l) { l.forEach(u => { const p = S.users.find(x => x.id === u.id); p ? Object.assign(p, u) : S.users.push(u); }); }
+function ajouterClips({ clips, users }) { connus(users); clips.forEach(c => { if (!c.hidden && !isBlocked(c.uid) && !clipById(c.id) && c.created <= Date.now() + 6e4) S.clips.push(c); }); }
+const CLIP_VU = new Set(); // déjà demandés : un clip effacé ou masqué ne doit pas l'être à chaque affichage
+function avoirClips(ids) {
+  const l = ids.filter(id => !clipById(id) && !CLIP_VU.has(id)); if (!l.length || !cloud?.clips) return Promise.resolve();
+  l.forEach(id => CLIP_VU.add(id)); return Promise.resolve(cloud.clips(l, S.session)).then(ajouterClips).catch(e => { l.forEach(id => CLIP_VU.delete(id)); console.warn(e); });
+}
+/* Recherche de joueurs dans la base ; les profils trouvés rejoignent S.users, puis « refaire » redessine la liste.
+   Sans texte : les plus suivis. Vrai tant que la réponse n'est pas là. */
+const CHERCHE = new Map(); let chercheT = null;
+function joueursServeur(q, refaire) {
+  if (!cloud?.chercher) return false;
+  const k = norm(q.trim()), d = CHERCHE.get(k); if (d) { if (d.attend) { d.suite = refaire; return true; } if (Date.now() - d.at < 3e5) return false; }
+  const va = async () => {
+    const e = { attend: true, suite: refaire }; CHERCHE.set(k, e);
+    try { const l = await cloud.chercher(k); l.forEach(r => NB.set(r.id, { ...NB.get(r.id), a: r.abonnes })); await needUser(...l.map(r => r.id)); CHERCHE.set(k, { at: Date.now() }); }
+    catch (x) { console.warn(x); CHERCHE.set(k, { at: Date.now() - 27e4 }); } // en panne : on réessaiera dans 30 s
+    e.suite();
+  };
+  if (!k) { va(); return true; }
+  clearTimeout(chercheT); chercheT = setTimeout(va, 250); return true;
+}
 function renderProfile() {
-  const u = userById(S.profileUid), mine = u.id === S.session;
+  const u = userById(S.profileUid), mine = u.id === S.session; const attend = chargerProfil(S.profileUid);
   const clips = S.clips.filter(c => c.uid === u.id).sort((a, b) => b.created - a.created);
   const likes = clips.reduce((s, c) => s + likeCount(c), 0), hypes = clips.reduce((s, c) => s + (c.hypes || []).length, 0);
   const tags = PLATFORMS.filter(p => u.tags?.[p.k]);
@@ -1201,7 +1270,7 @@ function renderProfile() {
   if (!tabs.some(t => t[0] === S.profileTab)) S.profileTab = "clips";
   let list = clips;
   if (S.profileTab === "saved") { const s = mySaved(); list = S.clips.filter(c => s.has(c.id)); }
-  if (S.profileTab === "hyped") list = S.clips.filter(c => (c.hypes || []).some(h => h.u === u.id));
+  if (S.profileTab === "hyped") list = S.clips.filter(c => (c.hypes || []).some(h => h.u === u.id) || !mine && HY.get(u.id)?.m.has(c.id));
   const tile = c => `<button data-open="${c.id}" class="t-${tierOf(c)[0]}">${thumbMedia(c)}${rkFrame(tierOf(c))}${S.profileTab === "hyped" && window.Rangs?.trouve(c, u.id) ? `<span class="gfind">Repéré</span>` : ""}${(c.hypes || []).length ? `<span class="ghype">Hypé ×${c.hypes.length}</span>` : ""}<span class="gstat">${icon("play")}${fmt(c.views || 0)}</span>${c.hidden ? `<span class="ghidden">En vérification</span>` : ""}</button>`;
   const vi = { clips: "film", saved: "save", hyped: "bolt" }[S.profileTab] || "film", vide = (h, p, b = "") => `<div class="empty">${icon(vi)}<h2>${h}</h2><p>${p}</p>${b}</div>`, verLeFil = `<button class="btn sec" data-view="feed">Voir le fil</button>`;
   const emptyTxt = { clips: mine ? vide("Ton premier clip", "Une belle action, un fail, un record : 10 secondes suffisent.", `<button class="btn primary" data-action="upload">Publier un clip</button>`) : vide("Aucun clip", `@${esc(u.handle)} n'a encore rien publié.`),
@@ -1213,13 +1282,13 @@ function renderProfile() {
         : u === GONE ? "" : `<button class="btn ${isFollowing(S.session, u.id) ? "sec" : "primary"}" data-follow="${u.id}">${isFollowing(S.session, u.id) ? "Abonné" : "Suivre"}</button>${u.demo ? "" : `<button class="btn ${isFollowing(S.session, u.id) ? "plein" : "sec"}" id="pMsg">Message</button><button class="btn sec carre" data-card="${u.id}" aria-label="Carte de joueur" title="Carte de joueur">${icon("card")}</button>${cloud ? `<button class="btn sec carre pmore" data-pmore="${u.id}" aria-label="Plus d'options">${icon("dots")}</button>` : ""}`}`}</div></div></div>
     ${u.bio ? `<p class="bio">${esc(u.bio)}</p>` : mine ? `<button class="bio bio-vide" data-action="editprof">${icon("plus")}Ajoute une bio pour dire à quoi tu joues</button>` : ""}
     ${tags.length ? `<div class="gtags">${tags.map(p => `<button class="gtag" data-copy="${esc(u.tags[p.k])}" title="Copier"><b style="--pc:${p.c}">${p.label}</b>${esc(u.tags[p.k])}</button>`).join("")}</div>` : ""}
-    <div class="stats pstats"><span><b>${fmt(followers(u.id))}</b><small>abonnés</small></span><span><b>${fmt(followingCount(u.id))}</b><small>suivis</small></span><span class="st-like"><b>${fmt(likes)}</b><small>j'aime</small></span><span class="st-hype"><b>${fmt(hypes)}</b><small>hypes</small></span></div>
+    <div class="stats pstats"><span><b>${nbTxt(followers(u.id))}</b><small>abonnés</small></span><span><b>${nbTxt(followingCount(u.id))}</b><small>suivis</small></span><span class="st-like"><b>${fmt(likes)}</b><small>j'aime</small></span><span class="st-hype"><b>${fmt(hypes)}</b><small>hypes</small></span></div>
     ${window.vitrineHTML?.(u, mine) || ""}${mine ? window.Createur?.programmes() || "" : ""}
     <div class="ptabs">${tabs.map(([k, l]) => `<button data-ptab="${k}" class="${S.profileTab === k ? "on" : ""}">${l}</button>`).join("")}</div>
     ${S.blocks?.has(u.id) ? `<p class="none">Tu as bloqué @${esc(u.handle)}. Vous ne voyez plus vos contenus et vous ne pouvez plus vous écrire. <button class="link" data-unblock="${u.id}">Débloquer</button></p>`
       : S.blockedBy?.has(u.id) ? `<p class="none">Ce profil n'est pas disponible.</p>`
       : S.profileTab === "inv" ? window.invHTML?.() || ""
-      : list.length ? `${S.profileTab === "hyped" && window.Rangs?.trouvailles(u.id) ? `<p class="none finds-l"><b>${Rangs.trouvailles(u.id)} trouvaille${Rangs.trouvailles(u.id) > 1 ? "s" : ""}</b> : hypé parmi les 3 premiers, puis devenu Épique ou Légendaire.</p>` : ""}<div class="grid">${list.map(tile).join("")}</div>` : emptyTxt}`;
+      : list.length ? `${S.profileTab === "hyped" && window.Rangs?.trouvailles(u.id) ? `<p class="none finds-l"><b>${Rangs.trouvailles(u.id)} trouvaille${Rangs.trouvailles(u.id) > 1 ? "s" : ""}</b> : hypé parmi les 3 premiers, puis devenu Épique ou Légendaire.</p>` : ""}<div class="grid">${list.map(tile).join("")}</div>` : attend ? `<div class="loader"></div>` : emptyTxt}`;
   $("#pMsg")?.addEventListener("click", () => openConv(getOrCreateDM(u.id).id));
 }
 $("#profile").addEventListener("click", e => {
@@ -1238,7 +1307,17 @@ $("#profile").addEventListener("click", e => {
 
 /* ---- edit profile ---- */
 const HANDLE_RE = /^[a-z0-9._]{3,20}$/;
-function handleState(h, selfId) { if (!h) return ["", ""]; if (!HANDLE_RE.test(h)) return ["bad", "3 à 20 caractères : lettres minuscules, chiffres, point, tiret bas."]; if (S.users.some(u => u.handle === h && u.id !== selfId)) return ["bad", `@${h} est déjà pris`]; return ["ok", `@${h} est disponible`]; }
+function handleState(h, selfId) { if (!h) return ["", ""]; if (!HANDLE_RE.test(h)) return ["bad", "3 à 20 caractères : lettres minuscules, chiffres, point, tiret bas."]; if (S.users.some(u => u.handle === h && u.id !== selfId)) return ["bad", `@${h} est déjà pris`];
+  if (cloud?.pseudoLibre && !(selfId && userById(selfId).handle === h)) { // les autres joueurs ne sont pas dans l'appli : c'est la base qui sait
+    const l = PSEUDO.get(h); if (l === undefined) { demanderPseudo(h); return ["", "Vérification…", true]; } if (!l) return ["bad", `@${h} est déjà pris`]; }
+  return ["ok", `@${h} est disponible`]; }
+const PSEUDO = new Map(); let pseudoT = null;
+function demanderPseudo(h) {
+  clearTimeout(pseudoT); pseudoT = setTimeout(async () => {
+    const libre = await Promise.resolve(cloud.pseudoLibre(h, S.session)).catch(() => true); // sans réponse, la base tranchera à l'enregistrement
+    PSEUDO.set(h, libre); setTimeout(() => PSEUDO.delete(h), 6e4); if ($("#editprof").classList.contains("open")) epRender(); if (!$("#signup1").classList.contains("hidden")) suRender();
+  }, 300);
+}
 const tagFields = (el, tags = {}) => el.innerHTML = PLATFORMS.map(p => `<label class="prefix"><b style="--pc:${p.c}">${p.label}</b><input data-tag="${p.k}" maxlength="40" placeholder="${p.ph}" value="${esc(tags[p.k] || "")}"></label>`).join("");
 const readTags = el => Object.fromEntries([...el.querySelectorAll("[data-tag]")].map(i => [i.dataset.tag, i.value.trim()]).filter(([, v]) => v));
 let epAvatar = null;
@@ -1253,9 +1332,9 @@ function epRender() {
   $("#epAv").style.setProperty("--h", hash(u.id) % 360);
   $("#epAvFile").onchange = e => cropImage(e.target.files[0], 256, 256).then(d => { epAvatar = d; epRender(); }).catch(() => toast("Choisis une image"));
   $("#epAvDel").classList.toggle("hidden", !epAvatar);
-  const h = $("#epHandle").value.trim().toLowerCase(), [st, msg] = handleState(h, u.id);
+  const h = $("#epHandle").value.trim().toLowerCase(), [st, msg, attend] = handleState(h, u.id);
   $("#epHint").className = "hint " + st; $("#epHint").textContent = h === u.handle ? "" : msg;
-  $("#epSave").disabled = st === "bad" || !$("#epName").value.trim();
+  $("#epSave").disabled = st === "bad" || attend || !$("#epName").value.trim();
 }
 ["epName", "epHandle"].forEach(id => $("#" + id).addEventListener("input", epRender));
 $("#epBio").addEventListener("input", e => $("#epBioN").textContent = `${e.target.value.length}/120`);
@@ -1460,9 +1539,10 @@ function openNewChat(mode = "new") {
 }
 function renderNewChat() {
   const exclude = ncMode === "add" ? S.convos.find(c => c.id === S.convId).members : [S.session];
-  const list = searchUsers($("#ncSearch").value, exclude).filter(u => !u.demo);
+  const q = $("#ncSearch").value, attend = joueursServeur(q, () => { if ($("#ncSearch").value === q && $("#newchat").classList.contains("open")) renderNewChat(); });
+  const list = searchUsers(q, exclude).filter(u => !u.demo && !u.banned);
   $("#ncList").innerHTML = list.length ? list.map(u => `<button class="urow ${ncPick.includes(u.id) ? "on" : ""}" data-pick="${u.id}">${avatar(u, 38)}<span class="t">${esc(u.name)}${vb(u)}<small>@${esc(u.handle)}</small></span><span class="ck"></span></button>`).join("")
-    : `<p class="none">${S.users.length < 2 ? "Aucun autre joueur inscrit pour l'instant." : "Aucun joueur trouvé."}</p>`;
+    : attend ? `<div class="loader"></div>` : `<p class="none">${q.trim() ? "Aucun joueur trouvé." : "Aucun autre joueur inscrit pour l'instant."}</p>`;
   $("#ncPicked").innerHTML = ncPick.map(id => `<span>${esc(userById(id).name)}</span>`).join("");
   $("#ncNameWrap").classList.toggle("hidden", ncMode === "add" || ncPick.length < 2);
   $("#ncGo").disabled = !ncPick.length; $("#ncGo").textContent = ncMode === "add" ? "Ajouter" : ncPick.length > 1 ? "Créer le groupe" : "Discuter";
@@ -1764,7 +1844,7 @@ async function enterGuest() {
   if (err && netErr(err)) { const snap = readSnap(null); if (snap) d = snap, S.offline = true; }
   if (!d || !d.clips.length) return showAuth("login"); // lecture publique pas encore ouverte côté base : comme avant
   S.guest = true; S.session = null; document.body.classList.add("guest");
-  Object.assign(S, { users: d.users.concat(DEMO.users), games: d.games, clips: d.clips.filter(c => !c.hidden).concat(DEMO.visible), follows: d.follows, notifs: [], convos: [], saved: {} });
+  Object.assign(S, { users: d.users.concat(DEMO.users), games: d.games, clips: d.clips.filter(c => !c.hidden).concat(DEMO.visible), tronque: !!d.tronque, follows: d.follows, notifs: [], convos: [], saved: {} });
   S.blocks = new Set(); S.blockedBy = new Set();
   $("#boot")?.remove(); $("#auth").classList.add("hidden");
   S.view = "feed"; S.filter = null; S.ex = { games: [], cats: [] };
@@ -1892,7 +1972,10 @@ async function sync() {
   if (S.session !== who) return; // on a changé de compte pendant le chargement
   // un clip déjà là garde le même objet : ses commentaires chargés restent, et une action en cours s'applique au bon clip
   const clips = d.clips.map(c => { const p = had.get(c.id); return p ? Object.assign(p, c) : c; });
-  Object.assign(S, { users: d.users.concat(DEMO.users), games: d.games, clips: clips.filter(c => c.created <= Date.now() + 6e4 || c.uid !== who).concat(DEMO.visible), prog: clips.filter(c => c.uid === who && c.created > Date.now() + 6e4), follows: d.follows, notifs: d.notifs, saved: { [S.session]: d.saved } });
+  // les joueurs déjà rencontrés restent, sauf ceux lus sans compte (profil incomplet) ; les listes et les nombres seront redemandés
+  const recus = new Set(d.users.map(u => u.id)), gardes = S.users.filter(u => !u.demo && !u.pub && !recus.has(u.id));
+  [ABSENT, PROFIL, CHERCHE, CLIP_VU].forEach(m => m.clear()); NB.forEach(n => n.at = 0);
+  Object.assign(S, { users: d.users.concat(gardes, DEMO.users), tronque: !!d.tronque, games: d.games, clips: clips.filter(c => c.created <= Date.now() + 6e4 || c.uid !== who).concat(DEMO.visible), prog: clips.filter(c => c.uid === who && c.created > Date.now() + 6e4), follows: d.follows, notifs: d.notifs, saved: { [S.session]: d.saved } });
   S.blocks = new Set(d.blocks || []); S.blockedBy = new Set(d.blockedBy || []); S.priv = d.priv;
   // les comptes bloqués (dans un sens ou dans l'autre) disparaissent : clips, commentaires, notifications, messages
   if (S.blocks.size || S.blockedBy.size) {
@@ -1903,6 +1986,15 @@ async function sync() {
   prev.forEach(p => { if (p._ready && !p._done && !S.convos.some(c => c.id === p.id)) S.convos.push(p); }); // still being created
   lastSync = Date.now();
 }
+// sans perdre ce qu'on est en train d'écrire
+function redessineMessages() { const i = $("#msgIn"), val = i?.value, foc = document.activeElement === i; renderConvs(); renderThread(); const n = $("#msgIn"); if (n && val) n.value = val; if (n && foc) n.focus(); }
+// des joueurs qui manquaient viennent d'arriver (attente) : l'écran affiché se redessine
+function repeindre() {
+  const v = S.view;
+  if (v === "messages") redessineMessages(); else if (v === "activity") renderActivity(); else if (v === "profile") renderProfile();
+  else if (v === "search") renderSearch(); else if (v === "classement") renderRanking(); else window.Social?.repeindre?.(v);
+  if (cmClip && $("#comments").classList.contains("open")) renderComments();
+}
 window.afterSyncApp = () => afterSync();
 function afterSync() {
   if (!me()) return;
@@ -1911,7 +2003,7 @@ function afterSync() {
   renderMe(); renderBadges(); renderSuggest(); renderTaste(); window.Quests?.poke();
   const v = S.view;
   if (FEEDS.includes(v)) { const els = $$("#feed .clip"); if (!els.length) renderFeed(); else els.forEach(el => { const c = clipById(el.dataset.id); if (c) refreshClip(c); }); }
-  else if (v === "messages") { const i = $("#msgIn"), val = i?.value, foc = document.activeElement === i; renderConvs(); renderThread(); const n = $("#msgIn"); if (n && val) n.value = val; if (n && foc) n.focus(); }
+  else if (v === "messages") redessineMessages();
   else if (v === "activity") renderActivity();
   else if (v === "profile") renderProfile();
   else if (v === "search") renderSearch();
@@ -1937,13 +2029,17 @@ async function catchUp() {
     for (const t of ["clips", "notifs", "messages"]) for (const r of d[t]) onLive(t, { eventType: "INSERT", new: r });
   } catch (e) { console.warn(e); } finally { catching = false; }
 }
-// un joueur inscrit après notre dernier chargement : on va chercher son profil, lui seul
+// les joueurs qu'on s'apprête à afficher : ceux qu'on n'a pas encore sont demandés ensemble
 const asking = new Map();
 function needUser(...ids) {
-  return Promise.all([...new Set(ids)].filter(id => id && !S.users.some(u => u.id === id) && cloud?.profile).map(id => {
-    if (!asking.has(id)) asking.set(id, Promise.resolve(cloud.profile(id, S.guest)).then(u => { if (u?.id && !S.users.some(x => x.id === u.id)) S.users.push(u); }).catch(() => {}).finally(() => asking.delete(id)));
-    return asking.get(id);
-  }));
+  if (!cloud?.joueurs) return Promise.resolve();
+  const l = [...new Set(ids)].filter(id => UUID.test(id || "") && !absent(id) && !S.users.some(u => u.id === id)), neufs = l.filter(id => !asking.has(id));
+  if (neufs.length) {
+    const p = Promise.resolve(cloud.joueurs(neufs, S.guest)).then(us => { connus(us); const la = new Set(us.map(u => u.id)); neufs.forEach(id => la.has(id) || ABSENT.set(id, Date.now() + 36e5)); })
+      .catch(e => { console.warn(e); neufs.forEach(id => ABSENT.set(id, Date.now() + 3e4)); }).finally(() => neufs.forEach(id => asking.delete(id)));
+    neufs.forEach(id => asking.set(id, p));
+  }
+  return Promise.all(l.map(id => asking.get(id)));
 }
 async function onLive(table, p) {
   const r = p.new || {};
@@ -1966,9 +2062,9 @@ async function onLive(table, p) {
       refreshClip(c);
     }
     // un rang annoncé : on relit les Hypes de ce clip, pour qu'il s'ouvre au bon rang
-    if ((n.type === "rank" || n.type === "find") && c && (TIERS.find(x => x[0] === n.text)?.[2] || 0) > c.hypes.length) { const f = await cloud.clip(c.id, S.session).catch(() => null); if (f?.hypes) { c.hypes = f.hypes; refreshClip(c); } }
+    if ((n.type === "rank" || n.type === "find") && c && (TIERS.find(x => x[0] === n.text)?.[2] || 0) > c.hypes.length) { const f = await cloud.clip(c.id, S.session).catch(() => null); if (f?.hypes) { c.hypes = f.hypes; c.reperes = false; refreshClip(c); } }
     if (n.type === "podium") window.Defi?.charge();
-    if (n.type === "follow" && !isFollowing(n.from, S.session)) S.follows.push({ from: n.from, to: S.session, at: n.at });
+    if (n.type === "follow" && n.at > lastSync - 5000) bougeNb(S.session, "a", 1);
     renderBadges(); window.Quests?.poke(); if (S.view === "activity") renderActivity(); return;
   }
   if (table === "clips") {

@@ -293,7 +293,7 @@ async function drawCard(u, finId) {
     x.beginPath(); x.rect(cx - tw / 2, 838, tw, 58); x.lineWidth = 3; x.strokeStyle = tc; x.stroke(); x.fillStyle = tc; x.textBaseline = "middle"; x.fillText(t.name.toUpperCase(), cx, 868); x.textBaseline = "alphabetic"; }
   // chiffres
   const clips = S.clips.filter(c => c.uid === u.id), hy = clips.reduce((s, c) => s + (c.hypes || []).length, 0), lk = clips.reduce((s, c) => s + likeCount(c), 0);
-  const stats = [[fmt(clips.length), "clips"], [fmt(followers(u.id)), "abonnés"], [fmt(lk), "j'aime"], [fmt(hy), "hypes"]];
+  const stats = [[fmt(clips.length), "clips"], [nbTxt(followers(u.id)), "abonnés"], [fmt(lk), "j'aime"], [fmt(hy), "hypes"]];
   const sy = 1010, sw = (W - P * 2 - 80) / 4;
   x.strokeStyle = "#26262c"; x.lineWidth = 2; x.beginPath(); x.moveTo(P + 60, sy - 80); x.lineTo(W - P - 60, sy - 80); x.stroke();
   stats.forEach(([v, l], i) => { const sx = P + 40 + sw * i + sw / 2; x.fillStyle = l === "hypes" ? "#ffd23f" : "#f4f4f5"; x.font = `italic 800 78px ${D}`; x.fillText(v, sx, sy); x.fillStyle = "#a0a0aa"; x.font = `700 30px ${D}`; x.fillText(l.toUpperCase(), sx, sy + 50); });
@@ -304,13 +304,13 @@ async function drawCard(u, finId) {
   return cv;
 }
 async function openCard(uid) {
-  const u = userById(uid); if (!u) return;
+  await needUser(uid); const u = userById(uid); if (!u) return;
   $("#lootBody").innerHTML = `<div class="card-wrap"><span class="loader"></span></div>
     <div class="row card-acts"><button class="btn primary" data-cardshare>Partager</button><button class="btn sec" data-cardsave>Enregistrer</button></div>
     ${uid === S.session && !Object.keys(Q.inv).some(k => ITEMS[k]?.type === "card" && owns(k)) ? `<p class="note">Débloque des finitions (Givre, Holo, Glitch, Or) avec les objectifs.</p>` : ""}
     <button class="btn sec block" data-close="loot" style="margin-top:10px">Fermer</button>`;
   open("loot");
-  const cv = await drawCard(u), img = new Image(); img.className = "card-img"; img.alt = "Carte de joueur de " + u.name; img.src = cv.toDataURL("image/png");
+  await compter(uid); const cv = await drawCard(u), img = new Image(); img.className = "card-img"; img.alt = "Carte de joueur de " + u.name; img.src = cv.toDataURL("image/png");
   $(".card-wrap").innerHTML = ""; $(".card-wrap").appendChild(img);
   openCard.file = await new Promise(r => cv.toBlob(b => r(new File([b], `klutchy-${u.handle}.png`, { type: "image/png" })), "image/png"));
 }

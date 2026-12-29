@@ -30,11 +30,12 @@ const HUB_COLORS = ["#3f3f46", "#ff4d5e", "#ffb020", "#22c55e", "#0ea5e9", "#f47
 /* ================= QG ================= */
 async function loadHubs() {
   if (!sb()) return;
-  const [hubs, members] = await Promise.all([q(sb().from("hubs").select("*").order("created_at")), q(sb().from("hub_members").select("hub_id,uid,role"))]);
-  SOC.hubs = hubs; SOC.members = members; SOC.loaded = true; window.Desktop?.rail();
+  // de tous les membres, seulement les siens et des nombres : la liste d'un QG est demandée en l'ouvrant
+  const [hubs, members, nb] = await Promise.all([q(sb().from("hubs").select("*").order("created_at")), q(sb().from("hub_members").select("hub_id,uid,role").eq("uid", S.session)), q(sb().rpc("qg_compte")).catch(e => { console.warn(e); return []; })]);
+  SOC.hubs = hubs; SOC.members = members; SOC.nb = new Map(nb.map(r => [r.hub_id, r.membres])); SOC.loaded = true; window.Desktop?.rail();
 }
 const myHubs = () => SOC.hubs.filter(h => SOC.members.some(m => m.hub_id === h.id && m.uid === S.session));
-const hubCount = id => SOC.members.filter(m => m.hub_id === id).length;
+const hubCount = id => SOC.nb?.get(id) || 0;
 const myRole = id => SOC.members.find(m => m.hub_id === id && m.uid === S.session)?.role;
 
 async function renderHubs() {
@@ -64,17 +65,19 @@ async function openHub(id) {
   setView("hub");
 }
 async function renderHub() {
-  const h = SOC.hub, el = $("#p-hub"); if (!h) return setView("hubs");
+  const h = SOC.hub, el = $("#p-hub"); if (!h) return setView("hubs"); let memberIds;
   try {
-    SOC.channels = await q(sb().from("hub_channels").select("*").eq("hub_id", h.id).order("position").order("created_at"));
-    await loadHubs(); SOC.hub = SOC.hubs.find(x => x.id === h.id) || h;
+    // « owner », « mod » puis « member » dans l'ordre inverse de l'alphabet : le chef d'abord
+    [SOC.channels, memberIds] = await Promise.all([q(sb().from("hub_channels").select("*").eq("hub_id", h.id).order("position").order("created_at")),
+      q(sb().from("hub_members").select("uid,role").eq("hub_id", h.id).order("role", { ascending: false }).order("joined_at").limit(30)), loadHubs()]);
+    await needUser(...memberIds.map(m => m.uid)); SOC.hub = SOC.hubs.find(x => x.id === h.id) || h;
   } catch (e) { return needServer(el, "QG"); }
   const member = !!myRole(h.id), role = myRole(h.id), text = SOC.channels.filter(c => c.kind === "text"), voice = SOC.channels.filter(c => c.kind === "voice");
-  const memberIds = SOC.members.filter(m => m.hub_id === h.id);
+  const nbm = hubCount(h.id);
   el.style.setProperty("--c", hubColor(SOC.hub, "#9146ff")); // teinte le haut de la page aux couleurs du QG
   el.innerHTML = `
     <div class="phead"><button class="iconbtn ghost" data-view="hubs" aria-label="Retour">${icon("back")}</button>${hubIcon(SOC.hub, 40)}
-      <div class="t"><b>${esc(SOC.hub.name)}</b><small>${fmt(memberIds.length)} membre${memberIds.length > 1 ? "s" : ""}${SOC.hub.is_public ? "" : " · privé"}</small></div>
+      <div class="t"><b>${esc(SOC.hub.name)}</b><small>${fmt(nbm)} membre${nbm > 1 ? "s" : ""}${SOC.hub.is_public ? "" : " · privé"}</small></div>
       ${member ? `<button class="iconbtn ghost" data-soc="hubmenu" aria-label="Options">${icon("dots")}</button>` : ""}</div>
     ${SOC.hub.about ? `<p class="hub-about">${esc(SOC.hub.about)}</p>` : ""}
     ${member ? "" : `<button class="btn primary wide" data-soc="joinhub">Rejoindre ce QG</button>`}
@@ -83,7 +86,7 @@ async function renderHub() {
     <h4 class="label">Salons vocaux</h4>
     <div class="chan-list">${voice.map(c => `<button class="chan voice ${Voice.chan?.id === c.id ? "live" : ""}" data-chan="${c.id}">${icon("sound")}${esc(c.name)}<span class="vc-people" data-vc="${c.id}"></span></button>`).join("")}${["owner", "mod"].includes(role) ? `<button class="chan add" data-soc="newchan" data-kind="voice"><span class="hash">+</span>Salon vocal</button>` : ""}</div>
     <h4 class="label">Membres</h4>
-    <div class="people">${memberIds.slice(0, 30).map(m => { const u = userById(m.uid); return `<button data-user="${u.id}">${avatar(u, 48)}<span>@${esc(u.handle)}</span>${m.role === "owner" ? `<small class="hrole">Chef</small>` : m.role === "mod" ? `<small class="hrole">Modo</small>` : ""}</button>`; }).join("")}</div>`;
+    <div class="people">${memberIds.map(m => { const u = userById(m.uid); return `<button data-user="${u.id}">${avatar(u, 48)}<span>@${esc(u.handle)}</span>${m.role === "owner" ? `<small class="hrole">Chef</small>` : m.role === "mod" ? `<small class="hrole">Modo</small>` : ""}</button>`; }).join("")}</div>`;
   Voice.peek(voice);
   el.dataset.shownHub = SOC.hub.id; window.Desktop?.markChan();
   // sur ordinateur, ouvrir un QG ouvre directement son premier salon (la liste reste à gauche)
@@ -104,12 +107,12 @@ async function renderChan() {
     <div class="hchat" id="hchat"><div class="loader"></div></div>
     ${member ? `<form class="composer" id="hcomp"><input id="hcIn" placeholder="Écrire dans #${esc(c.name)}" autocomplete="off" maxlength="2000">${window.emoteBtn?.() || ""}<button class="iconbtn" type="submit" aria-label="Envoyer">${icon("msg")}</button></form>`
       : `<div class="composer"><button class="btn primary wide" data-soc="joinhub">Rejoindre le QG pour écrire</button></div>`}`;
-  try { SOC.msgs = (await q(sb().from("hub_messages").select("*").eq("channel_id", c.id).order("created_at", { ascending: false }).limit(100))).reverse(); }
+  try { SOC.msgs = (await q(sb().from("hub_messages").select("*").eq("channel_id", c.id).order("created_at", { ascending: false }).limit(100))).reverse(); await needUser(...SOC.msgs.map(m => m.uid)); }
   catch (e) { return needServer(el, "QG"); }
   drawChat();
   socUnsub();
   subscribe("hubmsg", "hub_messages", `channel_id=eq.${c.id}`, p => {
-    if (p.eventType === "INSERT" && !SOC.msgs.some(m => m.id === p.new.id)) { SOC.msgs.push(p.new); drawChat(); }
+    if (p.eventType === "INSERT" && !SOC.msgs.some(m => m.id === p.new.id)) { SOC.msgs.push(p.new); needUser(p.new.uid).then(drawChat); }
     if (p.eventType === "DELETE") { SOC.msgs = SOC.msgs.filter(m => m.id !== p.old.id); drawChat(); }
   });
   $("#hcomp")?.addEventListener("submit", async e => {
@@ -225,7 +228,7 @@ const Voice = {
       // effet d'arrivée (cosmétique) : seulement pour ceux qui arrivent après nous, et pour nous-mêmes
       Object.keys(this.people).forEach(id => { if (!before.has(id) && (this.synced || id === S.session)) { this.arrived[id] = Date.now(); const fx = userById(id)?.cos?.join; if (fx && window.sonsOn?.() !== false) window.playSfx?.(fx); } });
       if (this.people[S.session]) this.synced = true;
-      this.syncPeers(); this.draw();
+      this.syncPeers(); needUser(...Object.keys(this.people)).then(() => this.draw());
     });
     ch.on("broadcast", { event: "signal" }, ({ payload }) => this.onSignal(payload));
     ch.subscribe(async status => {
@@ -304,6 +307,7 @@ const Voice = {
   },
   drawPeek(id, state) {
     const ids = Object.keys(state).filter(k => !k.startsWith("peek-")), el = document.querySelector(`[data-vc="${id}"]`); if (!el) return;
+    if (ids.some(i => !S.users.some(u => u.id === i) && !absent(i))) return needUser(...ids).then(() => this.drawPeek(id, state));
     el.innerHTML = ids.length ? `<span class="av-stack" style="--s:22px">${ids.slice(0, 4).map(i => avatar(userById(i), 22)).join("")}</span>${ids.length > 4 ? `+${ids.length - 4}` : ""}` : "";
   },
   draw() {
@@ -377,11 +381,10 @@ function when(ts) {
 }
 async function loadLobbies() {
   const since = new Date(Date.now() - 4 * 36e5).toISOString();
-  const [lobbies, members] = await Promise.all([
-    q(sb().from("lobbies").select("*").neq("status", "closed").gte("starts_at", since).order("starts_at").limit(200)),
-    q(sb().from("lobby_members").select("lobby_id,uid,joined_at")),
-  ]);
-  SOC.lobbies = lobbies; SOC.lmembers = members;
+  // seulement les joueurs des lobbies ouverts
+  const lobbies = await q(sb().from("lobbies").select("*,lobby_members(lobby_id,uid,joined_at)").neq("status", "closed").gte("starts_at", since).order("starts_at").limit(200));
+  SOC.lmembers = lobbies.flatMap(l => l.lobby_members || []); SOC.lobbies = lobbies.map(({ lobby_members, ...l }) => l);
+  await needUser(...lobbies.map(l => l.host));
 }
 const lobbyPeople = id => SOC.lmembers.filter(m => m.lobby_id === id).sort((a, b) => a.joined_at < b.joined_at ? -1 : 1);
 const inLobby = id => SOC.lmembers.some(m => m.lobby_id === id && m.uid === S.session);
@@ -421,6 +424,7 @@ async function renderLobby() {
   try { await loadLobbies(); } catch (e) { return needServer(el, "Lobbies"); }
   const fresh = SOC.lobbies.find(x => x.id === l.id); if (!fresh) { toast("Ce lobby est terminé"); return setView("lobbies"); }
   SOC.lobby = fresh;
+  await needUser(...lobbyPeople(fresh.id).map(m => m.uid));
   const g = gameById(fresh.game), ppl = lobbyPeople(fresh.id), mine = inLobby(fresh.id), host = fresh.host === S.session, tagKey = PLAT[fresh.platform]?.[2];
   const idOf = u => { const t = u.tags || {}; if (tagKey && t[tagKey]) return [PLAT[fresh.platform][0], t[tagKey]]; const any = Object.entries(t)[0]; return any ? [any[0].toUpperCase(), any[1]] : null; };
   el.innerHTML = `<div class="phead"><button class="iconbtn ghost" data-view="lobbies" aria-label="Retour">${icon("back")}</button>
@@ -440,10 +444,10 @@ async function renderLobby() {
       : `<button class="btn primary wide" data-ljoin="${fresh.id}" ${ppl.length >= fresh.max_players ? "disabled" : ""}>Rejoindre (${ppl.length}/${fresh.max_players})</button>`}</div>`;
   if (!mine) return;
   drawLobbyVoice();
-  try { SOC.lmsgs = await q(sb().from("lobby_messages").select("*").eq("lobby_id", fresh.id).order("created_at").limit(200)); } catch (e) { SOC.lmsgs = []; }
+  try { SOC.lmsgs = await q(sb().from("lobby_messages").select("*").eq("lobby_id", fresh.id).order("created_at").limit(200)); await needUser(...SOC.lmsgs.map(m => m.uid)); } catch (e) { SOC.lmsgs = []; }
   drawLobbyChat();
   socUnsub();
-  subscribe("lmsg", "lobby_messages", `lobby_id=eq.${fresh.id}`, p => { if (p.eventType === "INSERT" && !SOC.lmsgs.some(m => m.id === p.new.id)) { SOC.lmsgs.push(p.new); drawLobbyChat(); } });
+  subscribe("lmsg", "lobby_messages", `lobby_id=eq.${fresh.id}`, p => { if (p.eventType === "INSERT" && !SOC.lmsgs.some(m => m.id === p.new.id)) { SOC.lmsgs.push(p.new); needUser(p.new.uid).then(drawLobbyChat); } });
   subscribe("lmem", "lobby_members", `lobby_id=eq.${fresh.id}`, () => { clearTimeout(renderLobby.t); renderLobby.t = setTimeout(renderLobby, 500); });
   $("#lcomp").onsubmit = async e => {
     e.preventDefault(); const t = $("#lcIn").value.trim(); if (!t) return; $("#lcIn").value = "";
@@ -525,6 +529,7 @@ $("#clipGuideBtn")?.addEventListener("click", () => open("clipguide")); // (le g
 
 /* ================= branchement sur la navigation de l'app ================= */
 window.Social = {
+  repeindre(v) { if (v === "chan") drawChat(); else if (v === "lobby") drawLobbyChat(); else if (v === "voice") Voice.draw(); }, // des joueurs qui manquaient sont arrivés (app.js)
   views: ["hubs", "hub", "chan", "voice", "lobbies", "lobby"],
   // appli en arrière-plan : fermer le direct du Social ; au retour, réafficher l'écran (qui recharge et se réabonne)
   sleep() { socUnsub(); Voice.peeks.forEach(c => sb()?.removeChannel(c)); Voice.peeks = []; },

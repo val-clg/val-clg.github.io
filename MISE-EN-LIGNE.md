@@ -19,6 +19,7 @@ Les deux fichiers peuvent être relancés sans risque.
 ## Protection contre les abus (version 103)
 
 - `supabase/16-protection.sql` : limites par minute et par jour, filtre de textes (table `mots_interdits`), limites d'envoi de fichiers. Ajouter un mot : `insert into mots_interdits (mot, motif) values ('mot', motif_de('mot'));` (minuscules, sans accent).
+- `supabase/20-chargement-leger.sql` : fonctions de lecture qui évitent de télécharger tous les profils, abonnements et Hypes à chaque ouverture. À lancer avant de publier la version 114.
 - **Anti-robot à la connexion (Turnstile, gratuit)**, dans cet ordre : créer un widget dans Cloudflare › Turnstile avec l'adresse du site ; mettre sa clé « site » dans `turnstileKey` (`js/config.js`) et publier ; attendre que tout le monde ait la nouvelle version ; coller la clé « secrète » dans Supabase › Authentication › Attack Protection. Faire l'inverse bloquerait toutes les connexions.
 - **Confirmation des e-mails** : à activer quand le domaine et le service d'e-mails seront prêts (l'envoi compris dans l'offre gratuite est limité à quelques e-mails par heure).
 - **Double authentification** à activer sur GitHub, Supabase et Cloudflare, pour chaque membre de l'équipe.
