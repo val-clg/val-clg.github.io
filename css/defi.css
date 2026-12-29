@@ -1,0 +1,79 @@
+/* Défi du jour (js/defi.js) : la page du Classement, la carte en tête de Pour toi, l'étiquette sous la vidéo, la case dans Publier et le vote */
+.df{padding:6px 0 4px}
+.df-k{margin:0;font:700 14px/1.2 var(--display);text-transform:uppercase;color:var(--muted)}
+.df-t{margin:6px 0 8px;font:italic 800 42px/.95 var(--display);text-transform:uppercase;letter-spacing:-.01em;text-wrap:balance;color:#fff}
+.df-a{margin:0;max-width:42ch;font-size:15px;line-height:1.45;color:var(--muted);text-wrap:pretty}
+.df-e{margin:14px 0 0;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.df-e b{font-weight:600;color:#fff}
+.df-b{display:flex;gap:10px;margin-top:16px}
+.df-b:empty{display:none}
+.df-b .btn{flex:1;min-height:50px;justify-content:center;font-size:17px}
+.df-b .btn.primary:not(:only-child){flex:1.4}
+.df-n{margin:12px 0 0;font-size:14px;color:var(--muted)}
+.df-moi{display:flex;align-items:center;gap:12px;width:100%;margin-top:16px;padding:10px 12px;background:var(--surface);text-align:left}
+.df-moi b,.df-moi small{display:block}.df-moi b{font:700 16px/1.2 var(--display)}.df-moi small{margin-top:3px;font-size:13px;color:var(--muted)}
+.df-s{margin-top:30px}
+.df-s h3{display:flex;align-items:baseline;gap:8px;margin:0 0 12px;font:italic 800 19px/1.1 var(--display);text-transform:uppercase}
+.df-s h3 small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 14px/1.1 var(--display);font-style:normal;text-transform:none;color:var(--muted)}
+.df-s .rk-list{margin-top:0}
+
+/* la carte : un écran du fil, sans vidéo derrière */
+.feed-day{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;justify-content:center;padding:calc(86px + var(--top)) 20px calc(var(--bottom,0px) + 74px);overflow:hidden}
+.fd-in{width:100%;max-width:420px;margin:0 auto}
+.feed-day .df-t{font-size:clamp(40px,13.5vw,58px)}
+.feed-day .df-s{margin-top:28px}
+.feed-day .df-pod{grid-template-columns:repeat(3,1fr)}
+.feed-day .df-pod .pod-c{aspect-ratio:1;min-height:0}
+.fd-go{position:absolute;left:0;right:0;bottom:calc(var(--bottom,0px) + 16px);margin:auto;width:max-content;min-height:44px;display:flex;align-items:center;gap:8px;padding:0 14px;color:var(--muted);font:600 14px/1 var(--font)}
+.fd-go svg{width:16px;height:16px;rotate:-90deg}
+@media (max-height:640px){.feed-day .df-s{display:none}}
+
+/* l'étiquette d'un clip inscrit */
+.df-puce{display:flex;align-items:center;gap:7px;max-width:100%;width:max-content;min-height:24px;position:relative;font:600 14px/1.2 var(--display);color:#fff;text-align:left}
+.df-puce::after{content:"";position:absolute;inset:-9px -6px}
+.df-puce b{flex:none;padding:3px 7px;background:#fff;color:#000;font-weight:800;font-style:italic;text-transform:uppercase;font-size:12.5px;line-height:1.1}
+.df-puce.or b{background:var(--accent)}
+.df-puce span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* la case dans Publier */
+#uDefi h4{margin-top:18px}
+.df-case{position:relative;display:flex;align-items:center;gap:12px;padding:12px;background:var(--surface-2,#1b1d21);cursor:pointer}
+.df-case input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.df-case i{flex:none;width:24px;height:24px;border:1.5px solid rgba(255,255,255,.55);display:grid;place-items:center}
+.df-case i::after{content:"";width:6px;height:12px;margin-top:-3px;border:solid #000;border-width:0 2.5px 2.5px 0;rotate:42deg;opacity:0}
+.df-case input:checked+i{background:#fff;border-color:#fff}.df-case input:checked+i::after{opacity:1}
+.df-case input:focus-visible+i{outline:2px solid var(--accent);outline-offset:3px}
+.df-case input:disabled~*{opacity:.55}
+.df-case b,.df-case small{display:block}.df-case b{font:italic 800 18px/1.1 var(--display);text-transform:uppercase}.df-case small{margin-top:3px;font-size:13px;color:var(--muted)}
+
+/* le vote : plein écran sur téléphone, les deux clips l'un sous l'autre */
+#defivote .dv{display:flex;flex-direction:column;gap:12px;width:100%;max-width:none;height:100%;height:var(--app-h,100dvh);max-height:none;margin:0;padding:calc(12px + var(--top)) 0 calc(12px + env(safe-area-inset-bottom));background:var(--bg);border:0;overflow:hidden}
+#defivote .dv::before{display:none}
+.dv-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:0 16px}
+.dv-h h2{margin:3px 0 0;font:italic 800 26px/1 var(--display);text-transform:uppercase}
+.dv-2{flex:1;min-height:0;display:grid;grid-template-rows:1fr 1fr;gap:12px}
+.dv-c{min-height:0;display:flex;flex-direction:column;background:var(--surface);transition:opacity .2s}
+.dv-v{position:relative;flex:1;min-height:0;width:100%;background:#000}
+.dv-v video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.dv-s{position:absolute;right:10px;top:10px;width:34px;height:34px;display:grid;place-items:center;background:rgba(0,0,0,.6)}
+.dv-s svg{width:18px;height:18px}
+.dv-c footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 14px}
+.dv-c footer span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;color:var(--muted)}
+.dv-c footer b{margin-right:10px;font:italic 800 20px/1 var(--display);color:#fff}
+.dv-c footer .btn{flex:none;min-height:44px;min-width:128px;justify-content:center}
+.dv.fait .dv-c:not(.pris){opacity:.3}
+.dv .empty{flex:1}
+
+/* la notification du podium */
+.df-place{flex:none;width:44px;height:44px;display:grid;place-items:center;background:var(--surface);font:italic 800 22px/1 var(--display);color:#fff}
+.df-place.or{background:var(--accent);color:#000}
+.df-place svg{width:20px;height:20px}
+
+@media (min-width:1024px){
+  .df-b{max-width:420px}
+  .df-pod{max-width:620px}
+  .feed-day{padding-top:40px}
+  #defivote .dv{width:min(1080px,92vw);height:min(720px,88vh);margin:auto;padding:22px 0 0}
+  .dv-2{grid-template-rows:none;grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){.dv-c{transition:none}}

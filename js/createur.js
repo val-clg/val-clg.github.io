@@ -50,7 +50,7 @@ const Createur = (() => {
     $("#uPlanD").onchange = e => { const t = +new Date(e.target.value); if (!t || t < Date.now() + 6e4) return toast("Choisis une heure à venir"); regle(t, e.target.closest(".chip")); };
     bouton();
   }
-  function regle(t, b) { choix = t; $$("#uPlan .chip").forEach(x => x.classList.toggle("on", x === b)); const d = $("#uPlan .plan-d"); d.firstChild.textContent = b === d ? quand(t) : "Choisir"; bouton(); }
+  function regle(t, b) { choix = t; $$("#uPlan .chip").forEach(x => x.classList.toggle("on", x === b)); const d = $("#uPlan .plan-d"); d.firstChild.textContent = b === d ? quand(t) : "Choisir"; bouton(); window.Defi?.plan(t); }
   const bouton = () => { const b = $("#uPost"); if (b) b.textContent = choix ? "Programmer" : "Publier"; };
 
   // un clip programmé sort tout seul quand son heure arrive, même appli ouverte
