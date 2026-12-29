@@ -48,7 +48,7 @@ function errMsg(e) {
   if (m.includes("profiles_handle_key") || m.includes("duplicate key")) return "Ce nom d'utilisateur est déjà pris";
   if (m.includes("Invalid login")) return "Email ou mot de passe incorrect";
   if (m.includes("already registered")) return "Un compte existe déjà avec cet email";
-  if (m.includes("Password should")) return "Mot de passe trop court (6 caractères minimum)";
+  if (m.includes("Password should")) return "Mot de passe trop court (8 caractères minimum)";
   if (m.includes("Email not confirmed")) return "Confirme ton email avant de te connecter";
   if (m.includes("exceeded the maximum") || m.includes("too large")) return "Fichier trop lourd (50 Mo maximum)";
   if (m.includes("Failed to fetch") || m.includes("NetworkError")) return "Pas de connexion, réessaie";
@@ -1840,9 +1840,12 @@ async function captcha() {
   try { return await new Promise((ok, non) => { window.turnstile.render(d, { sitekey: CFG.turnstileKey, theme: "dark", language: "fr", appearance: "interaction-only", callback: ok, "error-callback": () => { non(ko()); return true; }, "timeout-callback": () => non(ko()) }); }); }
   finally { setTimeout(() => box.contains(d) && box.replaceChildren(), 300); }
 }
+const PASS_MIN = 8;
 async function authSubmit(kind) {
   const email = $("#liEmail").value.trim(), pass = $("#liPass").value, msg = $("#liMsg");
   if (!email || !pass) { msg.textContent = "Remplis ton email et ton mot de passe."; return; }
+  // à la création seulement : les comptes d'avant ont pu choisir 6 ou 7 caractères et doivent toujours entrer
+  if (kind === "signup" && pass.length < PASS_MIN) { msg.textContent = `Choisis un mot de passe d'au moins ${PASS_MIN} caractères.`; $("#liPass").focus(); return; }
   const btns = $$("#loginForm button"); btns.forEach(b => b.disabled = true); msg.textContent = "";
   try {
     if (kind === "signup") {
@@ -1870,7 +1873,7 @@ function checkRecovery() {
   if (!cloud?.recovery || !S.session) return; cloud.recovery = false; $("#npPass").value = ""; $("#npMsg").textContent = ""; open("newpass"); setTimeout(() => $("#npPass").focus(), 350);
 }
 $("#npForm").onsubmit = async e => {
-  e.preventDefault(); const p = $("#npPass").value, b = $("#npGo"); if (p.length < 6) { $("#npMsg").textContent = "6 caractères minimum."; return; }
+  e.preventDefault(); const p = $("#npPass").value, b = $("#npGo"); if (p.length < PASS_MIN) { $("#npMsg").textContent = `${PASS_MIN} caractères minimum.`; return; }
   b.disabled = true;
   try { await cloud.newPassword(p); close("newpass"); toast("Mot de passe changé"); }
   catch (err) { $("#npMsg").textContent = /different|same/i.test(err?.message || "") ? "Choisis un mot de passe différent de l'ancien." : errMsg(err); }
