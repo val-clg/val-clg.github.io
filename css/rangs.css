@@ -40,7 +40,8 @@
 /* bouton du son : sous le coin coupé ; plaque : sous la pastille « Clip de @… » */
 .feed .clip:not(.t-commun) .sound{top:46px;left:16px}
 .feed.filtered .clip:not(.t-commun) .rk-badge{top:50px}
-@media (max-width:1023.98px){.feed:not(.filtered) .clip:not(.t-commun) .sound{top:62px}}
+@media (max-width:1023.98px){.feed:not(.filtered) .clip:not(.t-commun) .sound{top:74px}
+  .feed:not(.filtered) .clip .rk-frame{--ca:var(--coin)}} /* le bouton Objectifs remplit ce coin (css/finitions.css) */
 
 /* la barre de lecture et les boutons s'écartent du coin coupé */
 .feed .t-rare .bar{left:7px;right:7px;bottom:6px}

@@ -2,25 +2,18 @@
    Écusson des objectifs, couleur de la manette sur les onglets du haut,
    statistiques du profil et icônes J'aime / Commentaires / Hype. */
 
-/* ---------- écusson des objectifs en haut à gauche : cible chrome dans l'écusson penché du logo,
-   le contour se remplit avec l'XP (--xp en %), le niveau dans une petite étiquette ---------- */
-.top-quests{width:50px!important;height:46px!important;left:8px!important;border-radius:12px!important;background:none!important;border:0!important;box-shadow:none!important;overflow:visible}
-.top-quests .qemb{width:48px;height:44px;overflow:visible;filter:drop-shadow(0 4px 10px rgba(0,0,0,.55)) drop-shadow(0 0 10px rgba(145,70,255,.28))}
-.top-quests .qe-body{fill:url(#qeFill);stroke:rgba(255,255,255,.1);stroke-width:1}
-.top-quests .qe-track,.top-quests .qe-xp{fill:none;stroke-width:2.2;stroke-linejoin:round}
-.top-quests .qe-track{stroke:rgba(185,140,255,.28)}
-.top-quests .qe-xp{stroke:url(#qeXp);stroke-dasharray:var(--xp,0) 100;filter:drop-shadow(0 0 3px rgba(179,136,255,.8));transition:stroke-dasharray .8s var(--spring,ease)}
-.top-quests .qe-dots{fill:#c9b3ff;opacity:.55}
-.top-quests .qe-target{fill:none;stroke:url(#qeChrome);stroke-width:2.2;stroke-linecap:round}
-.top-quests .qe-eye{fill:url(#qeChrome);stroke:none}
-.top-quests .qe-fl{stroke-width:1.8}
-.top-quests .qe-lv{position:absolute;right:-2px;bottom:-3px;min-width:19px;height:17px;padding:0 5px;border-radius:5px;transform:skewX(-14deg);
-  display:grid;place-items:center;background:#fff;color:#1d0e4c;font:italic 900 11px/1 var(--display);font-stretch:112%;box-shadow:0 2px 6px rgba(0,0,0,.5),0 0 0 1.5px #1d0e4c}
-.top-quests .qe-lv[hidden]{display:none}
-.top-quests .badge{top:-3px!important;right:-4px!important}
-.top-quests:active .qemb{transform:scale(.93);transition:transform .1s}
-.top-quests .qemb{transition:transform .25s var(--spring,ease)}
-.top-quests.on .qe-body{stroke:rgba(179,136,255,.6)}
+/* ---------- Objectifs, en haut à gauche : une plaque d'émail jaune avec un coffre noir (rendue dans Blender,
+   outils/objets-3d/plaque.py) qui remplit le coin coupé de la vidéo.
+   Sa taille (--coin) est celle de la coupe du cadre de rang (--ca, css/rangs.css) : les deux bords se touchent. ---------- */
+:root{--coin:72px}
+.topbar .top-quests{left:6px;top:calc(4px + var(--top));width:62px;height:62px;border-radius:0;background:none;border:0;box-shadow:none;overflow:visible;display:block}
+.topbar .top-quests .qemb{position:absolute;left:0;top:0;width:var(--coin);height:var(--coin);max-width:none;transition:filter .2s ease}
+.topbar .top-quests .badge{top:38px;right:auto;left:38px;box-shadow:0 0 0 2px #0a0b0d}
+/* la plaque reste collée au cadre : au toucher, elle s'assombrit au lieu de rétrécir */
+.topbar .top-quests:active{scale:1}
+.topbar .top-quests:active .qemb{filter:brightness(.8);transition-duration:.05s}
+@media (max-width:349.98px){:root{--coin:60px}.topbar .top-quests{width:52px;height:52px}.topbar .top-quests .badge{top:31px;left:31px}
+  .topbar>button:nth-child(-n+3){padding-left:6px!important;padding-right:6px!important;font-size:14.5px!important}}
 
 /* ---------- la couleur de manette choisie (boutique) habille aussi les onglets du haut ---------- */
 @media (max-width:1023.98px){
@@ -78,8 +71,7 @@
 /* ---------- haut du fil : la capsule et ses deux boutons descendent un peu ---------- */
 @media (max-width:1023.98px){
   .topbar{padding-top:calc(16px + var(--top))!important}
-  .top-quests{top:calc(11px + var(--top))!important}
   .top-search{top:calc(15px + var(--top))!important}
-  .feed:not(.filtered) .ctop,.feed:not(.filtered) .sound,.feed:not(.filtered) .rk-badge{top:62px}
+  .feed:not(.filtered) .ctop,.feed:not(.filtered) .sound,.feed:not(.filtered) .rk-badge{top:74px}
   .filterbar{top:calc(60px + var(--top))}
 }

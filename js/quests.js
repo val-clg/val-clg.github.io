@@ -125,13 +125,11 @@ async function loadQuests(silent) {
 const poke = () => { clearTimeout(poke.t); poke.t = setTimeout(() => loadQuests(), 1800); };
 // après une vue : au plus une fois toutes les 25 s, on enchaîne vite les clips
 const pokeLater = () => { if (pokeLater.t) return; pokeLater.t = setTimeout(() => { pokeLater.t = 0; loadQuests(); }, 25000); };
-// en haut à gauche : l'écusson des objectifs (cible chrome) dont le contour se remplit avec l'XP, et le niveau dans une petite étiquette
+// en haut à gauche : la plaque des objectifs ; le niveau n'y est pas affiché (on le prenait pour un nombre de récompenses), il est seulement lu à voix haute
 function topLevel() {
-  const b = $(".top-quests"), r = b?.querySelector(".qe-lv"), u = me(); if (!r) return;
-  if (!cloud || !u || u.demo) { r.hidden = true; b.style.setProperty("--xp", 0); return; }
-  const L = levelOf(u.xp || 0); r.hidden = true; // le niveau n'est plus écrit ici : on le prenait pour un nombre de récompenses à récupérer (le contour garde l'XP)
-  b.style.setProperty("--xp", Math.max(2, Math.round(L.cur / L.need * 100))); r.textContent = L.lv;
-  b.setAttribute("aria-label", `Objectifs, niveau ${L.lv}, ${L.cur} sur ${L.need} XP`);
+  const b = $(".top-quests"), u = me(); if (!b) return;
+  if (!cloud || !u || u.demo) return b.setAttribute("aria-label", "Objectifs");
+  const L = levelOf(u.xp || 0); b.setAttribute("aria-label", `Objectifs, niveau ${L.lv}, ${L.cur} sur ${L.need} XP`);
 }
 window.topLevel = topLevel;
 function qBadges() { topLevel(); const n = window.Pass0?.() ?? claimable().length; $$('[data-badge="quests"]').forEach(b => b.textContent = n || ""); window.afterQuests?.(); }

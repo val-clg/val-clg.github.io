@@ -2,6 +2,7 @@
 
 Bannières de profil, cadres d'avatar, bouteilles de nitro (boosts), cœur et écusson des animations. Tout est rendu dans Blender en ligne de commande.
 
+- `plaque.py` : le bouton Objectifs, en haut à gauche du fil (triangle d'émail jaune et coffre noir), 5 s de rendu : `blender --background --python plaque.py -- plaque.png`, puis `cwebp -q 92 -resize 288 288 plaque.png -o ../../assets/fx/objectifs.webp` et `?v=N` +1 dans `index.html` et `sw.js`.
 - `studio.py` : matières, lumières et ciel communs. `degrade()` fait le ciel en dégradé que reflètent les métaux.
 - `bannieres.py` : les 30 bannières (rapport 15:8, le sujet à droite, car le pseudo est à gauche).
 - `cadres.py` : les 25 cadres. Image carrée transparente, la photo occupe le milieu sur 1/1,6 de la largeur.

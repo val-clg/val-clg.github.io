@@ -76,10 +76,8 @@ div.empty h2{font-family:var(--display);font-weight:800;font-style:italic;text-t
   .topbar>button:nth-child(-n+3){-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:none!important;border-color:transparent!important;text-shadow:0 1px 2px rgba(0,0,0,.7),0 0 12px rgba(0,0,0,.45)!important}
 }
 
-/* ---- Haut du fil : l'écusson des objectifs et la loupe sont sur la même marge (18 px) que les boutons Son et Rang
-   du clip juste en dessous (ils étaient à 12 px d'un côté, 18 px de l'autre). */
+/* ---- Haut du fil : la loupe est sur la même marge (18 px) que la plaque de rang juste en dessous. */
 @media (max-width:1023.98px){
-  .top-quests{left:14px!important}
   .top-search{right:18px!important}
 }
 
