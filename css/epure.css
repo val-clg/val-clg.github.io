@@ -109,7 +109,19 @@ div.empty.petit{min-height:0;padding:28px 12px}
 .acts .hyp.pop .he{animation:hypRevient 1.15s both}
 @keyframes hypRevient{0%{opacity:0;transform:none}72%{opacity:0;transform:translateY(-16px) scale(1.35)}88%{opacity:1;transform:translateY(2px) scale(.94)}100%{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.acts .hyp.pop .he{animation:none}.acts .hyp .he,.acts .hyp .n,.acts .hyp .hb i{transition:none}}
-@media (min-width:1024px) and (min-height:560px){.cbot .acts{gap:6px;flex-wrap:nowrap}.cbot .acts>button:not(.hyp){padding:0 7px;gap:5px}.cbot .acts [data-more]{min-width:38px;width:38px;padding:0}.cbot .acts>.hyp{flex:1 1 0;min-width:0;padding-right:8px}.acts .hyp .he{width:50px}.acts .hyp .n{margin-left:46px}}
+/* les 3 Hypes du jour : trois traits au-dessus du bouton, éteints quand elles sont données ; à zéro, le bouton le dit */
+.acts .hyp .hr{display:none;position:absolute;left:58px;top:-9px;z-index:1;gap:3px;transform:skewX(-14deg);pointer-events:none}
+html[data-hy] .acts .hyp .hr{display:flex}
+.acts .hyp .hr i{width:12px;height:5px;background:var(--accent);box-shadow:0 0 0 1px rgba(0,0,0,.6);transition:background-color .3s}.acts .hyp.pop .hr i{transition-delay:.9s}
+html[data-hy="2"] .hyp .hr i:nth-child(n+3),html[data-hy="1"] .hyp .hr i:nth-child(n+2),html[data-hy="0"] .hyp .hr i{background:#5b5f67}
+.acts .hyp .n .m,.acts .hyp .n .r{display:none}
+.acts .hyp .r::before{content:"0 restante"}html[data-hy="2"] .hyp .r::before{content:"2 restantes"}html[data-hy="1"] .hyp .r::before{content:"1 restante"}
+html[data-hy="0"] .acts .hyp:not(.hyped,.mien) .v,.acts .hyp.compte .n .v{display:none}
+html[data-hy="0"] .acts .hyp:not(.hyped,.mien) .m,.acts .hyp.compte .n .r{display:block}
+html[data-hy="0"] .cbot .acts .hyp:not(.hyped,.mien){color:#fff}
+html[data-hy="0"] .acts .hyp:not(.hyped,.mien) .hb{background:linear-gradient(#34373e calc(100% - 5px),#1b1d21 0)}
+html[data-hy="0"] .acts .hyp:not(.hyped,.mien) .he{filter:grayscale(1) brightness(.75)}
+@media (min-width:1024px) and (min-height:560px){.cbot .acts{gap:6px;flex-wrap:nowrap}.cbot .acts>button:not(.hyp){padding:0 7px;gap:5px}.cbot .acts [data-more]{min-width:38px;width:38px;padding:0}.cbot .acts>.hyp{flex:1 1 0;min-width:0;padding-right:8px}.acts .hyp .he{width:50px}.acts .hyp .n{margin-left:46px}.acts .hyp .hr{left:51px;gap:2px}.acts .hyp .hr i{width:9px}}
 
 /* petits téléphones (320 px) : rien de coupé */
 .composer>input,.composer>textarea,.composer .in{min-width:0}
@@ -117,7 +129,7 @@ div.empty.petit{min-height:0;padding:28px 12px}
   .prof-head .prof-actions{gap:6px}
   .prof-actions .carre{width:40px}
   .prof-head .prof-actions>.btn:not(.carre){font-size:13px!important;padding-left:2px!important;padding-right:2px!important;letter-spacing:0}
-  .cbot .acts .hyp{padding-right:9px}.acts .hyp .he{width:46px}.acts .hyp .n{margin-left:44px}.acts .hyp .n b{font-size:18px}
+  .cbot .acts .hyp{padding-right:9px}.acts .hyp .he{width:46px}.acts .hyp .n{margin-left:44px}.acts .hyp .hr{left:47px;gap:2px}.acts .hyp .hr i{width:7px}.acts .hyp .r{font-size:11px}.acts .hyp .n b{font-size:18px}
   .rk-tabs{gap:14px!important}.rk-tabs button{font-size:14.5px!important;padding-left:0!important;padding-right:0!important}
   .composer{gap:6px!important;padding-left:10px!important;padding-right:10px!important}
 }
