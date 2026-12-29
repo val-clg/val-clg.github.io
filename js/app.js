@@ -41,6 +41,8 @@ function errMsg(e) {
   if (m.includes("contenu_introuvable")) return "Ce contenu n'existe plus";
   if (m.includes("pas_soi_meme")) return "Tu ne peux pas te signaler toi-même";
   if (m.includes("reserve_moderateurs")) return "Réservé aux modérateurs";
+  if (m.includes("defi_deja")) return "Tu as déjà un clip dans le défi du jour";
+  if (m.includes("defi_")) return "Ce défi est terminé";
   if (m.includes("hype_limit")) return "Plus de Hype aujourd'hui. Tu en récupères 3 demain";
   if (m.includes("own_clip")) return "Tu ne peux pas hyper ton propre clip";
   if (m.includes("profiles_handle_key") || m.includes("duplicate key")) return "Ce nom d'utilisateur est déjà pris";
@@ -429,6 +431,7 @@ function clipHTML(c) {
       <div class="meta">
         <div class="who"><button class="u" data-user="${u.id}">${avatar(u, 38)}<span class="wn"><span${window.cosName?.(u) || ""}>${esc(u.name || u.handle)}${vb(u)}</span><small>@${esc(u.handle)}</small></span></button>${mine || u === GONE ? "" : `<button class="follow-btn ${isFollowing(S.session, u.id) ? "on" : ""}" data-follow="${u.id}">${isFollowing(S.session, u.id) ? "Abonné" : "Suivre"}</button>`}</div>
         <div class="gline"><button class="gchip" data-game="${g.id}"><span class="mini">${art(g)}</span><span class="gn">${esc(g.name)}</span></button><span class="stats">${ago(c.created)} · ${fmt(c.views || 0)} vues</span></div>
+        ${window.Defi?.puce(c) || ""}
         ${c.cap ? `<p class="cap">${esc(c.cap)}</p>` : ""}
         ${c.music?.t ? `<a class="cmusic" href="${esc(/^https:\/\//.test(c.music.u || "") ? c.music.u : "https://openverse.org")}" target="_blank" rel="noopener noreferrer" title="Musique sous licence ${esc(c.music.l || "")}">${icon("music")}<span>${esc(c.music.t)} · ${esc(c.music.a || "")}${c.music.l ? ` · ${esc(c.music.l)}` : ""}</span></a>` : ""}
       </div>
@@ -554,7 +557,7 @@ function renderFeed() {
   FRESH.length = 0;
   if (active) leaveClip(active); io.disconnect(); active = null; ARMED.clear();
   feed.classList.toggle("filtered", S.view === "results" || S.view === "single");
-  feed.innerHTML = list.length ? list.map(clipHTML).join("") + (S.view === "feed" || S.view === "following" ? endHTML() : "") : emptyHTML();
+  feed.innerHTML = list.length ? (S.view === "feed" ? window.Defi?.carte() || "" : "") + list.map(clipHTML).join("") + (S.view === "feed" || S.view === "following" ? endHTML() : "") : emptyHTML();
   feed.scrollTop = 0;
   feed.querySelectorAll(".clip").forEach(el => {
     io.observe(el);
@@ -974,18 +977,20 @@ function rankingList(per) {
 }
 function renderRanking() {
   const el = $("#p-classement"); if (!el) return;
-  const per = S.rkPer || "semaine", list = rankingList(per), ids = list.map(x => x.c.id); fetchRanking(per);
-  const tabs = `<div class="rk-tabs" role="tablist">${RK_PER.map(p => `<button role="tab" data-rkper="${p[0]}" class="${p[0] === per ? "on" : ""}">${p[1]}</button>`).join("")}</div>`;
+  const defi = !!window.Defi?.pret(), per = defi || S.rkPer !== "defi" ? S.rkPer || (defi ? "defi" : "semaine") : "semaine", surDefi = per === "defi";
+  const list = surDefi ? [] : rankingList(per), ids = list.map(x => x.c.id); if (!surDefi) fetchRanking(per); else Defi.charge(true);
+  const tabs = `<div class="rk-tabs" role="tablist">${(defi ? [["defi", "Défi"]] : []).concat(RK_PER).map(p => `<button role="tab" data-rkper="${p[0]}" class="${p[0] === per ? "on" : ""}">${p[1]}</button>`).join("")}</div>`;
   const pod = (x, n) => { if (!x) return `<div class="pod-c empty n${n}"></div>`; const t = tierOf(x.c), u = userById(x.c.uid);
     return `<button class="pod-c n${n} t-${t[0]}" data-rkopen="${x.c.id}"><span class="pod-m">${thumbMedia(x.c)}</span>${rkFrame(t)}<i class="rk-em" aria-hidden="true">${rkIcon(t[0])}</i><span class="pod-t"><b class="pod-n">${n}</b><span class="pod-cap">${esc(x.c.cap || gameById(x.c.game).name)}</span><small>${icon("bolt")}${x.hs} · @${esc(u.handle)}</small></span></button>`; };
   const row = (x, i) => { const u = userById(x.c.uid), g = gameById(x.c.game), t = tierOf(x.c);
     return `<button class="rk-row t-${t[0]}" data-rkopen="${x.c.id}"><b class="rk-no">${i + 1}</b><span class="rk-th">${thumbMedia(x.c)}</span><span class="rk-tx"><b>${esc(x.c.cap || g.name)}</b><small>@${esc(u.handle)} · ${esc(g.name)}</small></span><span class="rk-hy">${icon("bolt")}${x.hs}</span></button>`; };
-  const body = list.length
+  const body = surDefi ? Defi.page() : list.length
     ? `<div class="podium">${pod(list[1], 2)}${pod(list[0], 1)}${pod(list[2], 3)}</div>${list.length > 3 ? `<div class="rk-list">${list.slice(3).map((x, i) => row(x, i + 3)).join("")}</div>` : ""}`
     : `<div class="empty"><h2>${per === "jeux" ? "Rien sur tes jeux pour l'instant" : "Pas encore de classement"}</h2><p>${per === "jeux" ? "Aime ou poste des clips de tes jeux : le classement s'en souviendra." : "Les clips qui reçoivent des Hypes montent ici. Donne les tiennes depuis Pour toi."}</p><button class="btn primary" data-view="feed">Aller sur Pour toi</button></div>`;
   el.innerHTML = `<h2 class="title">Classement</h2>${tabs}${body}`;
   el.onclick = e => {
     const t = e.target.closest("[data-rkper]"); if (t) { S.rkPer = t.dataset.rkper; renderRanking(); return; }
+    if (surDefi) return; // ses boutons sont écoutés dans js/defi.js
     const o = e.target.closest("[data-rkopen]"); if (o) { S.back = "classement"; openClip(o.dataset.rkopen, ids, `Classement · <b>${esc(RK_PER.find(p => p[0] === per)[1])}</b>`); }
   };
 }
@@ -1331,6 +1336,7 @@ function renderActivity() {
   const list = S.notifs.filter(n => n.to === S.session && (S.actFilter === "all" || n.type === S.actFilter || (S.actFilter === "like" && n.type === "cmlike") || (S.actFilter === "hype" && (n.type === "rank" || n.type === "find"))));
   const row = n => {
     if (n.type === "rank" || n.type === "find") return window.Rangs?.notif(n) || "";
+    if (n.type === "podium") return window.Defi?.notif(n) || "";
     const u = userById(n.from), [ic, col, txt] = NTYPES[n.type] || ["bell", "var(--accent)", ""], c = n.clipId ? clipById(n.clipId) : null;
     const right = n.type === "follow" ? (u === GONE ? "" : `<button class="btn ${isFollowing(S.session, u.id) ? "sec" : "primary"} sm" data-follow="${u.id}">${isFollowing(S.session, u.id) ? "Abonné" : "Suivre en retour"}</button>`)
       : c ? `<span class="thumb">${thumbMedia(c)}</span>` : "";
@@ -1347,7 +1353,7 @@ $("#activity").addEventListener("click", e => {
   let t;
   if (e.target.closest("[data-follow],[data-user]")) return;
   if ((t = e.target.closest("[data-af]"))) { S.actFilter = t.dataset.af; return renderActivity(); }
-  if ((t = e.target.closest("[data-n]"))) { const n = S.notifs.find(x => x.id === t.dataset.n); if (!n) return; if (n.type === "follow" || n.type === "referral") return openProfile(n.from); if (n.type === "lobby") return setView("lobbies"); if (n.clipId) { S.back = "activity"; openClip(n.clipId); if (n.type === "comment" || n.type === "cmlike") { const c = clipById(n.clipId); if (c) openComments(c); } } }
+  if ((t = e.target.closest("[data-n]"))) { const n = S.notifs.find(x => x.id === t.dataset.n); if (!n) return; if (n.type === "follow" || n.type === "referral") return openProfile(n.from); if (n.type === "lobby") return setView("lobbies"); if (n.type === "podium") return Defi.ouvre(); if (n.clipId) { S.back = "activity"; openClip(n.clipId); if (n.type === "comment" || n.type === "cmlike") { const c = clipById(n.clipId); if (c) openComments(c); } } }
 });
 
 /* ================= inbox: messages ================= */
@@ -1512,7 +1518,7 @@ function openUpload(gameId) {
   if (upFile && !gameId) { $("#upDraft").classList.remove("hidden"); return open("upload"); }
   $("#upDraft").classList.add("hidden");
   upFile = null; upCat = null; upGame = gameId || null; upLimit = 35; upPoster = ""; upPosterOwn = false; $("#coverPick").style.display = "none"; $("#uTitle").value = ""; $("#uSearch").value = ""; $("#preview").style.display = "none"; $("#drop").style.display = ""; $("#file").value = "";
-  window.Editor?.reset(); renderUpGames(); chipCats($("#uCats"), [], id => { upCat = id; checkUp(); }, true); checkUp(); upGuide(); window.Createur?.champ(); open("upload");
+  window.Editor?.reset(); renderUpGames(); chipCats($("#uCats"), [], id => { upCat = id; checkUp(); }, true); checkUp(); upGuide(); window.Createur?.champ(); window.Defi?.champ(); open("upload");
 }
 /* Le clip coincé sur la console est ce qui fait abandonner : dans Publier, on demande une fois sur quoi on joue
    et on montre tout de suite comment avoir la vidéo sur son téléphone (le choix est gardé : rsp.platform). */
@@ -1591,7 +1597,7 @@ const UPJOBS = [];
 $("#uPost").onclick = () => {
   if (!upFile) return; grabFrame();
   const sound = window.Editor?.sound(); if (sound) window.Editor.prime();
-  const job = { file: upFile, sound, poster: upPoster, meta: { id: uuid(), uid: S.session, game: upGame, cat: upCat, cap: $("#uTitle").value.trim(), music: sound?.meta || null, plan: window.Createur?.plan() || 0 }, p: 0, stage: "Préparation", state: "run" };
+  const job = { file: upFile, sound, poster: upPoster, meta: { id: uuid(), uid: S.session, game: upGame, cat: upCat, cap: $("#uTitle").value.trim(), music: sound?.meta || null, plan: window.Createur?.plan() || 0 }, defi: window.Defi?.choisi() || null, p: 0, stage: "Préparation", state: "run" };
   UPJOBS.push(job); upFile = null; $("#pv").pause(); $("#pv").removeAttribute("src"); close("upload"); if (!FEEDS.includes(S.view)) setView("feed");
   runUpload(job);
 };
@@ -1620,7 +1626,8 @@ async function runUpload(job) {
       (S.prog ||= []).push(c); UPJOBS.splice(UPJOBS.indexOf(job), 1); renderUpPill(); toast(`Programmé : ${Createur.quand(c.created)}`); if (S.view === "profile") renderProfile(); return;
     }
     if (!clipById(c.id)) { S.clips.unshift(c); persistClip(c); learn(c, 1); }
-    job.state = "ok"; renderUpPill(); toast("Clip publié"); window.Quests?.poke(); window.Perm?.afterPublish?.();
+    const inscrit = job.defi ? await Defi.inscrire(c, job.defi) : null; // le clip est publié dans tous les cas
+    job.state = "ok"; renderUpPill(); if (inscrit !== false) toast(inscrit ? "Clip publié, il est dans le défi" : "Clip publié"); if (inscrit) refreshClip(c); window.Quests?.poke(); window.Perm?.afterPublish?.();
     setTimeout(() => { if (UPJOBS[UPJOBS.length - 1] === job && job.state === "ok") { UPJOBS.pop(); renderUpPill(); } }, 6000);
   } catch (e) {
     job.state = "err"; job.err = e.message === "too_long" ? "Vidéo trop longue : 7 minutes maximum" : e.message === "too_big" ? "Vidéo trop lourde pour ce navigateur" : /trop_programmes|trop_loin|pas_debloque/.test(e.message) ? errMsg(e) : "Touche pour réessayer"; renderUpPill();
@@ -1725,7 +1732,7 @@ function login(id) {
    avec la raison ; une fois connecté, l'action demandée est faite tout de suite. */
 let guestNext = null;
 async function enterGuest() {
-  let d = null, err = null; try { d = await cloud.loadPublic(); } catch (e) { console.warn(e); err = e; }
+  let d = null, err = null; try { [d] = await Promise.all([cloud.loadPublic(), window.Defi?.debut()]); } catch (e) { console.warn(e); err = e; }
   if (err && netErr(err)) { const snap = readSnap(null); if (snap) d = snap, S.offline = true; }
   if (!d || !d.clips.length) return showAuth("login"); // lecture publique pas encore ouverte côté base : comme avant
   S.guest = true; S.session = null; document.body.classList.add("guest");
@@ -1850,7 +1857,7 @@ window.isBlocked = isBlocked;
 let lastSync = 0;
 async function sync() {
   if (!cloud || !S.session) return;
-  const who = S.session, d = await cloud.loadAll(who), prev = new Map(S.convos.map(c => [c.id, c])), had = new Map(S.clips.map(c => [c.id, c]));
+  const who = S.session, [d] = await Promise.all([cloud.loadAll(who), window.Defi?.debut()]), prev = new Map(S.convos.map(c => [c.id, c])), had = new Map(S.clips.map(c => [c.id, c]));
   if (S.session !== who) return; // on a changé de compte pendant le chargement
   // un clip déjà là garde le même objet : ses commentaires chargés restent, et une action en cours s'applique au bon clip
   const clips = d.clips.map(c => { const p = had.get(c.id); return p ? Object.assign(p, c) : c; });
@@ -1929,6 +1936,7 @@ async function onLive(table, p) {
     }
     // un rang annoncé : on relit les Hypes de ce clip, pour qu'il s'ouvre au bon rang
     if ((n.type === "rank" || n.type === "find") && c && (TIERS.find(x => x[0] === n.text)?.[2] || 0) > c.hypes.length) { const f = await cloud.clip(c.id, S.session).catch(() => null); if (f?.hypes) { c.hypes = f.hypes; refreshClip(c); } }
+    if (n.type === "podium") window.Defi?.charge();
     if (n.type === "follow" && !isFollowing(n.from, S.session)) S.follows.push({ from: n.from, to: S.session, at: n.at });
     renderBadges(); window.Quests?.poke(); if (S.view === "activity") renderActivity(); return;
   }

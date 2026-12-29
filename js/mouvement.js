@@ -49,6 +49,7 @@
   const ranger = () => { clearTimeout(astT); if (!ast) return; const a = ast; ast = null; a.classList.remove("la"); setTimeout(() => a.remove(), 260); };
   Intro.maybe = function (k) {
     if (!ASTUCES[k] || !me() || this.seen().includes(k) || $$(".scrim.open").length || !$("#auth").classList.contains("hidden") || !$("#gate").classList.contains("hidden")) return;
+    if (k === "feed" && $("#feed .feed-day")) return; // la carte du défi est à l'écran : l'astuce parle des clips, elle attend la prochaine fois
     const all = store.get("intro", {}); all[S.session] = [...this.seen(), k]; store.set("intro", all);
     const v = S.view; ranger(); astT = setTimeout(() => {
       if (S.view !== v) return;

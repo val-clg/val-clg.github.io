@@ -238,6 +238,12 @@ export function createCloud(cfg) {
     },
     pass: () => sb.rpc("pass_etat").then(ok),
     passPrendre: () => sb.rpc("pass_prendre").then(ok),
+    // Défi du jour (js/defi.js, supabase/19-defi-du-jour.sql)
+    defiEtat: () => sb.rpc("defi_etat").then(ok),
+    defiClips: () => all(sb.from("defi_clips").select("clip_id,jour,place,defis(titre)").order("jour", { ascending: false }).order("clip_id").limit(1000)),
+    defiParticiper: (clip, j) => sb.rpc("defi_participer", { clip, j }).then(ok),
+    defiPaire: () => sb.rpc("defi_paire").then(ok),
+    defiVote: gagnant => sb.rpc("defi_vote", { gagnant }).then(ok),
     claimQuest: id => sb.rpc("claim_quest", { q: id }).then(ok),
     superHype: clip => sb.rpc("super_hype", { clip }).then(ok),
     useBoost: (clip, tier) => sb.rpc("use_boost", { clip, tier }).then(ok),

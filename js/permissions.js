@@ -84,6 +84,7 @@
     if (k === "clip" && id) return openClip(id);
     if (k === "user" && id) return openProfile(id);
     if (k === "conv" && id) return openConv(id);
+    if (k === "defi") return Defi.ouvre();
     if (k === "lobbies") return setView("lobbies");
     return setView("activity");
   }

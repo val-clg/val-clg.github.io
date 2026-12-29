@@ -60,6 +60,13 @@ Deno.serve(async req => {
     const { data: from } = await sb.from("profiles").select("name,handle,avatar_url").eq("id", n.from_id).maybeSingle();
     if (!from) return done();
     const go = n.type === "follow" ? `user:${n.from_id}` : n.type === "lobby" ? "lobbies" : n.clip_id ? `clip:${n.clip_id}` : "activity";
+    if (n.type === "podium") { // « place:total:thème », place 0 pour qui a seulement voté
+      const [p, tot, ...t] = String(n.text).split(":"), place = Number(p), titre = t.join(":");
+      return done(await sendTo([n.to_id], {
+        title: place === 1 ? "Tu gagnes le défi du jour" : place ? `Tu finis ${place}e sur ${tot} au défi` : "Le podium du défi est sorti",
+        body: `« ${titre} ». Le nouveau thème est là aussi.`, icon: ICON, tag: "defi", go: "defi",
+      }));
+    }
     const an = ANNONCE[n.type]?.(RANG[n.text] || "Rare");
     if (an) return done(await sendTo([n.to_id], { ...an, icon: ICON, tag: `rang-${n.clip_id}`, go }));
     return done(await sendTo([n.to_id], {
