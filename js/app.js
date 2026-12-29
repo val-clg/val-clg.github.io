@@ -1731,8 +1731,14 @@ function login(id) {
    Le compte n'est demandé qu'au moment d'agir (aimer, hyper, commenter, suivre, publier, Social, Profil…),
    avec la raison ; une fois connecté, l'action demandée est faite tout de suite. */
 let guestNext = null;
+// Le défi du jour arrive avec le reste. js/defi.js est chargé après ce fichier : à l'ouverture, on attend que la page soit lue,
+// sinon il n'existe pas encore. Jamais plus de 2,5 s : l'appli ne l'attend pas davantage.
+function avecDefi() {
+  const lue = document.readyState !== "loading" ? Promise.resolve() : new Promise(r => document.addEventListener("DOMContentLoaded", r, { once: true }));
+  return Promise.race([lue.then(() => window.Defi?.charge()), new Promise(r => setTimeout(r, 2500))]);
+}
 async function enterGuest() {
-  let d = null, err = null; try { [d] = await Promise.all([cloud.loadPublic(), window.Defi?.debut()]); } catch (e) { console.warn(e); err = e; }
+  let d = null, err = null; try { [d] = await Promise.all([cloud.loadPublic(), avecDefi()]); } catch (e) { console.warn(e); err = e; }
   if (err && netErr(err)) { const snap = readSnap(null); if (snap) d = snap, S.offline = true; }
   if (!d || !d.clips.length) return showAuth("login"); // lecture publique pas encore ouverte côté base : comme avant
   S.guest = true; S.session = null; document.body.classList.add("guest");
@@ -1857,7 +1863,7 @@ window.isBlocked = isBlocked;
 let lastSync = 0;
 async function sync() {
   if (!cloud || !S.session) return;
-  const who = S.session, [d] = await Promise.all([cloud.loadAll(who), window.Defi?.debut()]), prev = new Map(S.convos.map(c => [c.id, c])), had = new Map(S.clips.map(c => [c.id, c]));
+  const who = S.session, [d] = await Promise.all([cloud.loadAll(who), avecDefi()]), prev = new Map(S.convos.map(c => [c.id, c])), had = new Map(S.clips.map(c => [c.id, c]));
   if (S.session !== who) return; // on a changé de compte pendant le chargement
   // un clip déjà là garde le même objet : ses commentaires chargés restent, et une action en cours s'applique au bon clip
   const clips = d.clips.map(c => { const p = had.get(c.id); return p ? Object.assign(p, c) : c; });

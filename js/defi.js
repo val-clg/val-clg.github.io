@@ -22,11 +22,10 @@ const Defi = (() => {
       at = Date.now(); if (!e?.jour) return;
       E = { ...e, fin: Date.parse(e.fin), passes: (e.passes || []).filter(p => p.podium?.length) };
       DE.clear(); l.forEach(r => DE.set(r.clip_id, { jour: r.jour, titre: r.defis?.titre || "", place: r.place }));
+      redessine(); // arrivé après l'affichage du Classement
     }).catch(e => console.warn("défi", e)).finally(() => { encours = null; });
     return encours;
   }
-  // à l'ouverture, on ne retarde jamais l'appli pour le défi
-  const debut = () => Promise.race([charge(), new Promise(r => setTimeout(r, 1500))]);
   const redessine = () => { if (S.view === "classement" && (S.rkPer || "defi") === "defi") renderRanking(); };
   // un clip du défi que l'appli n'a pas encore chargé
   async function avoir(id) {
@@ -197,6 +196,6 @@ const Defi = (() => {
     $$("[data-df-t]").forEach(x => { const t = temps(); if (x.textContent !== t) x.textContent = t; });
   }, 15e3);
 
-  return { charge, debut, pret, page, carte, puce, champ, plan, choisi, inscrire, notif, ouvre };
+  return { charge, pret, page, carte, puce, champ, plan, choisi, inscrire, notif, ouvre };
 })();
 window.Defi = Defi;
