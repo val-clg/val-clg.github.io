@@ -15,6 +15,7 @@ function pcLayout(v = S.view) {
   const pc = PCQ.matches;
   document.documentElement.classList.toggle("is-pc", pc);
   app.classList.toggle("has-aside", pc && (FEEDS.includes(v) || v === "explore"));
+  cote();
   const rail = $("#qgRail"), hub = $("#p-hub");
   if (!pc) { rail.classList.add("hidden"); hub.classList.remove("dock"); return; }
   const showRail = RAIL_VIEWS.includes(v) && !!cloud;
@@ -25,6 +26,18 @@ function pcLayout(v = S.view) {
   hub.classList.toggle("dock", dock);
   if (dock) { hub.classList.remove("hidden"); if (hub.dataset.shownHub !== SOC.hub.id) renderHub(); else markChan(); }
 }
+/* colonne de droite : le défi du jour, les trois premiers de la semaine, puis les joueurs ; un encart sans rien à dire est caché */
+function cote() {
+  if (!$("#app").classList.contains("has-aside") || !(S.session || S.guest)) return;
+  const pose = (id, h) => { const el = $(id); if (el.innerHTML !== h) el.innerHTML = h; el.classList.toggle("hidden", !h); };
+  pose("#ctDefi", window.Defi?.cote?.() || "");
+  fetchRanking("semaine");
+  const top = rankingList("semaine").filter(x => x.hs > 0).slice(0, 3);
+  pose("#ctTop", top.length ? `<h3>En tête cette semaine</h3>${top.map((x, i) => `<button class="ct-l" data-cttop="${x.c.id}"><b>${i + 1}</b><span class="rk-th">${thumbMedia(x.c)}</span><span class="ct-t">${esc(x.c.cap || gameById(x.c.game).name)}<small>@${esc(userById(x.c.uid).handle)}</small></span><span class="rk-hy">${icon("bolt")}${x.hs}</span></button>`).join("")}` : "");
+  $("#suggestWrap").classList.toggle("hidden", !$("#suggest .urow"));
+  $("#tasteWrap").classList.toggle("hidden", !$("#taste i"));
+}
+$("#ctTop").addEventListener("click", e => { const b = e.target.closest("[data-cttop]"); if (b) openClip(b.dataset.cttop, [...$$("#ctTop [data-cttop]")].map(x => x.dataset.cttop), "En tête cette semaine"); });
 function markChan() { $$("#p-hub [data-chan]").forEach(b => b.classList.toggle("on", ["chan", "voice"].includes(S.view) && b.dataset.chan === SOC.chan?.id)); }
 function drawRail(v = S.view) {
   const rail = $("#qgRail"); if (!rail || rail.classList.contains("hidden")) return;
@@ -37,7 +50,7 @@ function drawRail(v = S.view) {
     ${mine.map(h => `<button class="rail-hub${SOC.hub?.id === h.id && v !== "hubs" && v !== "messages" ? " on" : ""}" data-hub="${h.id}" title="${esc(h.name)}">${hubIcon(h, 46)}</button>`).join("")}
     <button class="rail-btn add" data-soc="newhub" title="Créer un QG">${icon("plus")}</button>`;
 }
-window.Desktop = { layout: pcLayout, rail: drawRail, markChan };
+window.Desktop = { cote, layout: pcLayout, rail: drawRail, markChan };
 PCQ.addEventListener?.("change", () => { pcLayout(); if (S.view === "messages") { renderConvs(); renderThread(); } });
 
 /* ---- clavier sur le fil : ↑/↓ (ou J/K) changer de clip, espace pause, L j'aime, H hype, M son, C commentaires ---- */

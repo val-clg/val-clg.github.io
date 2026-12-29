@@ -129,7 +129,7 @@ const Pass = (() => {
   /* ---------- la page ---------- */
   window.renderQuests = () => {
     const el = $("#p-quests"), u = me(); if (!el || !u) return;
-    if (!cloud || Q.missing) { el.innerHTML = `<div class="empty"><h2>Objectifs indisponibles</h2><p>Le serveur ne répond pas. Réessaie dans un instant.</p></div>`; return; }
+    if (!cloud || Q.missing) { el.innerHTML = `<div class="empty">${icon("target")}<h2>Objectifs indisponibles</h2><p>Le serveur ne répond pas. Réessaie dans un instant.</p><button class="btn sec" data-view="feed">Voir le fil</button></div>`; return; }
     if (!Q.loaded) { el.innerHTML = `<div class="q-load"><span class="loader"></span></div>`; return; }
     const onglets = [P() && ["pass", "Pass", prets()], ["missions", "Missions", Q.list.filter(q => q.period !== "once" && !q.claimed && q.progress >= q.goal).length], ["collection", "Collection", Q.list.filter(q => q.period === "once" && !q.claimed && q.progress >= q.goal).length]].filter(Boolean);
     if (!onglets.some(([k]) => k === Q.per)) Q.per = onglets[0][0];
