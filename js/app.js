@@ -383,6 +383,7 @@ function renderSuggest() {
   const others = S.users.filter(u => u.id !== S.session && !isFollowing(S.session, u.id)).sort((a, b) => followers(b.id) - followers(a.id)).slice(0, 5);
   $("#suggest").innerHTML = others.length ? others.map(u => `<div class="urow" data-user="${u.id}" role="link" tabindex="0" style="cursor:pointer">${avatar(u, 36)}<span class="t">${esc(u.name)}${vb(u)}<small>@${esc(u.handle)}</small></span><button class="btn sec sm" data-follow="${u.id}">Suivre</button></div>`).join("")
     : `<p class="note">Personne d'autre pour l'instant. Les joueurs qui s'inscrivent apparaîtront ici.</p>`;
+  window.Desktop?.cote?.();
 }
 function renderMe() {
   const u = me(); if (!u) return;
@@ -409,9 +410,12 @@ const rkSrc = k => `assets/ranks/rang_${k}.webp?v=1`; // l'écusson du rang, ren
 const rkIcon = k => `<img class="rk-ic" src="${rkSrc(k)}" alt="" draggable="false">`;
 const rkFrame = t => t[0] === "commun" ? "" : `<i class="rk-frame" aria-hidden="true"><b></b></i>`; // cadre du rang (css/rangs.css)
 const BUBBLE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>`;
+// le bouton Hype : ce qu'il manque pour le rang suivant, et où en est la montée (liseré du bas, à la couleur de ce rang)
+function versRang(c) { const h = (c.hypes || []).length, i = TIERS.indexOf(tierOf(c)), n = TIERS[i + 1]; if (!n) return { mot: "au top", style: "--p:1;--rc:var(--r-legendaire)", dit: "Rang Légendaire" };
+  return { mot: `encore ${n[2] - h}`, style: `--p:${((h - TIERS[i][2]) / (n[2] - TIERS[i][2])).toFixed(2)};--rc:var(--r-${n[0]})`, dit: `Encore ${n[2] - h} pour ${n[1]}` }; }
 const peutSuper = c => !!(cloud && !S.guest && !c.demo && c.uid !== S.session && window.superLeft?.() && !(c.hypes || []).some(h => h.u === S.session && h.s));
 function clipHTML(c) {
-  const g = gameById(c.game), u = userById(c.uid), mine = c.uid === S.session, liked = (c.likes || []).includes(S.session), hyped = (c.hypes || []).some(h => h.u === S.session), hc = (c.hypes || []).length, t = tierOf(c), nc = cmCount(c);
+  const g = gameById(c.game), u = userById(c.uid), mine = c.uid === S.session, vr = versRang(c), liked = (c.likes || []).includes(S.session), hyped = (c.hypes || []).some(h => h.u === S.session), hc = (c.hypes || []).length, t = tierOf(c), nc = cmCount(c);
   // le rang du clip n'est plus qu'un petit emblème en haut à droite de la vidéo (détail au survol), la Hype reste le bouton principal
   const nx = TIERS[TIERS.indexOf(t) + 1];
   const boost = (() => { const b = window.activeBoost?.(c); return b ? `<span class="boostchip bt-${b.tier}" title="Clip boosté">${window.boostIc?.(b.tier) || ""}Boosté</span>` : ""; })();
@@ -438,7 +442,7 @@ function clipHTML(c) {
       <div class="acts">
         <button data-like class="${liked ? "liked" : ""}" aria-label="J'aime"><span class="ic">${icon("heart")}</span><span class="n">${fmt(likeCount(c))}</span></button>
         <button data-comments aria-label="${nc} commentaire${nc > 1 ? "s" : ""}"><span class="ic">${icon("chat")}</span><span class="n">${fmt(nc)}</span></button>
-        <button data-hype class="hyp ${hyped ? "hyped" : ""}${peutSuper(c) ? " a-super" : ""}" aria-label="Hype${peutSuper(c) ? ". Rester appuyé : Super Hype" : ""}"><span class="ic">${icon("bolt")}</span><span class="n">${hyped ? "Hypé" : "Hype"}</span><b class="sx" aria-hidden="true">×3</b></button>
+        <button data-hype class="hyp ${hyped ? "hyped" : ""}${peutSuper(c) ? " a-super" : ""}" style="${vr.style}" aria-label="${hyped ? "Hypé" : "Hype"}. ${vr.dit}${peutSuper(c) ? ". Rester appuyé : Super Hype" : ""}"><span class="hb" aria-hidden="true"><i></i></span><img class="he" src="assets/fx/hype.webp?v=1" width="178" height="164" alt="" draggable="false"><span class="n"><b>${hyped ? "Hypé" : "Hype"}</b><small>${vr.mot}</small></span><b class="sx" aria-hidden="true">×3</b></button>
         <div class="more-wrap">
           <button data-more aria-label="Plus d'actions" aria-haspopup="menu" aria-expanded="false"><span class="ic">${icon("dots")}</span></button>
           <div class="more-menu" role="menu">
@@ -489,9 +493,9 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-top]")) { const f = $("#feed"); f.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
 });
 function emptyHTML() {
-  if (S.view === "following") return `<div class="empty"><h2>Personne à suivre pour l'instant</h2><p>Abonne-toi à des joueurs depuis leurs clips ou leur profil, leurs clips arriveront ici.</p><button class="btn primary" data-view="explore">Trouver des joueurs</button></div>`;
-  if (S.view === "results") return `<div class="empty"><h2>Aucun clip pour ce choix</h2><p>Personne n'a encore posté ce genre de moment. Lance-toi, ou élargis ta recherche.</p><div class="row" style="justify-content:center"><button class="btn ghost" data-view="explore">Modifier</button><button class="btn primary" data-action="upload">Publier un clip</button></div></div>`;
-  if (S.view === "single") return `<div class="empty"><h2>Ce clip n'existe plus</h2><p>Il a été supprimé par son auteur.</p></div>`;
+  if (S.view === "following") return `<div class="empty">${icon("users")}<h2>Personne à suivre pour l'instant</h2><p>Abonne-toi à des joueurs depuis leurs clips ou leur profil, leurs clips arriveront ici.</p><button class="btn primary" data-view="explore">Trouver des joueurs</button></div>`;
+  if (S.view === "results") return `<div class="empty">${icon("film")}<h2>Aucun clip pour ce choix</h2><p>Personne n'a encore posté ce genre de moment. Lance-toi, ou élargis ta recherche.</p><div class="row" style="justify-content:center"><button class="btn ghost" data-view="explore">Modifier</button><button class="btn primary" data-action="upload">Publier un clip</button></div></div>`;
+  if (S.view === "single") return `<div class="empty">${icon("film")}<h2>Ce clip n'existe plus</h2><p>Il a été supprimé par son auteur.</p></div>`;
   return `<div class="empty"><h2>Le fil attend ton premier clip</h2><p>Un clutch, un fail, une astuce, ton plus beau but. Poste-le et il apparaît ici, mélangé avec ceux des autres.</p><button class="btn primary" data-action="upload">Publier un clip</button>
     <h4>Les jeux du moment</h4><div class="covers" id="emptyCovers">${allGames().slice(0, 5).map(g => coverHTML(g, false, false)).join("")}${addCardHTML()}</div></div>`;
 }
@@ -570,7 +574,7 @@ function renderFeed() {
   });
   const ec = $("#emptyCovers"); if (ec) { tilt(ec); ec.onclick = e => { if (e.target.closest("[data-add]")) return openAddGame(id => openUpload(id)); const c = e.target.closest(".cover"); if (c) openUpload(c.dataset.id); }; }
 }
-function popBtn(c, k, on) { if (on) $(`#feed .clip[data-id="${c.id}"] [data-${k}]`)?.classList.add("pop"); }
+function popBtn(c, k, on) { const b = on && $(`#feed .clip[data-id="${c.id}"] [data-${k}]`); if (b) { b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); } }
 function refreshClip(c) { // re-render one clip in place without losing scroll
   const el = $(`#feed .clip[data-id="${c.id}"]`); if (!el) return;
   const n = new DOMParser().parseFromString(clipHTML(c), "text/html").querySelector(".clip"), was = TIERS.findIndex(x => el.classList.contains("t-" + x[0])), now = TIERS.indexOf(tierOf(c));
@@ -579,6 +583,7 @@ function refreshClip(c) { // re-render one clip in place without losing scroll
   const texte = s => { const a = el.querySelector(s), b = n.querySelector(s); if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML; };
   for (const k of [".ctop", ".more-menu"]) { const a = el.querySelector(k), b = n.querySelector(k); if (a && b && a.outerHTML !== b.outerHTML) a.replaceWith(b); }
   for (const k of [".rk-badge", "[data-like]", "[data-comments]", "[data-hype]"]) pareil(el.querySelector(k), n.querySelector(k));
+  { const a = el.querySelector("[data-hype]"), b = n.querySelector("[data-hype]"); if (a && b) for (const k of ["--p", "--rc"]) a.style.setProperty(k, b.style.getPropertyValue(k)); }
   const ri = el.querySelector(".rk-badge .rk-ic"), rn = n.querySelector(".rk-badge .rk-ic"); if (ri && rn && ri.getAttribute("src") !== rn.getAttribute("src")) ri.src = rn.getAttribute("src");
   [".rk-badge .rk-nom", ".rk-badge .rk-n", ".stats", "[data-like] .n", "[data-comments] .n", "[data-hype] .n"].forEach(texte);
   if (el._rk) return; // une montée de rang est en cours : elle posera le bon rang à la fin
@@ -745,7 +750,7 @@ $("#feed").addEventListener("click", e => {
   if (e.target.closest("[data-user],[data-follow],[data-view],[data-action],a[href]")) return;
   const sec = e.target.closest(".clip"); if (!sec) return; const c = clipById(sec.dataset.id); if (!c) return;
   const v = sec.querySelector("video"), pl = sec.querySelector(".player");
-  const center = el => { const r = el.querySelector(".ic").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  const center = el => { const r = (el.querySelector(".he,.ic") || el).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   let b;
   if (e.target.closest(".more-menu")) setTimeout(closeMore, 0); // un choix du menu « ⋯ » le referme
   if (e.target.closest("[data-rank]")) return rankPop(sec, c);
@@ -825,11 +830,12 @@ function renderComments() {
   $("#cTitle").textContent = n ? `${fmt(n)} commentaire${n > 1 ? "s" : ""}` : "Commentaires";
   el.innerHTML = !c.cm && n ? `<div class="loader"></div>` : c.cm?.length ? c.cm.map(m => { const u = userById(m.u), on = (m.likes || []).includes(S.session), nl = (m.likes || []).length;
     return `<div class="cm">${avatar(u, 32).replace('<span class="av', `<span data-user="${u.id}" class="av`)}<div class="body"><b data-user="${u.id}" role="link" tabindex="0">${esc(u.name)}${vb(u)}${m.u === c.uid ? "<em>Auteur</em>" : ""}</b><p>${esc(m.t)}</p><span class="cmt"><time>${ago(m.at)}</time>${cloud && !c.demo && m.u !== S.session ? `<button class="cmx" data-cmrep="${m.id}">Signaler</button>` : ""}${cloud && !c.demo && (m.u === S.session || c.uid === S.session) ? `<button class="cmx" data-cmdel="${m.id}">Supprimer</button>` : ""}${m.hidden ? `<em class="cmh">En vérification</em>` : ""}</span></div><button class="cl ${on ? "on" : ""}" data-cmlike="${m.id}" aria-label="J'aime ce commentaire" aria-pressed="${on}">${icon("heart")}${nl || ""}</button></div>`; }).join("")
-    : `<p class="none">Aucun commentaire. Lance la discussion.</p>`;
+    : `<div class="cm-vide"><h3>${c.uid === S.session ? "Personne n'a encore réagi" : `Dis quelque chose à @${esc(userById(c.uid).handle)}`}</h3>${c.uid === S.session ? `<p>Les réactions à ton clip arriveront ici.</p>` : `<div class="chips">${["GG", "T'as eu chaud", "Comment t'as fait ça ?"].map(x => `<button class="chip" type="button" data-cmq="${x}">${x}</button>`).join("")}</div>`}</div>`;
   el.scrollTop = top;
 }
 $("#cmlist").addEventListener("click", e => {
   let x;
+  if ((x = e.target.closest("[data-cmq]"))) { const i = $("#cinput"); i.value = x.dataset.cmq; return i.focus(); }
   if (e.target.closest("[data-cmretry]") && cmClip) { renderComments(); return loadComments(cmClip); }
   if ((x = e.target.closest("[data-cmrep]")) && cmClip) { const m = cmClip.cm.find(y => y.id === x.dataset.cmrep); return m && Mod.report("comment", m.id, `le commentaire de @${userById(m.u).handle}`, m.u); }
   if ((x = e.target.closest("[data-cmdel]")) && cmClip) {
@@ -949,7 +955,7 @@ function viewEnter(el, from, to, sens = 0) {
 function openClip(id, list = null, label = "") { S.single = id; S.singleList = list; S.singleLabel = label; setView("single"); }
 
 /* ---- Classement (Arène) : les clips les plus hypés sur la période choisie, podium pour les trois premiers ---- */
-const RK_PER = [["jour", "Aujourd'hui", DAY], ["semaine", "Semaine", 7 * DAY], ["saison", "Saison", 0], ["jeux", "Mes jeux", 0]];
+const RK_PER = [["jour", "Jour", DAY], ["semaine", "Semaine", 7 * DAY], ["saison", "Saison", 0], ["jeux", "Mes jeux", 0]];
 /* Le Classement est calculé par la base (fonction « classement », supabase/12-classement.sql) : il compte tous les clips, même ceux
    qui ne sont pas chargés sur le téléphone. En attendant la réponse, ou si la fonction n'existe pas, on le calcule sur les clips chargés. */
 S.rkSrv = {};
@@ -961,7 +967,7 @@ function fetchRanking(per) {
   if (jeux && !jeux.length) return;
   S.rkSrv[per] = { ...(k || {}), loading: true, at: k?.at || 0 };
   cloud.ranking(win ? new Date(Date.now() - win).toISOString() : null, jeux)
-    .then(rows => { S.rkSrv[per] = { at: Date.now(), rows }; if (S.view === "classement" && (S.rkPer || "semaine") === per) renderRanking(); })
+    .then(rows => { S.rkSrv[per] = { at: Date.now(), rows }; if (S.view === "classement" && (S.rkPer || "semaine") === per) renderRanking(); window.Desktop?.cote?.(); })
     .catch(e => { console.warn(e); S.rkSrv[per] = { at: Date.now(), rows: null }; });
 }
 function rankingList(per) {
@@ -980,13 +986,13 @@ function renderRanking() {
   const defi = !!window.Defi?.pret(), per = defi || S.rkPer !== "defi" ? S.rkPer || (defi ? "defi" : "semaine") : "semaine", surDefi = per === "defi";
   const list = surDefi ? [] : rankingList(per), ids = list.map(x => x.c.id); if (!surDefi) fetchRanking(per); else Defi.charge(true);
   const tabs = `<div class="rk-tabs" role="tablist">${(defi ? [["defi", "Défi"]] : []).concat(RK_PER).map(p => `<button role="tab" data-rkper="${p[0]}" class="${p[0] === per ? "on" : ""}">${p[1]}</button>`).join("")}</div>`;
-  const pod = (x, n) => { if (!x) return `<div class="pod-c empty n${n}"></div>`; const t = tierOf(x.c), u = userById(x.c.uid);
+  const pod = (x, n) => { if (!x) return `<button class="pod-c empty n${n}" data-action="upload" aria-label="Place ${n} libre : publier un clip"><b class="pod-n">${n}</b><span>À prendre</span></button>`; const t = tierOf(x.c), u = userById(x.c.uid);
     return `<button class="pod-c n${n} t-${t[0]}" data-rkopen="${x.c.id}"><span class="pod-m">${thumbMedia(x.c)}</span>${rkFrame(t)}<i class="rk-em" aria-hidden="true">${rkIcon(t[0])}</i><span class="pod-t"><b class="pod-n">${n}</b><span class="pod-cap">${esc(x.c.cap || gameById(x.c.game).name)}</span><small>${icon("bolt")}${x.hs} · @${esc(u.handle)}</small></span></button>`; };
   const row = (x, i) => { const u = userById(x.c.uid), g = gameById(x.c.game), t = tierOf(x.c);
     return `<button class="rk-row t-${t[0]}" data-rkopen="${x.c.id}"><b class="rk-no">${i + 1}</b><span class="rk-th">${thumbMedia(x.c)}</span><span class="rk-tx"><b>${esc(x.c.cap || g.name)}</b><small>@${esc(u.handle)} · ${esc(g.name)}</small></span><span class="rk-hy">${icon("bolt")}${x.hs}</span></button>`; };
   const body = surDefi ? Defi.page() : list.length
-    ? `<div class="podium">${pod(list[1], 2)}${pod(list[0], 1)}${pod(list[2], 3)}</div>${list.length > 3 ? `<div class="rk-list">${list.slice(3).map((x, i) => row(x, i + 3)).join("")}</div>` : ""}`
-    : `<div class="empty"><h2>${per === "jeux" ? "Rien sur tes jeux pour l'instant" : "Pas encore de classement"}</h2><p>${per === "jeux" ? "Aime ou poste des clips de tes jeux : le classement s'en souviendra." : "Les clips qui reçoivent des Hypes montent ici. Donne les tiennes depuis Pour toi."}</p><button class="btn primary" data-view="feed">Aller sur Pour toi</button></div>`;
+    ? `<div class="podium">${pod(list[1], 2)}${pod(list[0], 1)}${pod(list[2], 3)}</div>${list.length > 3 ? `<div class="rk-list">${list.slice(3).map((x, i) => row(x, i + 3)).join("")}</div>` : `<div class="rk-libre"><h3>${list.length === 3 ? "Personne derrière le podium" : list.length === 2 ? "Une place encore libre" : "Deux places encore libres"}</h3><p>Le classement compte les Hypes. ${list.length === 3 ? "Un clip hypé entre tout de suite." : "Une seule suffit pour monter sur le podium."}</p><button class="btn primary" data-action="upload">Publier un clip</button></div>`}`
+    : `<div class="empty">${icon("trophy")}<h2>${per === "jeux" ? "Rien sur tes jeux pour l'instant" : "Pas encore de classement"}</h2><p>${per === "jeux" ? "Aime ou poste des clips de tes jeux : le classement s'en souviendra." : "Les clips qui reçoivent des Hypes montent ici. Donne les tiennes depuis Pour toi."}</p><button class="btn primary" data-view="feed">Aller sur Pour toi</button></div>`;
   el.innerHTML = `<h2 class="title">Classement</h2>${tabs}${body}`;
   el.onclick = e => {
     const t = e.target.closest("[data-rkper]"); if (t) { S.rkPer = t.dataset.rkper; renderRanking(); return; }
@@ -1113,7 +1119,7 @@ function renderSearch() {
   if (S.stab === "all" || S.stab === "users") html += sec("Joueurs", "users", users.length, `<div class="ulist">${lim(users, 3).map(u => userRow(u, ts)).join("")}</div>`);
   if (S.stab === "all" || S.stab === "clips") html += sec("Clips", "clips", clips.length, `<div class="cgrid">${lim(clips, 6).map(c => clipTile(c, ts)).join("")}</div>`);
   if (S.stab === "all" || S.stab === "games") html += sec("Jeux", "games", games.length, `<div class="covers" id="sGames">${(S.stab === "all" ? games.slice(0, 6) : games.slice(0, 90)).map(g => coverHTML(g, false, false)).join("")}</div>`);
-  body.innerHTML = `<div class="sres">${html || `<div class="empty" style="min-height:40vh"><h2>Aucun résultat pour « ${esc(q.trim())} »</h2><p>Vérifie l'orthographe, ou cherche un jeu, un pseudo, un type de clip comme « clutch » ou « fail ».</p></div>`}</div>`;
+  body.innerHTML = `<div class="sres">${html || `<div class="empty" style="min-height:40vh">${icon("search")}<h2>Aucun résultat pour « ${esc(q.trim())} »</h2><p>Vérifie l'orthographe, ou cherche un jeu, un pseudo, un type de clip comme « clutch » ou « fail ».</p></div>`}</div>`;
   const sg = $("#sGames"); if (sg) tilt(sg);
 }
 $("#sInput").addEventListener("input", e => { S.sq = e.target.value; if (!toks(S.sq).length) S.stab = "all"; renderSearch(); });
@@ -1181,17 +1187,17 @@ function renderProfile() {
   if (S.profileTab === "saved") { const s = mySaved(); list = S.clips.filter(c => s.has(c.id)); }
   if (S.profileTab === "hyped") list = S.clips.filter(c => (c.hypes || []).some(h => h.u === u.id));
   const tile = c => `<button data-open="${c.id}" class="t-${tierOf(c)[0]}">${thumbMedia(c)}${rkFrame(tierOf(c))}${S.profileTab === "hyped" && window.Rangs?.trouve(c, u.id) ? `<span class="gfind">Repéré</span>` : ""}${(c.hypes || []).length ? `<span class="ghype">Hypé ×${c.hypes.length}</span>` : ""}<span class="gstat">${icon("play")}${fmt(c.views || 0)}</span>${c.hidden ? `<span class="ghidden">En vérification</span>` : ""}</button>`;
-  const vide = (h, p, b = "") => `<div class="empty"><h2>${h}</h2><p>${p}</p>${b}</div>`, verLeFil = `<button class="btn sec" data-view="feed">Voir le fil</button>`;
+  const vi = { clips: "film", saved: "save", hyped: "bolt" }[S.profileTab] || "film", vide = (h, p, b = "") => `<div class="empty">${icon(vi)}<h2>${h}</h2><p>${p}</p>${b}</div>`, verLeFil = `<button class="btn sec" data-view="feed">Voir le fil</button>`;
   const emptyTxt = { clips: mine ? vide("Ton premier clip", "Une belle action, un fail, un record : 10 secondes suffisent.", `<button class="btn primary" data-action="upload">Publier un clip</button>`) : vide("Aucun clip", `@${esc(u.handle)} n'a encore rien publié.`),
     saved: vide("Rien de gardé", "Sur un clip, touche « ⋯ » puis Garder. Toi seul vois cette liste.", verLeFil),
     hyped: mine ? vide("Aucun clip hypé", "Tu as 3 Hypes par jour. Donne-les aux clips qui méritent de monter.", verLeFil) : vide("Aucun clip hypé", `@${esc(u.handle)} n'a encore hypé aucun clip.`) }[S.profileTab];
   $("#profile").innerHTML = `${NAV.stack.length ? `<button class="iconbtn ghost pback" data-pback aria-label="Retour">${icon("back")}</button>` : ""}
     <div class="prof-head${window.cosBanner?.(u) || ""}">${window.cosBannerVid?.(u) || ""}<span class="pav">${avatar(u, 96)}${cloud && u !== GONE && !u.demo ? `<span class="pav-lvl" title="Niveau">${window.lvlOf?.(u) || 1}</span>` : ""}</span><div style="min-width:0"><h2${window.cosName?.(u) || ""}>${esc(u.name)}${vb(u)}</h2>${mine && cloud ? `<button class="handle acc-btn" data-action="accounts" aria-label="Changer de compte">@${esc(u.handle)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button> ${window.lvlChip?.(u) || ""}` : `<div class="handle">@${esc(u.handle)} ${window.lvlChip?.(u) || ""}</div>`}${window.cosTitle?.(u) || ""}
-      <div class="prof-actions">${mine ? `<button class="btn sec" data-action="editprof">Modifier</button><button class="btn sec" data-view="quests">Objectifs</button>${cloud ? `<button class="btn sec" data-card="${u.id}">Carte</button>` : ""}<button class="btn sec prof-gear" data-action="account" aria-label="Paramètres">${icon("gear")}</button>`
-        : u === GONE ? "" : `<button class="btn ${isFollowing(S.session, u.id) ? "sec" : "primary"}" data-follow="${u.id}">${isFollowing(S.session, u.id) ? "Abonné" : "Suivre"}</button>${u.demo ? "" : `<button class="btn sec" id="pMsg">Message</button><button class="btn sec" data-card="${u.id}" aria-label="Carte de joueur">Carte</button>${cloud ? `<button class="btn sec pmore" data-pmore="${u.id}" aria-label="Plus d'options">${icon("dots")}</button>` : ""}`}`}</div></div></div>
-    ${u.bio ? `<p class="bio">${esc(u.bio)}</p>` : mine ? `<p class="bio" style="color:var(--muted)">Ajoute une bio pour dire à quoi tu joues.</p>` : ""}
+      <div class="prof-actions">${mine ? `<button class="btn plein" data-action="editprof">Modifier</button><button class="btn sec carre" data-view="quests" aria-label="Objectifs" title="Objectifs">${icon("target")}</button>${cloud ? `<button class="btn sec carre" data-card="${u.id}" aria-label="Carte de joueur" title="Carte de joueur">${icon("card")}</button>` : ""}<button class="btn sec carre" data-action="account" aria-label="Paramètres" title="Paramètres">${icon("gear")}</button>`
+        : u === GONE ? "" : `<button class="btn ${isFollowing(S.session, u.id) ? "sec" : "primary"}" data-follow="${u.id}">${isFollowing(S.session, u.id) ? "Abonné" : "Suivre"}</button>${u.demo ? "" : `<button class="btn ${isFollowing(S.session, u.id) ? "plein" : "sec"}" id="pMsg">Message</button><button class="btn sec carre" data-card="${u.id}" aria-label="Carte de joueur" title="Carte de joueur">${icon("card")}</button>${cloud ? `<button class="btn sec carre pmore" data-pmore="${u.id}" aria-label="Plus d'options">${icon("dots")}</button>` : ""}`}`}</div></div></div>
+    ${u.bio ? `<p class="bio">${esc(u.bio)}</p>` : mine ? `<button class="bio bio-vide" data-action="editprof">${icon("plus")}Ajoute une bio pour dire à quoi tu joues</button>` : ""}
     ${tags.length ? `<div class="gtags">${tags.map(p => `<button class="gtag" data-copy="${esc(u.tags[p.k])}" title="Copier"><b style="--pc:${p.c}">${p.label}</b>${esc(u.tags[p.k])}</button>`).join("")}</div>` : ""}
-    <div class="stats pstats"><span><b>${fmt(followers(u.id))}</b><small>abonnés</small></span><span><b>${fmt(followingCount(u.id))}</b><small>suivis</small></span><span class="st-like"><b>${fmt(likes)}</b><small>${icon("heart")}j'aime</small></span><span class="st-hype"><b>${fmt(hypes)}</b><small>${icon("bolt")}hypes</small></span></div>
+    <div class="stats pstats"><span><b>${fmt(followers(u.id))}</b><small>abonnés</small></span><span><b>${fmt(followingCount(u.id))}</b><small>suivis</small></span><span class="st-like"><b>${fmt(likes)}</b><small>j'aime</small></span><span class="st-hype"><b>${fmt(hypes)}</b><small>hypes</small></span></div>
     ${window.vitrineHTML?.(u, mine) || ""}${mine ? window.Createur?.programmes() || "" : ""}
     <div class="ptabs">${tabs.map(([k, l]) => `<button data-ptab="${k}" class="${S.profileTab === k ? "on" : ""}">${l}</button>`).join("")}</div>
     ${S.blocks?.has(u.id) ? `<p class="none">Tu as bloqué @${esc(u.handle)}. Vous ne voyez plus vos contenus et vous ne pouvez plus vous écrire. <button class="link" data-unblock="${u.id}">Débloquer</button></p>`
@@ -1340,13 +1346,13 @@ function renderActivity() {
     const u = userById(n.from), [ic, col, txt] = NTYPES[n.type] || ["bell", "var(--accent)", ""], c = n.clipId ? clipById(n.clipId) : null;
     const right = n.type === "follow" ? (u === GONE ? "" : `<button class="btn ${isFollowing(S.session, u.id) ? "sec" : "primary"} sm" data-follow="${u.id}">${isFollowing(S.session, u.id) ? "Abonné" : "Suivre en retour"}</button>`)
       : c ? `<span class="thumb">${thumbMedia(c)}</span>` : "";
-    return `<div class="nrow t-${n.type} ${n.read ? "" : "unread"}" data-n="${n.id}"><span class="avw">${avatar(u, 44)}<span class="ico" style="background:${col}"><svg style="fill:#fff;stroke:#fff"><use href="#i-${ic}"/></svg></span></span>
+    return `<div class="nrow t-${n.type} ${n.read ? "" : "unread"}" data-n="${n.id}"><span class="avw">${avatar(u, 44)}<span class="ico" style="background:${col}">${icon(ic)}</span></span>
       <span class="txt"><b>${esc(u.name)}</b> ${n.type === "hype" && n.text === "super" ? "a mis une Super Hype sur ton clip : elle compte pour 3" : txt + (n.text ? ` <q>${esc(n.text)}</q>` : "")}<time>${ago(n.at)}</time></span>${right}</div>`;
   };
   const fresh = list.filter(n => Date.now() - n.at < DAY), older = list.filter(n => Date.now() - n.at >= DAY);
   $("#activity").innerHTML = (window.Perm?.pushCard() || "") + `<div class="chips" id="actChips">${filters.map(([k, l]) => `<button class="chip ${S.actFilter === k ? "on" : ""}" data-af="${k}">${l}</button>`).join("")}</div>` +
     (list.length ? (fresh.length ? `<h3 class="label" style="margin-top:18px">Aujourd'hui</h3>${fresh.map(row).join("")}` : "") + (older.length ? `<h3 class="label" style="margin-top:18px">Plus tôt</h3>${older.map(row).join("")}` : "")
-      : `<div class="empty" style="min-height:50vh"><h2>Rien de neuf</h2><p>Quand quelqu'un aimera, commentera, hypera tes clips ou s'abonnera à toi, ça s'affichera ici.</p></div>`);
+      : `<div class="empty" style="min-height:50vh">${icon("bell")}<h2>Rien de neuf</h2><p>Quand quelqu'un aimera, commentera, hypera tes clips ou s'abonnera à toi, ça s'affichera ici.</p><button class="btn sec" data-action="upload">Publier un clip</button></div>`);
   let changed = false; S.notifs.forEach(n => { if (n.to === S.session && !n.read) { n.read = true; changed = true; } }); if (changed) { save.notifs(); setTimeout(renderBadges, 0); remote(cloud?.markNotifsRead(S.session)); }
 }
 $("#activity").addEventListener("click", e => {
@@ -1389,7 +1395,7 @@ function renderConvs() {
     const l = c.msgs[c.msgs.length - 1], unr = convUnread(c);
     const prev = !l ? "Nouvelle conversation" : l.sys ? l.t : (l.u === S.session ? "Toi : " : c.group ? userById(l.u).name + " : " : "") + (l.clipId ? "a partagé un clip" : l.t);
     return `<button class="crow ${c.id === S.convId ? "on" : ""} ${unr ? "unr" : ""}" data-conv="${c.id}">${convAvatar(c, 52)}<span class="t"><b>${esc(convTitle(c))}</b><span>${esc(prev)}</span></span><span class="cside">${l ? `<time>${ago(l.at)}</time>` : ""}${unr ? '<span class="dot"></span>' : ""}</span></button>`;
-  }).join("") : `<div class="empty"><h2>Aucune conversation</h2><p>Écris à un joueur, ou crée un groupe pour ta soirée de jeu.</p><button class="btn sec" data-action="newchat">Nouveau message</button></div>`;
+  }).join("") : `<div class="empty">${icon("msg")}<h2>Aucune conversation</h2><p>Écris à un joueur, ou crée un groupe pour ta soirée de jeu.</p><button class="btn sec" data-action="newchat">Nouveau message</button></div>`;
 }
 $("#convs").onclick = e => { const b = e.target.closest("[data-conv]"); if (b) { S.convId = b.dataset.conv; renderConvs(); renderThread(); renderBadges(); } };
 $("#convSearch").addEventListener("input", renderConvs);

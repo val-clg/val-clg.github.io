@@ -26,7 +26,7 @@ const Defi = (() => {
     }).catch(e => console.warn("défi", e)).finally(() => { encours = null; });
     return encours;
   }
-  const redessine = () => { if (S.view === "classement" && (S.rkPer || "defi") === "defi") renderRanking(); };
+  const redessine = () => { if (S.view === "classement" && (S.rkPer || "defi") === "defi") renderRanking(); window.Desktop?.cote?.(); };
   // un clip du défi que l'appli n'a pas encore chargé
   async function avoir(id) {
     let c = clipById(id); if (c) return c;
@@ -178,6 +178,8 @@ const Defi = (() => {
     const txt = place === 1 ? `Ton clip <b>gagne</b> le défi « ${titre} ».` : place ? `Ton clip finit <b>${nieme(place)}</b> sur ${+tot || place} au défi « ${titre} ».` : `Le podium du défi « ${titre} » est sorti.`;
     return `<div class="nrow t-podium ${x.read ? "" : "unread"}" data-n="${esc(x.id)}"><span class="df-place${place && place <= 3 ? " or" : ""}">${place || icon("trophy")}</span><span class="txt">${txt}<time>${ago(x.at)}</time></span>${c ? `<span class="thumb">${thumbMedia(c)}</span>` : ""}</div>`;
   }
+  // l'encart de la colonne de droite, sur ordinateur
+  const cote = () => pret() ? `<h3>Défi du jour</h3><button class="ct-defi" data-defi="page"><b>${esc(E.titre)}</b><small><span data-df-t>${temps()}</span>${E.clips ? ` · ${pl(E.clips, "clip")}` : ""}</small></button>` : "";
   function ouvre() { S.rkPer = "defi"; setView("classement"); charge(true).then(redessine); }
 
   document.addEventListener("click", e => {
@@ -196,6 +198,6 @@ const Defi = (() => {
     $$("[data-df-t]").forEach(x => { const t = temps(); if (x.textContent !== t) x.textContent = t; });
   }, 15e3);
 
-  return { charge, pret, page, carte, puce, champ, plan, choisi, inscrire, notif, ouvre };
+  return { charge, pret, page, carte, puce, champ, plan, choisi, inscrire, notif, ouvre, cote };
 })();
 window.Defi = Defi;

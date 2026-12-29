@@ -1,0 +1,124 @@
+/* Finitions du 30 décembre 2026 (version 111), chargées en tout dernier : moins de cadres gris, des écrans vides qui donnent envie,
+   le profil plus court, l'ordinateur sans doublons. Les icônes viennent de outils/icones/icones.py. */
+
+/* ---- moins de cadres : un fond plein pour ce qui se touche, plus de contour gris autour de tout ---- */
+.btn.sec,.btn.ghost,.hub-actions .btn.sec{background:#1f2227;border-color:transparent}
+.btn.plein{background:#fff;color:#000;border:1.5px solid #fff}
+.chip{background:var(--surface);border-color:transparent;color:#d5d7dc}
+.search,.clist2 .top .search{background:var(--surface);border-color:transparent}
+.search:focus-within,.clist2 .top .search:focus-within{border-color:#fff}
+.iconbtn,.clist2 .top .iconbtn,.composer .iconbtn{background:#1f2227;border-color:transparent}
+@media (hover:hover){.btn.sec:hover,.btn.ghost:hover,.iconbtn:hover{background:#2a2e34}.chip:not(.on):hover{background:#1f2227}}
+/* missions : une liste, pas une pile de boîtes ; seule celle qu'on peut récupérer garde un fond */
+#p-quests .quest{border:0;border-bottom:1px solid var(--line);background:none!important;margin:0;padding:15px 0}
+#p-quests .quest.done:not(.claimed){background:var(--surface)!important;border-bottom:0;margin:0 0 8px;padding:14px}
+
+/* ---- profil : le premier clip arrive plus haut ---- */
+.prof-actions .carre{flex:none!important;width:48px;min-height:44px;padding:0!important;display:grid;place-items:center}
+.prof-actions .carre svg{width:21px;height:21px}
+#profile .bio-vide{display:flex;align-items:center;gap:7px;width:100%;min-height:40px;padding:0;color:var(--muted);font-size:14px;text-align:left}
+#profile .bio-vide svg{width:12px;height:12px;flex:none}
+#profile .stats.pstats{background:none;margin-top:8px;padding:6px 0 2px;justify-items:start}
+#profile .stats.pstats span{align-items:flex-start;padding:0;gap:4px}
+#profile .stats.pstats span+span::before{content:none}
+#profile .stats.pstats b,#profile .stats.pstats .st-like b,#profile .stats.pstats .st-hype b{color:#fff}
+@media (max-width:1023.98px){
+  .prof-head:has(>.b-ceo){padding-top:66px!important;padding-bottom:16px!important}
+  .prof-head>.b-ceo .win{top:-8px}.prof-head>.b-ceo .lg{top:9px;width:42px}
+  .prof-head .prof-actions{margin-top:6px}
+  .prof-head:has(.ceo-plate,.hp-plate,.esc-slots) .prof-actions{margin-top:14px}
+}
+
+/* ---- sur les vignettes : le nombre de vues reste lisible sur une image claire ---- */
+.gstat{left:0;bottom:0;padding:3px 8px 3px 6px;background:rgba(0,0,0,.78);color:#fff;font:700 13px/18px var(--display);text-shadow:none}
+.grid :is(.t-rare,.t-epique,.t-legendaire)>.gstat,.ctile :is(.t-rare,.t-epique,.t-legendaire)>.gstat{left:3px;bottom:3px}
+
+/* ---- Activité : l'icône dit ce qui s'est passé, noire sur jaune ou blanche sur rouge ---- */
+.nrow .ico{width:24px;height:24px;color:#000;--if:currentColor;--id:var(--accent)}
+.nrow .ico svg{width:15px;height:15px}
+.nrow:is(.t-like,.t-cmlike) .ico{color:#fff}
+
+/* ---- plus aucun rond : sélection d'un jeu, filtre du fil ---- */
+.cover .ck,.picklist .urow .ck{border-radius:0;border:0;background:rgba(10,11,13,.82);clip-path:polygon(28% 0,100% 0,100% 72%,72% 100%,0 100%,0 28%);width:24px;height:24px}
+.picklist .urow .ck{background:#2a2e34}
+.cover .ck::before{content:"";width:10px;height:10px;background:linear-gradient(#fff,#fff) 50%/100% 2px no-repeat,linear-gradient(#fff,#fff) 50%/2px 100% no-repeat}
+.cover.on .ck::before{content:none}
+.cover.on .ck,.picklist .urow.on .ck{background:var(--accent)}
+.filterbar,.filterbar button{border-radius:0}
+.up-pill,i.ok,.lvl,.rail-btn,.rail-btn:hover,.rail-btn.on,.rail-hub .hub-ic,.rail-hub:hover .hub-ic,.rail-hub.on .hub-ic{border-radius:0}
+.trend-chips button,.inv-cats button{border-color:transparent!important}.inv-cats button:not(.on):not([aria-selected=true]){background:var(--surface)}
+.filterbar{border:0;background:rgba(10,11,13,.92);backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* ---- écrans vides : la grande icône derrière le titre, dans le ton du fond ---- */
+div.empty>svg{width:112px;height:112px;color:#24272d;margin-bottom:-34px;flex:none}
+div.empty>h2{position:relative}
+div.empty.petit{min-height:0;padding:28px 12px}
+/* Classement : une place libre se prend, elle n'est pas juste grise */
+.pod-c.empty{display:grid;align-content:center;justify-items:center;gap:6px;border:0;background:var(--surface);color:var(--muted)}
+.pod-c.empty::after{content:none}
+.pod-c.empty .pod-n{color:#3a3e46;font-size:64px;line-height:.85}
+.pod-c.empty>span{font:700 14px var(--display);text-transform:uppercase}
+.rk-libre{margin-top:28px;display:grid;justify-items:start;gap:8px}
+.rk-libre h3{font:italic 800 24px/1.05 var(--display);text-transform:uppercase}
+.rk-libre p{color:var(--muted);font-size:15px;line-height:1.45;max-width:38ch}
+.rk-libre .btn{margin-top:8px}
+/* QG : sa place est déjà là */
+.hub-vide{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:16px;width:100%;padding:18px 16px;background:var(--surface);text-align:left;overflow:hidden}
+.hub-vide>svg{width:60px;height:60px;color:var(--accent)}
+.hub-vide b{display:block;font:italic 800 22px/1.05 var(--display);text-transform:uppercase}
+.hub-vide small{display:block;margin-top:5px;color:var(--muted);font-size:14px;line-height:1.4}
+/* commentaires : de quoi lancer la discussion */
+.cm-vide{display:grid;gap:14px;padding:18px 0}
+.cm-vide h3{font:italic 800 23px/1.05 var(--display);text-transform:uppercase;overflow-wrap:anywhere}
+.cm-vide p{color:var(--muted);font-size:14.5px}
+.cm-vide .chip{min-height:40px;text-transform:none}
+
+/* ---- ordinateur : le menu de gauche suffit, les onglets du haut le répétaient ---- */
+@media (min-width:1024px) and (min-height:560px){
+  #topbar{display:none!important}
+  .feed .player{top:18px!important}
+  .inbox #seg,.seg-lob{display:none!important}
+  .filterbar{top:auto!important;bottom:18px;left:auto;right:18px;translate:none}
+  .rk-libre .btn{display:none} /* « Publier un clip » est déjà dans le menu */
+  .app.has-aside .aside{gap:30px}
+  .ct-defi{display:block;width:100%;padding:16px 14px;background:var(--accent);color:#000;text-align:left;clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)}
+  .ct-defi b{display:block;font:italic 800 25px/1 var(--display);text-transform:uppercase}
+  .ct-defi small{display:block;margin-top:7px;font-size:13.5px;font-weight:600}
+  .ct-l{display:grid;grid-template-columns:18px 40px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;padding:7px 0;text-align:left}
+  .ct-l>b{font:italic 800 20px/1 var(--display);color:var(--muted)}.ct-l:first-of-type>b{color:var(--accent)}
+  .ct-l .rk-th{width:40px;height:52px}
+  .ct-t{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ct-t small{display:block;margin-top:2px;color:var(--muted);font-size:12.5px;font-weight:400}
+}
+@media (prefers-contrast:more){.btn.sec,.chip,.search,.iconbtn{border-color:rgba(255,255,255,.6)}}
+/* ---- bouton Hype : l'écusson en 3D posé sur une touche épaisse, qui s'enfonce. Le liseré du bas se remplit vers le rang suivant ---- */
+.cbot .acts .hyp,.cbot .acts .hyp.hyped{background:none;clip-path:none;overflow:visible;padding:0 10px 5px 0;gap:0;justify-content:center;border:0!important}
+.acts .hyp .hb{position:absolute;inset:0;z-index:0;overflow:hidden;clip-path:var(--kf-cut);background:linear-gradient(var(--accent) calc(100% - 5px),#6e5200 0)}
+.acts .hyp.hyped .hb{background:linear-gradient(#fff calc(100% - 5px),#8b8d92 0)}
+.acts .hyp .hb::before{bottom:5px}
+.acts .hyp .hb i{position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--rc);transform:scaleX(var(--p,0));transform-origin:0 50%;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.acts .hyp .he{position:absolute;left:-3px;bottom:3px;width:54px;height:auto;max-width:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5));pointer-events:none}
+.acts .hyp .n{display:grid;gap:1px;text-align:left;margin-left:54px;letter-spacing:0;transition:transform .22s cubic-bezier(.2,1.4,.4,1)}
+.acts .hyp .n b{font:italic 900 20px/.95 var(--display)}
+.acts .hyp .n small{font:600 12px/1.1 var(--display);font-style:normal;text-transform:none;letter-spacing:.01em}
+.acts .hyp .he{transition:transform .28s cubic-bezier(.2,1.5,.4,1)}
+.acts .hyp:active .he{transform:translateY(4px) scale(.93);transition-duration:.06s}
+.acts .hyp:active .n{transform:translateY(2px);transition-duration:.06s}
+.acts .hyp .sx{position:absolute;right:-5px;top:-13px;margin:0;padding:3px 6px 2px 5px;font-size:12.5px;z-index:2}
+/* l'écusson est parti frapper la plaque du rang : il revient se poser sur la touche */
+.acts .hyp.pop .he{animation:hypRevient 1.15s both}
+@keyframes hypRevient{0%{opacity:0;transform:none}72%{opacity:0;transform:translateY(-16px) scale(1.35)}88%{opacity:1;transform:translateY(2px) scale(.94)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.acts .hyp.pop .he{animation:none}.acts .hyp .he,.acts .hyp .n,.acts .hyp .hb i{transition:none}}
+@media (min-width:1024px) and (min-height:560px){.cbot .acts{gap:6px;flex-wrap:nowrap}.cbot .acts>button:not(.hyp){padding:0 7px;gap:5px}.cbot .acts [data-more]{min-width:38px;width:38px;padding:0}.cbot .acts>.hyp{flex:1 1 0;min-width:0;padding-right:8px}.acts .hyp .he{width:50px}.acts .hyp .n{margin-left:46px}}
+
+/* petits téléphones (320 px) : rien de coupé */
+.composer>input,.composer>textarea,.composer .in{min-width:0}
+@media (max-width:360px){
+  .prof-head .prof-actions{gap:6px}
+  .prof-actions .carre{width:40px}
+  .prof-head .prof-actions>.btn:not(.carre){font-size:13px!important;padding-left:2px!important;padding-right:2px!important;letter-spacing:0}
+  .cbot .acts .hyp{padding-right:9px}.acts .hyp .he{width:46px}.acts .hyp .n{margin-left:44px}.acts .hyp .n b{font-size:18px}
+  .rk-tabs{gap:14px!important}.rk-tabs button{font-size:14.5px!important;padding-left:0!important;padding-right:0!important}
+  .composer{gap:6px!important;padding-left:10px!important;padding-right:10px!important}
+}
+@media (min-width:1024px){.cform input{font-size:14px}}

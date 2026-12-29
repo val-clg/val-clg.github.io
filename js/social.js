@@ -52,10 +52,10 @@ async function renderHubs() {
   el.innerHTML = `
     <div class="hub-actions"><button class="btn primary" data-soc="newhub">${icon("plus")}Créer un QG</button><button class="btn sec" data-soc="joincode">J'ai un code</button></div>
     <h4 class="label">Tes QG</h4>
-    ${mine.length ? `<div class="hub-grid">${mine.map(tile).join("")}</div>` : `<p class="none">Tu n'es dans aucun QG. Crée le tien ou rejoins-en un ci-dessous.</p>`}
+    ${mine.length ? `<div class="hub-grid">${mine.map(tile).join("")}</div>` : `<button class="hub-vide" data-soc="newhub">${icon("chats")}<span><b>Le QG de ta bande</b><small>Des salons pour écrire, un vocal pour jouer, un code pour inviter.</small></span></button>`}
     <h4 class="label">Découvrir</h4>
     <label class="search small"><svg><use href="#i-search"/></svg><input id="hubSearch" placeholder="Chercher un QG" autocomplete="off" value="${esc($("#hubSearch")?.value || "")}"></label>
-    ${discover.length ? `<div class="hub-list">${discover.map(card).join("")}</div>` : `<p class="none">Aucun QG public pour l'instant.</p>`}`;
+    ${discover.length ? `<div class="hub-list">${discover.map(card).join("")}</div>` : `<div class="empty petit">${icon("compass")}<h2>${qtxt ? "Aucun QG à ce nom" : "Rien à rejoindre"}</h2><p>${qtxt ? "Vérifie le nom, ou demande le code à un membre." : "Aucun autre QG public. Rends le tien public pour qu'on le trouve ici."}</p></div>`}`;
   $("#hubSearch").oninput = () => { clearTimeout(renderHubs.t); renderHubs.t = setTimeout(renderHubs, 200); };
 }
 
@@ -394,7 +394,7 @@ async function renderLobbies() {
   const qt = norm($("#lobbySearch").value);
   const list = SOC.lobbies.filter(l => (SOC.lfilter === "all" || (SOC.lfilter === "mine" ? inLobby(l.id) : l.platform === SOC.lfilter || l.platform === "cross"))
     && (!qt || norm(l.title + " " + l.goal + " " + gameById(l.game).name).includes(qt)));
-  el.innerHTML = list.length ? list.map(lobbyCard).join("") : `<div class="empty"><h2>Aucun lobby ${SOC.lfilter === "mine" ? "rejoint" : "ouvert"}</h2><p>Lance le tien : choisis le jeu, le mode et le nombre de places. Les autres n'ont plus qu'à te rejoindre.</p><button class="btn primary" data-soc="newlobby">Créer un lobby</button></div>`;
+  el.innerHTML = list.length ? list.map(lobbyCard).join("") : `<div class="empty">${icon("swords")}<h2>Aucun lobby ${SOC.lfilter === "mine" ? "rejoint" : "ouvert"}</h2><p>Lance le tien : choisis le jeu, le mode et le nombre de places. Les autres n'ont plus qu'à te rejoindre.</p><button class="btn primary" data-soc="newlobby">Créer un lobby</button></div>`;
   socUnsub();
   subscribe("lobbies", "lobbies", null, () => { clearTimeout(renderLobbies.t); renderLobbies.t = setTimeout(renderLobbies, 400); });
   subscribe("lmembers", "lobby_members", null, () => { clearTimeout(renderLobbies.t); renderLobbies.t = setTimeout(renderLobbies, 400); });
